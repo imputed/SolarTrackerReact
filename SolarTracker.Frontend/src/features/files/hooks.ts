@@ -1,0 +1,43 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/api/queryKeys";
+import { installationSitesApi, type InstallationSiteListParams } from "./api";
+import type { CreateInstallationSiteFormValues } from "@/lib/schemas";
+
+export function useInstallationSites(params: InstallationSiteListParams = {}) {
+  return useQuery({
+    queryKey: queryKeys.installationSites.list(params),
+    queryFn: () => installationSitesApi.list(params),
+  });
+}
+
+export function useInstallationSite(id: number | null) {
+  return useQuery({
+    queryKey: queryKeys.installationSites.detail(id ?? 0),
+    queryFn: () => installationSitesApi.get(id ?? 0),
+    enabled: id !== null,
+  });
+}
+
+export function useCreateInstallationSite() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CreateInstallationSiteFormValues) =>
+      installationSitesApi.create(payload),
+    onSuccess: (data) => {
+      queryClient.setQueryData(queryKeys.installationSites.detail(data.id), data);
+      queryClient.invalidateQueries({ queryKey: queryKeys.installationSites.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+    },
+  });
+}
+
+export function useMoveInstallationSiteToOptimum() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => installationSitesApi.moveToOptimum(id),
+    onSuccess: (_data, id) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.installationSites.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.installationSites.detail(id) });
+    },
+  });
+}

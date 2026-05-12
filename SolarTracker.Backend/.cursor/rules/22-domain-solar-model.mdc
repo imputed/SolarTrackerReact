@@ -1,0 +1,29 @@
+---
+description: Solar domain model and business constraints
+alwaysApply: true
+---
+
+# Solar Domain Model
+
+- `InstallationSite` is the root location entity and stores name and coordinates.
+- `InstallationSite` owns a collection of `SolarPanel` entities.
+- `SolarPanel` may have a `TiltMeasuringUnit`, a `CurrentMeasuringUnit`, and a collection of `LinearMotor` entities.
+- Movement operations require a `TiltMeasuringUnit` and at least one `LinearMotor`.
+
+# Hardware Model
+
+- A `TiltMeasuringUnit` uses one GPIO pin for reading.
+- A `CurrentMeasuringUnit` uses one GPIO pin for reading.
+- A `LinearMotor` uses two GPIO pins for movement control: move up and move down.
+
+# Domain Constraints
+
+- Tilt values are represented as `readonly record struct TiltMeasurement(double Degrees, DateTime Timestamp)`.
+- Tilt-producing components should clamp or validate values to the `0` to `90` degree range.
+- Automatic motor movement uses `SolarTrackingConfiguration.PositionThresholdDegrees`; movement is complete once the absolute delta is less than or equal to the configured threshold.
+- The default movement threshold is `1` degree, but it is configurable per solar panel.
+
+# Optimal Position
+
+- The target tilt is determined per installation site using latitude, longitude, and timestamp.
+- Optimal position calculation is delegated through `ISolarOptimalPositionCalculator`.

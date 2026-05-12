@@ -1,0 +1,24 @@
+---
+description: API endpoint, OpenAPI, and Scalar rules
+globs: SolarTracker.Api/**/*.cs
+alwaysApply: false
+---
+
+# Presentation Layer
+
+- The API layer exposes transport concerns first.
+- Minimal API handlers should remain thin; reusable orchestration belongs outside the handler, but localized endpoint-specific read composition is acceptable when it stays transport-facing.
+
+# Endpoint Rules
+
+- Use `TypedResults` or `Results<T1, ...>` for strongly typed responses.
+- Standard entity `GET /{id}` and `POST /analyze` endpoints should use the corresponding query handler.
+- Focused configuration or state read endpoints may use services when that matches the application contract better.
+- `POST`, `PUT`, and `DELETE` must use the corresponding service.
+- Read-after-write and existence checks must use query handlers, not repositories.
+
+# OpenAPI and Scalar
+
+- Use `Microsoft.AspNetCore.OpenApi` and `Scalar.AspNetCore`.
+- In Development, call `MapOpenApi()` and then `MapScalarApiReference()`.
+- Keep OpenAPI metadata compatible with typed Minimal API responses and source-generated serialization.

@@ -1,0 +1,111 @@
+import { z } from "zod";
+
+const optionalTextSchema = z.string().trim().max(200);
+
+export const lookupByIdFormSchema = z.object({
+  id: z.coerce.number().int().positive(),
+});
+
+export type LookupByIdFormValues = z.infer<typeof lookupByIdFormSchema>;
+
+export const linearMotorSchema = z.object({
+  id: z.number().int(),
+  solarPanelId: z.number().int(),
+  name: z.string().nullable(),
+  moveUpGpioPin: z.number().int(),
+  moveDownGpioPin: z.number().int(),
+});
+
+export type LinearMotor = z.infer<typeof linearMotorSchema>;
+
+export const tiltMeasuringUnitSchema = z.object({
+  id: z.number().int(),
+  solarPanelId: z.number().int(),
+  name: z.string().nullable(),
+  gpioPin: z.number().int(),
+});
+
+export type TiltMeasuringUnit = z.infer<typeof tiltMeasuringUnitSchema>;
+
+export const currentMeasuringUnitSchema = z.object({
+  id: z.number().int(),
+  solarPanelId: z.number().int(),
+  name: z.string().nullable(),
+  gpioPin: z.number().int(),
+});
+
+export type CurrentMeasuringUnit = z.infer<typeof currentMeasuringUnitSchema>;
+
+export const solarPanelSchema = z.object({
+  id: z.number().int(),
+  installationSiteId: z.number().int(),
+  serialNumber: z.string().nullable(),
+  tiltMeasuringUnit: tiltMeasuringUnitSchema.nullable(),
+  currentMeasuringUnit: currentMeasuringUnitSchema.nullable(),
+  linearMotors: z.array(linearMotorSchema),
+});
+
+export type SolarPanel = z.infer<typeof solarPanelSchema>;
+
+export const installationSiteSchema = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  latitude: z.number(),
+  longitude: z.number(),
+  solarPanels: z.array(solarPanelSchema),
+});
+
+export type InstallationSite = z.infer<typeof installationSiteSchema>;
+
+export const solarTrackingConfigurationSchema = z.object({
+  solarPanelId: z.number().int(),
+  positionThresholdDegrees: z.number(),
+  stepDurationMs: z.number().int(),
+  maxAdjustmentSteps: z.number().int(),
+});
+
+export type SolarTrackingConfiguration = z.infer<typeof solarTrackingConfigurationSchema>;
+
+export const solarPanelOptimizationStateSchema = z.object({
+  solarPanelId: z.number().int(),
+  isEnabled: z.boolean(),
+});
+
+export type SolarPanelOptimizationState = z.infer<typeof solarPanelOptimizationStateSchema>;
+
+export const solarOptimizationScheduleConfigurationSchema = z.object({
+  intervalMinutes: z.number().int(),
+});
+
+export type SolarOptimizationScheduleConfiguration = z.infer<
+  typeof solarOptimizationScheduleConfigurationSchema
+>;
+
+export const createInstallationSiteFormSchema = z.object({
+  name: z.string().trim().min(1, "Name ist erforderlich."),
+  latitude: z.coerce.number().min(-90).max(90),
+  longitude: z.coerce.number().min(-180).max(180),
+});
+
+export type CreateInstallationSiteFormValues = z.infer<typeof createInstallationSiteFormSchema>;
+
+export const createSolarPanelFormSchema = z.object({
+  installationSiteId: z.coerce.number().int().positive(),
+  serialNumber: optionalTextSchema.optional().or(z.literal("")),
+});
+
+export type CreateSolarPanelFormValues = z.infer<typeof createSolarPanelFormSchema>;
+
+export const trackingConfigurationFormSchema = z.object({
+  positionThresholdDegrees: z.coerce.number().positive(),
+  stepDurationMs: z.coerce.number().int().positive(),
+  maxAdjustmentSteps: z.coerce.number().int().positive(),
+});
+
+export type TrackingConfigurationFormValues = z.infer<typeof trackingConfigurationFormSchema>;
+
+export const optimizationScheduleFormSchema = z.object({
+  intervalMinutes: z.coerce.number().int().positive(),
+});
+
+export type OptimizationScheduleFormValues = z.infer<typeof optimizationScheduleFormSchema>;

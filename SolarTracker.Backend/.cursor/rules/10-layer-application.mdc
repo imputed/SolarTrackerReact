@@ -1,0 +1,30 @@
+---
+description: Application layer rules
+globs: SolarTracker.Application/**/*.cs
+alwaysApply: false
+---
+
+# Application Layer
+
+- The Application layer contains use-case orchestration, DTOs, contracts, analysis models, and mappings between DTOs and domain entities.
+- The Application layer must not depend on HTTP, EF Core, GPIO, or other infrastructure concerns.
+
+# Services
+
+- Services own application use-case orchestration and may handle focused configuration or state reads when a dedicated query handler would add little value.
+- Services may implement `AddAsync`, `UpdateAsync`, and `DeleteAsync`, followed by other focused methods such as `Optimize` or `GetAsync`.
+- Order service methods so the CRUD flow appears first: create/add first, then `UpdateAsync`, then `DeleteAsync`, and only after that other methods.
+- Services must not expose generic entity read shapes such as `GetByIdAsync`, `ListAsync`, or `AnalyzeAsync`.
+- Services must not contain transport logic or persistence-specific code.
+
+# Read Access
+
+- Generic entity read use cases must be exposed through dedicated query handler interfaces.
+- Focused configuration or state reads may stay on services backed by repositories when that keeps the design simpler.
+- Query handler interfaces belong to `SolarTracker.Application`; concrete implementations belong to `SolarTracker.Infrastructure`.
+
+# Contracts
+
+- DTOs are transport-facing contracts and must remain free of business logic.
+- Validation rules belong in FluentValidation validators, not in DTOs.
+- For expected application outcomes, use explicit `Result` returns, no `null` sentinels.

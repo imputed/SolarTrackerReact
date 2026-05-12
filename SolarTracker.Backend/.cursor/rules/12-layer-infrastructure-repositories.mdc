@@ -1,0 +1,23 @@
+---
+description: Infrastructure repository rules
+globs: SolarTracker.Infrastructure/Repositories/**/*.cs
+alwaysApply: false
+---
+
+# Infrastructure Repositories
+
+- Standard entity repositories are write-focused and typically expose `AddAsync`, `UpdateAsync`, and `DeleteAsync`.
+- Configuration, state, and schedule repositories may additionally expose focused reads, `UpsertAsync`, and narrow infrastructure support queries needed by orchestration or background work.
+
+# Implementation Rules
+
+- Repository functionality must be implemented directly inside the concrete repository.
+- Do not introduce shared generic CRUD helper classes unless a dedicated rule explicitly allows them.
+- Use entity-specific persistence mappings.
+- Persist changes explicitly in each repository method.
+
+# Forbidden Patterns
+
+- Repositories must not expose generic entity read shapes such as `GetByIdAsync`, `ListAsync`, or `AnalyzeAsync`.
+- Repositories must not contain business rules.
+- Repositories must not return database entities outside `SolarTracker.Infrastructure`.

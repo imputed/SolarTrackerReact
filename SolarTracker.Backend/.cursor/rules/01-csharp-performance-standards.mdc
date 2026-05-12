@@ -1,0 +1,43 @@
+---
+description: C# implementation, AOT, and performance standards
+globs: **/*.cs
+alwaysApply: false
+---
+
+# C# and Performance Standards
+
+- Prefer Native AOT-friendly and trim-friendly patterns.
+- Prefer compile-time and source-generated mechanisms over reflection-based runtime behavior.
+- Use file-scoped namespaces.
+- Namespaces must match the physical folder structure of the file.
+- Use exactly one top-level type per file.
+- Do not place an enum, interface, class, record, or struct beside another top-level type in the same file.
+- If multiple files belong to the same entity, group them in a folder named after that entity.
+
+# Construction and Contracts
+
+- Primary constructors are the default for injectable types and must be used unless a documented technical reason prevents them.
+- Explicit constructors are allowed only for framework behavior, serializer compatibility, inheritance constraints, compiler limitations, or materially better readability.
+- Do not use default values for `CancellationToken`; require the token explicitly.
+- Use `ValueTask` for hot-path I/O contracts when it provides a measurable benefit.
+- Keep function and method declarations inline when they have `5` or fewer parameters and the full declaration remains readable.
+- For short declarations, prefer `public async Task<Result> MoveToOptimumAsync(int id, CancellationToken cancellationToken)` over splitting the parameter list across multiple lines.
+- Write interface method declarations as one-liners, for example `ValueTask<TiltMeasurement> GetCurrentPositionAsync(TiltMeasuringUnit unit, CancellationToken cancellationToken);`.
+
+# API and Quality
+
+- Use `TypedResults` or `Results<T1, ...>` for Minimal API handlers.
+- All request and response DTOs must be registered in the JSON source generation context.
+- Do not leave dead code, unused methods, or placeholder implementations in the codebase.
+- Prefer the least possible visibility that still supports the required behavior.
+- Prefer `readonly struct` or `readonly record struct` for tiny value-like types (roughly up to 16 bytes) when the type has value semantics and framework behavior is not put at risk.
+- Do not force struct conversion for EF entities, API request models, polymorphic hierarchies, shared mutable helpers, or types where `default` struct semantics would change behavior.
+- Prefer short guard clauses and single-line `if` statements without braces when the body is a single short statement and readability stays clear.
+- Write single-line `if` statements in the compact form without braces, for example `if (!validation.IsValid) return validation.ToValidationProblem();`.
+- Do not use ternary operators for normal control flow when a simple `if`/`return` form is clearer.
+- Prefer explicit `if` statements over nested or chained ternary expressions for validation and business-rule decisions.
+- Keep function and method calls inline when they have `5` or fewer parameters and the full call remains readable.
+- For short calls, prefer `await ExecuteMovementAsync(linearMotor, moveUp, configuration.StepDurationMs, steeringCommandReceiver, cancellationToken);` over spreading the arguments across multiple lines.
+- Keep braces for multi-line control flow or when omitting them would reduce clarity.
+- For application services and business outcomes, prefer an explicit `Result` pattern over nullable return values.
+- For simple query-handler lookups such as `GetByIdAsync`, nullable returns are acceptable but only if the caller immediately maps `null` to not-found behavior.
