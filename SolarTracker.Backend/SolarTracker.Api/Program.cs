@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Http.Json;
+using Microsoft.EntityFrameworkCore;
 using FluentValidation;
 using Scalar.AspNetCore;
 using SolarTracker.Api.Endpoints;
 using SolarTracker.Api.Exceptions;
 using SolarTracker.Api.Serialization;
+using SolarTracker.Infrastructure.Persistence;
 using SolarTracker.IoC;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -19,6 +21,12 @@ builder.Services.AddSolarApplication();
 builder.Services.AddSolarInfrastructure(builder.Configuration);
 
 var app = builder.Build();
+
+using (IServiceScope scope = app.Services.CreateScope())
+{
+    SolarTrackerDbContext dbContext = scope.ServiceProvider.GetRequiredService<SolarTrackerDbContext>();
+    await dbContext.Database.MigrateAsync();
+}
 
 if (app.Environment.IsDevelopment())
 {

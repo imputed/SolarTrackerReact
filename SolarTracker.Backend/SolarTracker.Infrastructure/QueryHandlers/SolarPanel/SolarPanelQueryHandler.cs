@@ -29,7 +29,12 @@ public sealed class SolarPanelQueryHandler(SolarTrackerDbContext dbContext) : IS
         SolarPanelAnalyzeRequest request,
         CancellationToken cancellationToken)
     {
-        var queryable = dbContext.SolarPanels.AsNoTracking();
+        var queryable = dbContext.SolarPanels
+            .AsNoTracking()
+            .Include(panel => panel.TiltMeasuringUnit)
+            .Include(panel => panel.CurrentMeasuringUnit)
+            .Include(panel => panel.LinearMotors)
+            .AsSplitQuery();
         queryable = queryable.ApplyAnalyze(request);
 
         List<SolarPanelDb> rows = await queryable.ToListAsync(cancellationToken);
@@ -39,7 +44,7 @@ public sealed class SolarPanelQueryHandler(SolarTrackerDbContext dbContext) : IS
         List<SolarPanelEntity> entities = new(rows.Count);
         foreach (var row in rows)
         {
-            entities.Add(SolarPanelPersistenceMapping.ToDomain(row, loadChildren: false));
+            entities.Add(SolarPanelPersistenceMapping.ToDomain(row, loadChildren: true));
         }
 
         return entities;

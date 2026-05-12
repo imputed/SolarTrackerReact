@@ -31,7 +31,15 @@ public sealed class InstallationSiteQueryHandler(SolarTrackerDbContext dbContext
         InstallationSiteAnalyzeRequest request,
         CancellationToken cancellationToken)
     {
-        var queryable = dbContext.InstallationSites.AsNoTracking();
+        var queryable = dbContext.InstallationSites
+            .AsNoTracking()
+            .Include(site => site.SolarPanels)
+                .ThenInclude(panel => panel.TiltMeasuringUnit)
+            .Include(site => site.SolarPanels)
+                .ThenInclude(panel => panel.CurrentMeasuringUnit)
+            .Include(site => site.SolarPanels)
+                .ThenInclude(panel => panel.LinearMotors)
+            .AsSplitQuery();
         queryable = queryable.ApplyAnalyze(request);
 
         List<InstallationSiteDb> rows = await queryable.ToListAsync(cancellationToken);
@@ -41,7 +49,7 @@ public sealed class InstallationSiteQueryHandler(SolarTrackerDbContext dbContext
         List<InstallationSiteEntity> entities = new(rows.Count);
         foreach (var row in rows)
         {
-            entities.Add(InstallationSitePersistenceMapping.ToDomain(row, loadChildren: false));
+            entities.Add(InstallationSitePersistenceMapping.ToDomain(row, loadChildren: true));
         }
 
         return entities;
