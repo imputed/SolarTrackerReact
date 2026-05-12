@@ -96,6 +96,26 @@ export const createSolarPanelFormSchema = z.object({
 
 export type CreateSolarPanelFormValues = z.infer<typeof createSolarPanelFormSchema>;
 
+export const createLinearMotorFormSchema = z
+  .object({
+    name: optionalTextSchema.optional().or(z.literal("")),
+    moveUpGpioPin: z.coerce.number().int().min(0).max(27),
+    moveDownGpioPin: z.coerce.number().int().min(0).max(27),
+  })
+  .refine((value) => value.moveUpGpioPin !== value.moveDownGpioPin, {
+    message: "Move-Up- und Move-Down-Pin müssen unterschiedlich sein.",
+    path: ["moveDownGpioPin"],
+  });
+
+export type CreateLinearMotorFormValues = z.infer<typeof createLinearMotorFormSchema>;
+
+export const panelUnitFormSchema = z.object({
+  name: optionalTextSchema.optional().or(z.literal("")),
+  gpioPin: z.coerce.number().int().min(0).max(27),
+});
+
+export type PanelUnitFormValues = z.infer<typeof panelUnitFormSchema>;
+
 export const trackingConfigurationFormSchema = z.object({
   positionThresholdDegrees: z.coerce.number().positive(),
   stepDurationMs: z.coerce.number().int().positive(),

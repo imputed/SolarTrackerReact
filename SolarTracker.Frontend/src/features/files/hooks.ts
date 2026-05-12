@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/api/queryKeys";
 import { installationSitesApi, type InstallationSiteListParams } from "./api";
 import type { CreateInstallationSiteFormValues } from "@/lib/schemas";
@@ -15,6 +15,17 @@ export function useInstallationSite(id: number | null) {
     queryKey: queryKeys.installationSites.detail(id ?? 0),
     queryFn: () => installationSitesApi.get(id ?? 0),
     enabled: id !== null,
+  });
+}
+
+export function useInstallationSitesByIds(ids: number[]) {
+  const uniqueIds = [...new Set(ids)].filter((id) => id > 0);
+
+  return useQueries({
+    queries: uniqueIds.map((id) => ({
+      queryKey: queryKeys.installationSites.detail(id),
+      queryFn: () => installationSitesApi.get(id),
+    })),
   });
 }
 
