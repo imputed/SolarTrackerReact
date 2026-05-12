@@ -59,9 +59,7 @@ export function SettingsPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Solar Optimization Schedule</CardTitle>
-            <CardDescription>
-              Arbeitet direkt gegen <code>GET/PUT /api/solar-optimization-schedule/</code>.
-            </CardDescription>
+            <CardDescription>Konfiguriere das globale Optimierungsintervall.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Search, Send } from "lucide-react";
+import { Search } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner, ErrorState, EmptyState } from "@/components/shared/States";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,6 @@ import {
   useCreateInstallationSite,
   useInstallationSite,
   useInstallationSites,
-  useMoveInstallationSiteToOptimum,
 } from "@/features/files/hooks";
 import {
   createInstallationSiteFormSchema,
@@ -32,7 +31,6 @@ export function FilesPage() {
   });
   const siteQuery = useInstallationSite(selectedSiteId);
   const createSite = useCreateInstallationSite();
-  const moveToOptimum = useMoveInstallationSiteToOptimum();
 
   const createForm = useForm<CreateInstallationSiteFormValues>({
     resolver: zodResolver(createInstallationSiteFormSchema),
@@ -61,7 +59,7 @@ export function FilesPage() {
     <div className="space-y-6 animate-fade-in">
       <PageHeader
         title="Installationsorte"
-        description="Installationsorte direkt ueber SolarTracker.Backend laden, anlegen und optimieren."
+        description="Konfiguration der Installationsorte"
       >
         <div className="relative">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -81,15 +79,13 @@ export function FilesPage() {
         <Card>
           <CardHeader>
             <CardTitle>Neuen Installationsort anlegen</CardTitle>
-            <CardDescription>
-              Erstellt einen Datensatz ueber <code>POST /api/installation-sites/</code>.
-            </CardDescription>
+            <CardDescription>Lege einen neuen Installationsort an.</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={createForm.handleSubmit(handleCreate)} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="site-name">Name</Label>
-                <Input id="site-name" {...createForm.register("name")} placeholder="Dach Suedseite" />
+                <Input id="site-name" {...createForm.register("name")} placeholder="Dach Südseite" />
                 {createForm.formState.errors.name && (
                   <p className="text-xs text-destructive">
                     {createForm.formState.errors.name.message}
@@ -113,7 +109,7 @@ export function FilesPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="site-longitude">Laengengrad</Label>
+                <Label htmlFor="site-longitude">Längengrad</Label>
                 <Input
                   id="site-longitude"
                   type="number"
@@ -137,10 +133,8 @@ export function FilesPage() {
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Liste ueber Analyze</CardTitle>
-              <CardDescription>
-                Diese Liste kommt aus <code>POST /api/installation-sites/analyze</code>.
-              </CardDescription>
+              <CardTitle>Installationsorte</CardTitle>
+              <CardDescription>Alle vorhandenen Installationsorte im Überblick.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {installationSitesQuery.isLoading ? (
@@ -161,7 +155,6 @@ export function FilesPage() {
                           <th className="px-4 py-3 text-left font-medium text-muted-foreground">Name</th>
                           <th className="px-4 py-3 text-left font-medium text-muted-foreground">Koordinaten</th>
                           <th className="px-4 py-3 text-left font-medium text-muted-foreground">Panels</th>
-                          <th className="px-4 py-3 text-right font-medium text-muted-foreground">Aktion</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -183,22 +176,6 @@ export function FilesPage() {
                               {site.latitude}, {site.longitude}
                             </td>
                             <td className="px-4 py-3 text-muted-foreground">{site.solarPanels.length}</td>
-                            <td className="px-4 py-3 text-right">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="gap-2"
-                                disabled={moveToOptimum.isPending}
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  setSelectedSiteId(site.id);
-                                  moveToOptimum.mutate(site.id);
-                                }}
-                              >
-                                <Send className="h-4 w-4" />
-                                Optimum
-                              </Button>
-                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -217,7 +194,7 @@ export function FilesPage() {
                         disabled={page === 1}
                         onClick={() => setPage((current) => current - 1)}
                       >
-                        Zurueck
+                        Zurück
                       </Button>
                       <Button
                         variant="outline"
@@ -239,24 +216,13 @@ export function FilesPage() {
           <Card>
             <CardHeader className="flex flex-row items-start justify-between space-y-0">
               <div className="space-y-1.5">
-                <CardTitle>Geladener Installationsort</CardTitle>
-                <CardDescription>
-                  Details werden ueber <code>GET /api/installation-sites/{"{id}"}</code> geladen.
-                </CardDescription>
+                <CardTitle>Ausgewählter Installationsort</CardTitle>
+                <CardDescription>Details und zugeordnete Solarpanels.</CardDescription>
               </div>
-              <Button
-                variant="outline"
-                className="gap-2"
-                disabled={selectedSiteId === null || moveToOptimum.isPending}
-                onClick={() => selectedSiteId !== null && moveToOptimum.mutate(selectedSiteId)}
-              >
-                <Send className="h-4 w-4" />
-                {moveToOptimum.isPending ? "Optimiert..." : "Zu Optimum bewegen"}
-              </Button>
             </CardHeader>
             <CardContent className="space-y-4">
               {selectedSiteId === null ? (
-                <EmptyState message="Noch kein Installationsort ausgewaehlt." />
+                <EmptyState message="Noch kein Installationsort ausgewählt." />
               ) : siteQuery.isLoading ? (
                 <LoadingSpinner />
               ) : siteQuery.isError ? (
@@ -278,7 +244,7 @@ export function FilesPage() {
                       <p className="mt-1 font-semibold">{siteQuery.data.latitude}</p>
                     </div>
                     <div className="rounded-md border p-4">
-                      <p className="text-sm text-muted-foreground">Laengengrad</p>
+                      <p className="text-sm text-muted-foreground">Längengrad</p>
                       <p className="mt-1 font-semibold">{siteQuery.data.longitude}</p>
                     </div>
                   </div>
@@ -287,7 +253,7 @@ export function FilesPage() {
                     <div>
                       <h3 className="font-semibold">Solarpanels</h3>
                       <p className="text-sm text-muted-foreground">
-                        {siteQuery.data.solarPanels.length} verknuepfte Panels
+                        {siteQuery.data.solarPanels.length} verknüpfte Panels
                       </p>
                     </div>
 
