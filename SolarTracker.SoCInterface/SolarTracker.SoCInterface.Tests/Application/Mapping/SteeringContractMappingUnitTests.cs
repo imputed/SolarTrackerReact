@@ -12,7 +12,7 @@ public sealed class SteeringContractMappingUnitTests
     {
         SteeringPinPair wire = new(MoveUpPin: 17, MoveDownPin: 27);
 
-        LinearMotorPinPair domain = SteeringContractMapping.ToDomain(wire);
+        LinearMotorPinPair domain = wire.ToDomain();
 
         Assert.Equal(17, domain.MoveUpPin);
         Assert.Equal(27, domain.MoveDownPin);
@@ -21,7 +21,7 @@ public sealed class SteeringContractMappingUnitTests
     [Fact]
     public void ToDomainGpioPin_FromWireInt_BuildsGpioPin()
     {
-        GpioPin pin = SteeringContractMapping.ToDomainGpioPin(22);
+        GpioPin pin = 22.ToDomainGpioPin();
 
         Assert.Equal(22, pin.Number);
     }
@@ -30,7 +30,7 @@ public sealed class SteeringContractMappingUnitTests
     public void ToDomainGpioPin_NegativeInt_Throws()
     {
         Assert.Throws<ArgumentOutOfRangeException>(
-            () => SteeringContractMapping.ToDomainGpioPin(-1));
+            () => (-1).ToDomainGpioPin());
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public sealed class SteeringContractMappingUnitTests
         DateTime timestamp = new(2026, 5, 13, 10, 47, 0, DateTimeKind.Utc);
         TiltMeasurement measurement = new(Degrees: 42.5d, TimestampUtc: timestamp);
 
-        TiltReadResponse wire = SteeringContractMapping.ToWire(measurement);
+        TiltReadResponse wire = measurement.ToWire();
 
         Assert.Equal(42.5d, wire.Degrees);
         Assert.Equal(timestamp, wire.TimestampUtc);

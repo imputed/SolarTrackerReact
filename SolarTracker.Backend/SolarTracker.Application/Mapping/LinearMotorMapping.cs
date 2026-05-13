@@ -5,10 +5,10 @@ namespace SolarTracker.Application.Mapping;
 
 public static class LinearMotorMapping
 {
-    public static LinearMotorDto ToDto(LinearMotor entity) =>
+    public static LinearMotorDto ToDto(this LinearMotor entity) =>
         new(entity.Id, entity.SolarPanelId, entity.Name, entity.MoveUpGpioPin, entity.MoveDownGpioPin);
 
-    public static LinearMotor ToDomain(CreateLinearMotorDto dto) =>
+    public static LinearMotor ToDomain(this CreateLinearMotorDto dto) =>
         new()
         {
             SolarPanelId = dto.SolarPanelId,
@@ -17,7 +17,7 @@ public static class LinearMotorMapping
             MoveDownGpioPin = dto.MoveDownGpioPin,
         };
 
-    public static LinearMotor ToDomain(UpdateLinearMotorDto dto) =>
+    public static LinearMotor ToDomain(this UpdateLinearMotorDto dto) =>
         new()
         {
             Id = dto.Id,

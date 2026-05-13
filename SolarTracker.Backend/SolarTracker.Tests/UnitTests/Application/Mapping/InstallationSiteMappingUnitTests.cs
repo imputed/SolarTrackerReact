@@ -9,7 +9,7 @@ public sealed class InstallationSiteMappingUnitTests
     [Fact]
     public void ToDto_ShouldMapAllScalarPropertiesAndSolarPanels_WhenEntityContainsChildren()
     {
-        // Arrange
+
         InstallationSite entity = new()
         {
             Id = 5,
@@ -38,10 +38,8 @@ public sealed class InstallationSiteMappingUnitTests
             ],
         };
 
-        // Act
-        InstallationSiteDto dto = InstallationSiteMapping.ToDto(entity);
+        InstallationSiteDto dto = entity.ToDto();
 
-        // Assert
         Assert.Equal(5, dto.Id);
         Assert.Equal("Main site", dto.Name);
         Assert.Equal(50.123m, dto.Latitude);
@@ -56,13 +54,11 @@ public sealed class InstallationSiteMappingUnitTests
     [Fact]
     public void ToDomain_ShouldMapCreateDtoAndInitializeSolarPanels_WhenCalled()
     {
-        // Arrange
+
         CreateInstallationSiteDto dto = new("North site", 48.1m, 11.6m);
 
-        // Act
-        InstallationSite entity = InstallationSiteMapping.ToDomain(dto);
+        InstallationSite entity = dto.ToDomain();
 
-        // Assert
         Assert.Equal("North site", entity.Name);
         Assert.Equal(48.1m, entity.Latitude);
         Assert.Equal(11.6m, entity.Longitude);
@@ -72,13 +68,11 @@ public sealed class InstallationSiteMappingUnitTests
     [Fact]
     public void ToDomain_ShouldMapUpdateDtoAndInitializeSolarPanels_WhenCalled()
     {
-        // Arrange
+
         UpdateInstallationSiteDto dto = new(7, "Updated site", 49.2m, 9.4m);
 
-        // Act
-        InstallationSite entity = InstallationSiteMapping.ToDomain(dto);
+        InstallationSite entity = dto.ToDomain();
 
-        // Assert
         Assert.Equal(7, entity.Id);
         Assert.Equal("Updated site", entity.Name);
         Assert.Equal(49.2m, entity.Latitude);

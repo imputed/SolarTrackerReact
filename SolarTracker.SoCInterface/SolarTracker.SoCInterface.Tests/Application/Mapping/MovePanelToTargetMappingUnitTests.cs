@@ -22,7 +22,7 @@ public sealed class MovePanelToTargetMappingUnitTests
     [Fact]
     public void TiltPinFrom_WrapsRequestPin()
     {
-        GpioPin pin = MovePanelToTargetMapping.TiltPinFrom(BuildRequest());
+        GpioPin pin = BuildRequest().ToTiltPin();
 
         Assert.Equal(17, pin.Number);
     }
@@ -30,7 +30,7 @@ public sealed class MovePanelToTargetMappingUnitTests
     [Fact]
     public void MotorsFrom_PreservesIdAndPinAssignments()
     {
-        IReadOnlyList<LinearMotor> motors = MovePanelToTargetMapping.MotorsFrom(BuildRequest());
+        IReadOnlyList<LinearMotor> motors = BuildRequest().ToMotors();
 
         Assert.Equal(2, motors.Count);
         Assert.Equal(30, motors[0].Id);
@@ -42,7 +42,7 @@ public sealed class MovePanelToTargetMappingUnitTests
     [Fact]
     public void BudgetFrom_CopiesAllBudgetFields()
     {
-        ClosedLoopMoveBudget budget = MovePanelToTargetMapping.BudgetFrom(BuildRequest());
+        ClosedLoopMoveBudget budget = BuildRequest().ToBudget();
 
         Assert.Equal(0.5d, budget.ThresholdDegrees);
         Assert.Equal(250, budget.StepDuration.Milliseconds);
@@ -55,7 +55,7 @@ public sealed class MovePanelToTargetMappingUnitTests
         DateTime sampledAt = new(2026, 5, 13, 12, 0, 0, DateTimeKind.Utc);
         ClosedLoopMoveResult result = ClosedLoopMoveResult.Success(new TiltMeasurement(45d, sampledAt));
 
-        MovePanelToTargetResponse response = MovePanelToTargetMapping.ToWire(result);
+        MovePanelToTargetResponse response = result.ToWire();
 
         Assert.Equal(PanelMoveOutcome.Success, response.Outcome);
         Assert.Equal(45d, response.FinalDegrees);
@@ -75,7 +75,7 @@ public sealed class MovePanelToTargetMappingUnitTests
             recoveryFailureMessage: "revert blocked",
             lastMeasurement: new TiltMeasurement(12.3d, sampledAt));
 
-        MovePanelToTargetResponse response = MovePanelToTargetMapping.ToWire(result);
+        MovePanelToTargetResponse response = result.ToWire();
 
         Assert.Equal(PanelMoveOutcome.MovementRecoveryFailed, response.Outcome);
         Assert.Equal(31, response.FailedMotorId);

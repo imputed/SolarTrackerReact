@@ -5,7 +5,7 @@ namespace SolarTracker.Infrastructure.Persistence.Mapping;
 
 internal static class LinearMotorPersistenceMapping
 {
-    public static LinearMotor ToDomain(LinearMotorDb db) =>
+    public static LinearMotor ToDomain(this LinearMotorDb db) =>
         new()
         {
             Id = db.Id,
@@ -15,7 +15,7 @@ internal static class LinearMotorPersistenceMapping
             MoveDownGpioPin = db.MoveDownGpioPin,
         };
 
-    public static LinearMotorDb ToDb(LinearMotor domain) =>
+    public static LinearMotorDb ToDb(this LinearMotor domain) =>
         new()
         {
             Id = domain.Id,
@@ -25,7 +25,7 @@ internal static class LinearMotorPersistenceMapping
             MoveDownGpioPin = domain.MoveDownGpioPin,
         };
 
-    public static void CopyScalars(LinearMotorDb target, LinearMotor source)
+    public static void CopyScalarsFrom(this LinearMotorDb target, LinearMotor source)
     {
         target.SolarPanelId = source.SolarPanelId;
         target.Name = source.Name;

@@ -5,27 +5,23 @@ namespace SolarTracker.Infrastructure.Persistence.Mapping;
 
 internal static class SolarPanelPersistenceMapping
 {
-    public static SolarPanel ToDomain(SolarPanelDb db, bool loadChildren) =>
+    public static SolarPanel ToDomain(this SolarPanelDb db, bool loadChildren) =>
         new()
         {
             Id = db.Id,
             InstallationSiteId = db.InstallationSiteId,
             SerialNumber = db.SerialNumber,
             SolarTrackingConfiguration = loadChildren && db.SolarTrackingConfiguration is not null
-                ? SolarTrackingConfigurationPersistenceMapping.ToDomain(db.SolarTrackingConfiguration)
+                ? db.SolarTrackingConfiguration.ToDomain()
                 : null,
-            TiltMeasuringUnit = loadChildren && db.TiltMeasuringUnit is not null
-                ? TiltMeasuringUnitPersistenceMapping.ToDomain(db.TiltMeasuringUnit)
-                : null,
-            CurrentMeasuringUnit = loadChildren && db.CurrentMeasuringUnit is not null
-                ? CurrentMeasuringUnitPersistenceMapping.ToDomain(db.CurrentMeasuringUnit)
-                : null,
+            TiltMeasuringUnit = loadChildren ? db.TiltMeasuringUnit?.ToDomain() : null,
+            CurrentMeasuringUnit = loadChildren ? db.CurrentMeasuringUnit?.ToDomain() : null,
             LinearMotors = loadChildren && db.LinearMotors is not null
-                ? db.LinearMotors.Select(LinearMotorPersistenceMapping.ToDomain).ToList()
+                ? db.LinearMotors.Select(static motor => motor.ToDomain()).ToList()
                 : [],
         };
 
-    public static SolarPanelDb ToDb(SolarPanel domain) =>
+    public static SolarPanelDb ToDb(this SolarPanel domain) =>
         new()
         {
             Id = domain.Id,
@@ -33,7 +29,7 @@ internal static class SolarPanelPersistenceMapping
             SerialNumber = domain.SerialNumber,
         };
 
-    public static void CopyScalars(SolarPanelDb target, SolarPanel source)
+    public static void CopyScalarsFrom(this SolarPanelDb target, SolarPanel source)
     {
         target.InstallationSiteId = source.InstallationSiteId;
         target.SerialNumber = source.SerialNumber;

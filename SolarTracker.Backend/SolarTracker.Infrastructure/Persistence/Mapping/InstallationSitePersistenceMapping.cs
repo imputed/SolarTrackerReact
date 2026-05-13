@@ -5,10 +5,10 @@ namespace SolarTracker.Infrastructure.Persistence.Mapping;
 
 internal static class InstallationSitePersistenceMapping
 {
-    public static InstallationSite ToDomain(InstallationSiteDb db, bool loadChildren)
+    public static InstallationSite ToDomain(this InstallationSiteDb db, bool loadChildren)
     {
         var panels = loadChildren && db.SolarPanels is not null
-            ? db.SolarPanels.Select(panel => SolarPanelPersistenceMapping.ToDomain(panel, loadChildren: true)).ToList()
+            ? db.SolarPanels.Select(static panel => panel.ToDomain(loadChildren: true)).ToList()
             : [];
 
         return new InstallationSite
@@ -21,7 +21,7 @@ internal static class InstallationSitePersistenceMapping
         };
     }
 
-    public static InstallationSiteDb ToDb(InstallationSite domain) =>
+    public static InstallationSiteDb ToDb(this InstallationSite domain) =>
         new()
         {
             Id = domain.Id,
@@ -30,7 +30,7 @@ internal static class InstallationSitePersistenceMapping
             Longitude = domain.Longitude,
         };
 
-    public static void CopyScalars(InstallationSiteDb target, InstallationSite source)
+    public static void CopyScalarsFrom(this InstallationSiteDb target, InstallationSite source)
     {
         target.Name = source.Name;
         target.Latitude = source.Latitude;

@@ -5,15 +5,15 @@ namespace SolarTracker.Application.Mapping;
 
 public static class InstallationSiteMapping
 {
-    public static InstallationSiteDto ToDto(InstallationSite entity) =>
+    public static InstallationSiteDto ToDto(this InstallationSite entity) =>
         new(
             entity.Id,
             entity.Name,
             entity.Latitude,
             entity.Longitude,
-            entity.SolarPanels.Select(SolarPanelMapping.ToDto).ToList());
+            entity.SolarPanels.Select(static panel => panel.ToDto()).ToList());
 
-    public static InstallationSite ToDomain(CreateInstallationSiteDto dto) =>
+    public static InstallationSite ToDomain(this CreateInstallationSiteDto dto) =>
         new()
         {
             Name = dto.Name,
@@ -22,7 +22,7 @@ public static class InstallationSiteMapping
             SolarPanels = [],
         };
 
-    public static InstallationSite ToDomain(UpdateInstallationSiteDto dto) =>
+    public static InstallationSite ToDomain(this UpdateInstallationSiteDto dto) =>
         new()
         {
             Id = dto.Id,

@@ -5,7 +5,7 @@ namespace SolarTracker.Infrastructure.Persistence.Mapping;
 
 internal static class TiltMeasuringUnitPersistenceMapping
 {
-    public static TiltMeasuringUnit ToDomain(TiltMeasuringUnitDb db) =>
+    public static TiltMeasuringUnit ToDomain(this TiltMeasuringUnitDb db) =>
         new()
         {
             Id = db.Id,
@@ -14,7 +14,7 @@ internal static class TiltMeasuringUnitPersistenceMapping
             GpioPin = db.GpioPin,
         };
 
-    public static TiltMeasuringUnitDb ToDb(TiltMeasuringUnit domain) =>
+    public static TiltMeasuringUnitDb ToDb(this TiltMeasuringUnit domain) =>
         new()
         {
             Id = domain.Id,
@@ -23,7 +23,7 @@ internal static class TiltMeasuringUnitPersistenceMapping
             GpioPin = domain.GpioPin,
         };
 
-    public static void CopyScalars(TiltMeasuringUnitDb target, TiltMeasuringUnit source)
+    public static void CopyScalarsFrom(this TiltMeasuringUnitDb target, TiltMeasuringUnit source)
     {
         target.SolarPanelId = source.SolarPanelId;
         target.Name = source.Name;

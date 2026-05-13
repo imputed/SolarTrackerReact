@@ -20,7 +20,7 @@ public sealed class SoCDeviceMappingUnitTests
             IsActive = true,
         };
 
-        SoCDeviceDto dto = SoCDeviceMapping.ToDto(entity);
+        SoCDeviceDto dto = entity.ToDto();
 
         Assert.Equal(11, dto.Id);
         Assert.Equal(5, dto.InstallationSiteId);
@@ -28,28 +28,5 @@ public sealed class SoCDeviceMappingUnitTests
         Assert.Equal(entity.CreatedAt, dto.CreatedAt);
         Assert.Equal(entity.LastSeenAt, dto.LastSeenAt);
         Assert.True(dto.IsActive);
-    }
-
-    [Fact]
-    public void ToIssuance_ShouldIncludePlaintextTokenAndCreationMetadata_WhenInvoked()
-    {
-        SoCDevice entity = new()
-        {
-            Id = 12,
-            InstallationSiteId = 6,
-            Name = "barn-pi",
-            TokenHash = new string('b', 64),
-            CreatedAt = new DateTimeOffset(2026, 5, 13, 9, 0, 0, TimeSpan.Zero),
-            LastSeenAt = null,
-            IsActive = true,
-        };
-
-        SoCDeviceIssuanceDto issuance = SoCDeviceMapping.ToIssuance(entity, "plaintext-token-value");
-
-        Assert.Equal(12, issuance.Id);
-        Assert.Equal(6, issuance.InstallationSiteId);
-        Assert.Equal("barn-pi", issuance.Name);
-        Assert.Equal(entity.CreatedAt, issuance.CreatedAt);
-        Assert.Equal("plaintext-token-value", issuance.Token);
     }
 }

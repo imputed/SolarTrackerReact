@@ -4,19 +4,14 @@ using SolarTracker.SoCInterface.Domain.Steering;
 
 namespace SolarTracker.SoCInterface.Application.Mapping;
 
-/// <summary>
-/// Pure translation between the realtime wire contracts (linked from the
-/// backend) and the SoC's domain value objects. Mapping has no I/O and no
-/// business rules; it only renames and clamps.
-/// </summary>
 internal static class SteeringContractMapping
 {
-    internal static LinearMotorPinPair ToDomain(SteeringPinPair wirePair) =>
+    internal static LinearMotorPinPair ToDomain(this SteeringPinPair wirePair) =>
         new(wirePair.MoveUpPin, wirePair.MoveDownPin);
 
-    internal static GpioPin ToDomainGpioPin(int wireGpioPin) =>
+    internal static GpioPin ToDomainGpioPin(this int wireGpioPin) =>
         new(wireGpioPin);
 
-    internal static TiltReadResponse ToWire(TiltMeasurement measurement) =>
+    internal static TiltReadResponse ToWire(this TiltMeasurement measurement) =>
         new(measurement.Degrees, measurement.TimestampUtc);
 }

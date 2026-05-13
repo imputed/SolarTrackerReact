@@ -5,7 +5,7 @@ namespace SolarTracker.Infrastructure.Persistence.Mapping;
 
 internal static class SoCDevicePersistenceMapping
 {
-    public static SoCDevice ToDomain(SoCDeviceDb db) =>
+    public static SoCDevice ToDomain(this SoCDeviceDb db) =>
         new()
         {
             Id = db.Id,
@@ -17,7 +17,7 @@ internal static class SoCDevicePersistenceMapping
             IsActive = db.IsActive,
         };
 
-    public static SoCDeviceDb ToDb(SoCDevice domain) =>
+    public static SoCDeviceDb ToDb(this SoCDevice domain) =>
         new()
         {
             Id = domain.Id,

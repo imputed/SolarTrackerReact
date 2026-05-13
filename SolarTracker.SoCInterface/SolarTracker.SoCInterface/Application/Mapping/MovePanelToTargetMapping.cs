@@ -4,16 +4,12 @@ using SolarTracker.SoCInterface.Domain.Steering;
 
 namespace SolarTracker.SoCInterface.Application.Mapping;
 
-/// <summary>
-/// Pure translation between the closed-loop wire contracts and the SoC's
-/// domain types. No I/O, no business rules; only renames and structural copies.
-/// </summary>
 internal static class MovePanelToTargetMapping
 {
-    internal static GpioPin TiltPinFrom(MovePanelToTargetRequest request) =>
+    internal static GpioPin ToTiltPin(this MovePanelToTargetRequest request) =>
         new(request.TiltSensorGpioPin);
 
-    internal static IReadOnlyList<LinearMotor> MotorsFrom(MovePanelToTargetRequest request)
+    internal static IReadOnlyList<LinearMotor> ToMotors(this MovePanelToTargetRequest request)
     {
         IReadOnlyList<MotorPinAssignment> assignments = request.Motors;
         LinearMotor[] motors = new LinearMotor[assignments.Count];
@@ -25,13 +21,13 @@ internal static class MovePanelToTargetMapping
         return motors;
     }
 
-    internal static ClosedLoopMoveBudget BudgetFrom(MovePanelToTargetRequest request) =>
+    internal static ClosedLoopMoveBudget ToBudget(this MovePanelToTargetRequest request) =>
         new(
             thresholdDegrees: request.ThresholdDegrees,
             stepDuration: new StepDuration(request.StepDurationMs),
             maxSteps: request.MaxAdjustmentSteps);
 
-    internal static MovePanelToTargetResponse ToWire(ClosedLoopMoveResult result)
+    internal static MovePanelToTargetResponse ToWire(this ClosedLoopMoveResult result)
     {
         TiltMeasurement measurement = result.FinalMeasurement
             ?? throw new InvalidOperationException("Closed-loop result is missing the final measurement.");

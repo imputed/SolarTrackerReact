@@ -5,11 +5,11 @@ namespace SolarTracker.Application.Mapping;
 
 public static class SolarOptimizationScheduleConfigurationMapping
 {
-    public static SolarOptimizationScheduleConfigurationDto ToDto(SolarOptimizationScheduleConfiguration entity) =>
+    public static SolarOptimizationScheduleConfigurationDto ToDto(this SolarOptimizationScheduleConfiguration entity) =>
         new(entity.IntervalMinutes);
 
     public static SolarOptimizationScheduleConfiguration ToDomain(
-        UpdateSolarOptimizationScheduleConfigurationDto dto) =>
+        this UpdateSolarOptimizationScheduleConfigurationDto dto) =>
         new()
         {
             Id = SolarOptimizationScheduleConfiguration.SingletonId,

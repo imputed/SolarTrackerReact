@@ -5,7 +5,7 @@ namespace SolarTracker.Infrastructure.Persistence.Mapping;
 
 internal static class CurrentMeasuringUnitPersistenceMapping
 {
-    public static CurrentMeasuringUnit ToDomain(CurrentMeasuringUnitDb db) =>
+    public static CurrentMeasuringUnit ToDomain(this CurrentMeasuringUnitDb db) =>
         new()
         {
             Id = db.Id,
@@ -14,7 +14,7 @@ internal static class CurrentMeasuringUnitPersistenceMapping
             GpioPin = db.GpioPin,
         };
 
-    public static CurrentMeasuringUnitDb ToDb(CurrentMeasuringUnit domain) =>
+    public static CurrentMeasuringUnitDb ToDb(this CurrentMeasuringUnit domain) =>
         new()
         {
             Id = domain.Id,
@@ -23,7 +23,7 @@ internal static class CurrentMeasuringUnitPersistenceMapping
             GpioPin = domain.GpioPin,
         };
 
-    public static void CopyScalars(CurrentMeasuringUnitDb target, CurrentMeasuringUnit source)
+    public static void CopyScalarsFrom(this CurrentMeasuringUnitDb target, CurrentMeasuringUnit source)
     {
         target.SolarPanelId = source.SolarPanelId;
         target.Name = source.Name;

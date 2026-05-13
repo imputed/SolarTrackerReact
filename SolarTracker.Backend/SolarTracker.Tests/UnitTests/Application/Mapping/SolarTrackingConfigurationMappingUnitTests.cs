@@ -9,35 +9,31 @@ public sealed class SolarTrackingConfigurationMappingUnitTests
     [Fact]
     public void ToDto_ShouldMapAllProperties_WhenEntityIsValid()
     {
-        // Arrange
         SolarTrackingConfiguration entity = new()
         {
             SolarPanelId = 7,
             PositionThresholdDegrees = 2.5d,
             StepDurationMs = 750,
             MaxAdjustmentSteps = 30,
+            Enabled = false,
         };
 
-        // Act
-        SolarTrackingConfigurationDto dto = SolarTrackingConfigurationMapping.ToDto(entity);
+        SolarTrackingConfigurationDto dto = entity.ToDto();
 
-        // Assert
-        Assert.Equal(new SolarTrackingConfigurationDto(7, 2.5d, 750, 30), dto);
+        Assert.Equal(new SolarTrackingConfigurationDto(7, 2.5d, 750, 30, false), dto);
     }
 
     [Fact]
     public void ToDomain_ShouldMapSolarPanelIdAndUpdateDto_WhenCalled()
     {
-        // Arrange
-        UpdateSolarTrackingConfigurationDto dto = new(3.5d, 900, 45);
+        UpdateSolarTrackingConfigurationDto dto = new(3.5d, 900, 45, true);
 
-        // Act
-        SolarTrackingConfiguration entity = SolarTrackingConfigurationMapping.ToDomain(9, dto);
+        SolarTrackingConfiguration entity = dto.ToDomain(9);
 
-        // Assert
         Assert.Equal(9, entity.SolarPanelId);
         Assert.Equal(3.5d, entity.PositionThresholdDegrees);
         Assert.Equal(900, entity.StepDurationMs);
         Assert.Equal(45, entity.MaxAdjustmentSteps);
+        Assert.True(entity.Enabled);
     }
 }
