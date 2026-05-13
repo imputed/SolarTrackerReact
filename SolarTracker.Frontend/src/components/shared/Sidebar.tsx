@@ -2,12 +2,20 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, MapPinned, Settings, Sun, SunMedium, type LucideIcon } from "lucide-react";
+import {
+  KeyRound,
+  LayoutDashboard,
+  MapPinned,
+  Settings,
+  Sun,
+  SunMedium,
+  type LucideIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
 
 type NavItem = {
-  href: "/" | "/installation-sites" | "/solar-panels" | "/configuration";
+  href: "/" | "/installation-sites" | "/solar-panels" | "/configuration" | "/pairings";
   icon: LucideIcon;
   label: string;
   exact: boolean;
@@ -17,6 +25,7 @@ const navItems: readonly NavItem[] = [
   { href: "/", icon: LayoutDashboard, label: "Dashboard", exact: true },
   { href: "/installation-sites", icon: MapPinned, label: "Installationsorte", exact: false },
   { href: "/solar-panels", icon: SunMedium, label: "Solarpanels", exact: false },
+  { href: "/pairings", icon: KeyRound, label: "Pairings", exact: false },
   { href: "/configuration", icon: Settings, label: "Konfiguration", exact: false },
 ];
 

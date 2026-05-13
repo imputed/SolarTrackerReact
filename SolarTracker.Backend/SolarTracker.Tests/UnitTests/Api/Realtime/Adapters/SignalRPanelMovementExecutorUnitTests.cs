@@ -27,7 +27,7 @@ public sealed class SignalRPanelMovementExecutorUnitTests
         SolarPanel panel = BuildPanel();
 
         SoCDeviceNotConnectedException exception = await Assert.ThrowsAsync<SoCDeviceNotConnectedException>(
-            () => sut.MoveToTargetAsync(panel, InstallationSiteId, 35d, panel.SolarTrackingConfiguration!, CancellationToken.None).AsTask());
+            () => sut.MoveToTargetAsync(panel, 35d, CancellationToken.None).AsTask());
 
         Assert.Equal(InstallationSiteId, exception.InstallationSiteId);
     }
@@ -64,9 +64,7 @@ public sealed class SignalRPanelMovementExecutorUnitTests
 
         SolarPanelMoveResult result = await sut.MoveToTargetAsync(
             panel,
-            InstallationSiteId,
             35d,
-            panel.SolarTrackingConfiguration!,
             CancellationToken.None);
 
         Assert.Equal(SolarPanelMoveResultStatus.Success, result.Status);
@@ -104,9 +102,7 @@ public sealed class SignalRPanelMovementExecutorUnitTests
 
         SolarPanelMoveResult result = await sut.MoveToTargetAsync(
             panel,
-            InstallationSiteId,
             35d,
-            panel.SolarTrackingConfiguration!,
             CancellationToken.None);
 
         Assert.Equal(SolarPanelMoveResultStatus.MovementRecoveryFailed, result.Status);

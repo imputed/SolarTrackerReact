@@ -17,7 +17,7 @@ public sealed class TiltMeasuringUnitQueryHandler(SolarTrackerDbContext dbContex
             .AsNoTracking()
             .FirstOrDefaultAsync(unit => unit.Id == id, cancellationToken);
 
-        return row is null ? null : TiltMeasuringUnitPersistenceMapping.ToDomain(row);
+        return row?.ToDomain();
     }
 
     public async ValueTask<IReadOnlyList<TiltMeasuringUnitEntity>> AnalyzeAsync(
@@ -34,7 +34,7 @@ public sealed class TiltMeasuringUnitQueryHandler(SolarTrackerDbContext dbContex
         List<TiltMeasuringUnitEntity> entities = new(rows.Count);
         foreach (var row in rows)
         {
-            entities.Add(TiltMeasuringUnitPersistenceMapping.ToDomain(row));
+            entities.Add(row.ToDomain());
         }
 
         return entities;

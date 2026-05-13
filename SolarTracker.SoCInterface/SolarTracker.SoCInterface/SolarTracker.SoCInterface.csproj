@@ -17,6 +17,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
     <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
     <PackageReference Include="System.Device.Gpio" />
@@ -32,6 +33,8 @@
              LinkBase="External\Realtime" />
     <Compile Include="..\..\SolarTracker.Backend\SolarTracker.Application\Realtime\Contracts\*.cs"
              LinkBase="External\Realtime\Contracts" />
+    <Compile Include="..\..\SolarTracker.Backend\SolarTracker.Application\Dtos\SoCDevicePairing\*.cs"
+             LinkBase="External\Pairing\Contracts" />
   </ItemGroup>
 
 </Project>

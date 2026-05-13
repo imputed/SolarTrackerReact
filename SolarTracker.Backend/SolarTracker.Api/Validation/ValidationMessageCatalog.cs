@@ -20,6 +20,8 @@ internal static class ValidationMessageCatalog
     private const string ValueRequiredWhenFilteringOnFieldTemplate = "{0} is required when filtering on '{1}'.";
     private const string OperatorNotPermittedForFieldTemplate = "Operator '{0}' is not permitted for '{1}'.";
     private const string MovePinsMustDifferMessage = "MoveUpGpioPin and MoveDownGpioPin must differ.";
+    private const string ValueRequiredForDoubleWhitelistFieldsTemplate = "{0} is required for double whitelist fields.";
+    private const string FieldNotUsableInFilterPredicatesTemplate = "Field '{0}' cannot be used in filter predicates.";
 
     internal static string SortByMustBeDefinedWhitelistedField() => SortByMustBeDefinedWhitelistedFieldMessage;
 
@@ -62,4 +64,10 @@ internal static class ValidationMessageCatalog
         string.Format(CultureInfo.InvariantCulture, OperatorNotPermittedForFieldTemplate, value, field);
 
     internal static string MovePinsMustDiffer() => MovePinsMustDifferMessage;
+
+    internal static string ValueRequiredForDoubleWhitelistFields(string valueName) =>
+        string.Format(CultureInfo.InvariantCulture, ValueRequiredForDoubleWhitelistFieldsTemplate, valueName);
+
+    internal static string FieldNotUsableInFilterPredicates<TField>(TField field) =>
+        string.Format(CultureInfo.InvariantCulture, FieldNotUsableInFilterPredicatesTemplate, field);
 }

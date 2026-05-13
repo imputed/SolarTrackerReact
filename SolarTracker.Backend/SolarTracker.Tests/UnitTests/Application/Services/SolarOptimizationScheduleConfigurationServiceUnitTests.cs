@@ -12,7 +12,7 @@ public sealed class SolarOptimizationScheduleConfigurationServiceUnitTests
     [Fact]
     public async Task GetAsync_ShouldReturnMappedDto_WhenConfigurationExists()
     {
-        // Arrange
+
         CancellationToken cancellationToken = new CancellationTokenSource().Token;
         Mock<ISolarOptimizationScheduleConfigurationRepository> repository = new();
         repository.Setup(x => x.GetAsync(cancellationToken))
@@ -24,17 +24,15 @@ public sealed class SolarOptimizationScheduleConfigurationServiceUnitTests
         SolarOptimizationScheduleConfigurationService service =
             new(repository.Object, NullLogger<SolarOptimizationScheduleConfigurationService>.Instance);
 
-        // Act
         SolarOptimizationScheduleConfigurationDto result = await service.GetAsync(cancellationToken);
 
-        // Assert
         Assert.Equal(new SolarOptimizationScheduleConfigurationDto(15), result);
     }
 
     [Fact]
     public async Task UpdateAsync_ShouldPersistMappedEntityAndReturnMappedDto_WhenDtoIsValid()
     {
-        // Arrange
+
         CancellationToken cancellationToken = new CancellationTokenSource().Token;
         Mock<ISolarOptimizationScheduleConfigurationRepository> repository = new();
         repository.Setup(x => x.UpsertAsync(
@@ -51,10 +49,8 @@ public sealed class SolarOptimizationScheduleConfigurationServiceUnitTests
             new(repository.Object, NullLogger<SolarOptimizationScheduleConfigurationService>.Instance);
         UpdateSolarOptimizationScheduleConfigurationDto dto = new(20);
 
-        // Act
         SolarOptimizationScheduleConfigurationDto result = await service.UpdateAsync(dto, cancellationToken);
 
-        // Assert
         Assert.Equal(new SolarOptimizationScheduleConfigurationDto(20), result);
     }
 }

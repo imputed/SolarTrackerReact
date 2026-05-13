@@ -6,11 +6,6 @@ using SolarTracker.Infrastructure.Logging;
 
 namespace SolarTracker.Infrastructure.Hardware;
 
-/// <summary>
-/// In-process fake of <see cref="ITiltMeasuringUnitPositionReader"/> used when
-/// the backend runs without a connected SoC. Always returns a constant 45°
-/// tilt so deterministic smoke tests can exercise the closed-loop logic.
-/// </summary>
 public sealed class FakeTiltMeasuringUnitPositionReader(
     ILogger<FakeTiltMeasuringUnitPositionReader> logger,
     TimeProvider timeProvider) : ITiltMeasuringUnitPositionReader

@@ -62,16 +62,10 @@ export const solarTrackingConfigurationSchema = z.object({
   positionThresholdDegrees: z.number(),
   stepDurationMs: z.number().int(),
   maxAdjustmentSteps: z.number().int(),
+  enabled: z.boolean(),
 });
 
 export type SolarTrackingConfiguration = z.infer<typeof solarTrackingConfigurationSchema>;
-
-export const solarPanelOptimizationStateSchema = z.object({
-  solarPanelId: z.number().int(),
-  isEnabled: z.boolean(),
-});
-
-export type SolarPanelOptimizationState = z.infer<typeof solarPanelOptimizationStateSchema>;
 
 export const solarOptimizationScheduleConfigurationSchema = z.object({
   intervalMinutes: z.number().int(),
@@ -120,6 +114,7 @@ export const trackingConfigurationFormSchema = z.object({
   positionThresholdDegrees: z.coerce.number().positive(),
   stepDurationMs: z.coerce.number().int().positive(),
   maxAdjustmentSteps: z.coerce.number().int().positive(),
+  enabled: z.boolean(),
 });
 
 export type TrackingConfigurationFormValues = z.infer<typeof trackingConfigurationFormSchema>;
@@ -129,3 +124,19 @@ export const optimizationScheduleFormSchema = z.object({
 });
 
 export type OptimizationScheduleFormValues = z.infer<typeof optimizationScheduleFormSchema>;
+
+export const socDevicePairingPendingSchema = z.object({
+  userCode: z.string(),
+  formattedUserCode: z.string(),
+  createdAt: z.string(),
+  expiresAt: z.string(),
+});
+
+export type SoCDevicePairingPending = z.infer<typeof socDevicePairingPendingSchema>;
+
+export const approveSoCDevicePairingFormSchema = z.object({
+  installationSiteId: z.coerce.number().int().positive(),
+  name: z.string().trim().min(1, "Name ist erforderlich.").max(128),
+});
+
+export type ApproveSoCDevicePairingFormValues = z.infer<typeof approveSoCDevicePairingFormSchema>;

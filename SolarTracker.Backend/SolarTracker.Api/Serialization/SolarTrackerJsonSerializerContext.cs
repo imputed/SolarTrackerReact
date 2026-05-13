@@ -10,9 +10,9 @@ using SolarTracker.Application.Dtos.CurrentMeasuringUnit;
 using SolarTracker.Application.Dtos.InstallationSite;
 using SolarTracker.Application.Dtos.LinearMotor;
 using SolarTracker.Application.Dtos.SoCDevice;
+using SolarTracker.Application.Dtos.SoCDevicePairing;
 using SolarTracker.Application.Dtos.SolarOptimizationScheduleConfiguration;
 using SolarTracker.Application.Dtos.SolarPanel;
-using SolarTracker.Application.Dtos.SolarPanelOptimizationState;
 using SolarTracker.Application.Dtos.SolarTrackingConfiguration;
 using SolarTracker.Application.Dtos.TiltMeasuringUnit;
 
@@ -25,9 +25,7 @@ namespace SolarTracker.Api.Serialization;
 [JsonSerializable(typeof(IReadOnlyList<InstallationSiteDto>))]
 [JsonSerializable(typeof(List<InstallationSiteDto>))]
 [JsonSerializable(typeof(SolarPanelDto))]
-[JsonSerializable(typeof(SolarPanelOptimizationStateDto))]
 [JsonSerializable(typeof(CreateSolarPanelDto))]
-[JsonSerializable(typeof(UpdateSolarPanelOptimizationStateDto))]
 [JsonSerializable(typeof(UpdateSolarPanelDto))]
 [JsonSerializable(typeof(IReadOnlyList<SolarPanelDto>))]
 [JsonSerializable(typeof(List<SolarPanelDto>))]
@@ -82,8 +80,14 @@ namespace SolarTracker.Api.Serialization;
 [JsonSerializable(typeof(CurrentMeasuringUnitAnalyzeField))]
 [JsonSerializable(typeof(ScalarComparisonOperator))]
 [JsonSerializable(typeof(SoCDeviceDto))]
-[JsonSerializable(typeof(CreateSoCDeviceDto))]
-[JsonSerializable(typeof(SoCDeviceIssuanceDto))]
 [JsonSerializable(typeof(IReadOnlyList<SoCDeviceDto>))]
 [JsonSerializable(typeof(List<SoCDeviceDto>))]
+[JsonSerializable(typeof(PairingStartResponseDto))]
+[JsonSerializable(typeof(PairingTokenRequestDto))]
+[JsonSerializable(typeof(PairingPollResultDto))]
+[JsonSerializable(typeof(PairingTokenStatus))]
+[JsonSerializable(typeof(PairingPendingDto))]
+[JsonSerializable(typeof(ApproveSoCDevicePairingDto))]
+[JsonSerializable(typeof(IReadOnlyList<PairingPendingDto>))]
+[JsonSerializable(typeof(List<PairingPendingDto>))]
 internal sealed partial class SolarTrackerJsonSerializerContext : JsonSerializerContext;

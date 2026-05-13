@@ -18,12 +18,15 @@ export const queryKeys = {
     detail: (id: number) => [...queryKeys.solarPanels.all, "detail", id] as const,
     trackingConfiguration: (id: number) =>
       [...queryKeys.solarPanels.all, "tracking-configuration", id] as const,
-    optimizationState: (id: number) =>
-      [...queryKeys.solarPanels.all, "optimization-state", id] as const,
   },
 
   configuration: {
     all: ["configuration"] as const,
     schedule: () => [...queryKeys.configuration.all, "schedule"] as const,
+  },
+
+  pairings: {
+    all: ["pairings"] as const,
+    pending: () => [...queryKeys.pairings.all, "pending"] as const,
   },
 } as const;

@@ -26,13 +26,20 @@ public sealed class SolarTrackerWebApplicationFactory(string connectionString) :
 
         builder.ConfigureServices(services =>
         {
-            ServiceDescriptor? backgroundService = services.SingleOrDefault(descriptor =>
-                descriptor.ServiceType == typeof(IHostedService) &&
-                descriptor.ImplementationType == typeof(SolarPanelOptimizationBackgroundService));
-
-            if (backgroundService is not null)
-                services.Remove(backgroundService);
+            RemoveHostedService<SolarPanelOptimizationBackgroundService>(services);
+            RemoveHostedService<PanelInstrumentationCaptureBackgroundService>(services);
         });
+    }
+
+    private static void RemoveHostedService<TImplementation>(IServiceCollection services)
+        where TImplementation : class, IHostedService
+    {
+        ServiceDescriptor? descriptor = services.SingleOrDefault(d =>
+            d.ServiceType == typeof(IHostedService) &&
+            d.ImplementationType == typeof(TImplementation));
+
+        if (descriptor is not null)
+            services.Remove(descriptor);
     }
 
     public async ValueTask InitializeDatabaseAsync()

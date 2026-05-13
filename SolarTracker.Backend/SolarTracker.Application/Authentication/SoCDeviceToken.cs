@@ -3,16 +3,13 @@ using System.Text;
 
 namespace SolarTracker.Application.Authentication;
 
-/// <summary>
-/// Utilities for creating and hashing SoC device authentication tokens.
-/// Tokens carry 256 bits of entropy, are returned to the operator exactly
-/// once in plaintext and persisted only as their SHA-256 hex hash.
-/// </summary>
 public static class SoCDeviceToken
 {
     public const int RawByteLength = 32;
 
     public const int HashHexLength = 64;
+
+    public const int PlaintextLength = 43;
 
     public static string Generate()
     {

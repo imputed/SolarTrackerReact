@@ -21,6 +21,36 @@ internal static class Primitives
         };
     }
 
+    internal static Expression LongComparison(MemberExpression property, ScalarComparisonOperator op, long value)
+    {
+        Expression rhs = Expression.Constant(value);
+        return op switch
+        {
+            ScalarComparisonOperator.Equal => Expression.Equal(property, rhs),
+            ScalarComparisonOperator.NotEqual => Expression.NotEqual(property, rhs),
+            ScalarComparisonOperator.GreaterThan => Expression.GreaterThan(property, rhs),
+            ScalarComparisonOperator.GreaterThanOrEqual => Expression.GreaterThanOrEqual(property, rhs),
+            ScalarComparisonOperator.LessThan => Expression.LessThan(property, rhs),
+            ScalarComparisonOperator.LessThanOrEqual => Expression.LessThanOrEqual(property, rhs),
+            _ => throw new NotSupportedException(InfrastructureTextCatalog.UnsupportedLongOperator(op)),
+        };
+    }
+
+    internal static Expression DoubleComparison(MemberExpression property, ScalarComparisonOperator op, double value)
+    {
+        Expression rhs = Expression.Constant(value);
+        return op switch
+        {
+            ScalarComparisonOperator.Equal => Expression.Equal(property, rhs),
+            ScalarComparisonOperator.NotEqual => Expression.NotEqual(property, rhs),
+            ScalarComparisonOperator.GreaterThan => Expression.GreaterThan(property, rhs),
+            ScalarComparisonOperator.GreaterThanOrEqual => Expression.GreaterThanOrEqual(property, rhs),
+            ScalarComparisonOperator.LessThan => Expression.LessThan(property, rhs),
+            ScalarComparisonOperator.LessThanOrEqual => Expression.LessThanOrEqual(property, rhs),
+            _ => throw new NotSupportedException(InfrastructureTextCatalog.UnsupportedDoubleOperator(op)),
+        };
+    }
+
     internal static Expression StringComparison(MemberExpression property, ScalarComparisonOperator op, string text)
     {
         Expression valueExpr = Expression.Constant(text, typeof(string));

@@ -11,7 +11,7 @@ public sealed class SolarPanelRepository(SolarTrackerDbContext dbContext) : ISol
 {
     public async ValueTask AddAsync(SolarPanel entity, CancellationToken cancellationToken)
     {
-        var row = SolarPanelPersistenceMapping.ToDb(entity);
+        var row = entity.ToDb();
         await dbContext.SolarPanels.AddAsync(row, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
         entity.Id = row.Id;
@@ -23,7 +23,7 @@ public sealed class SolarPanelRepository(SolarTrackerDbContext dbContext) : ISol
         if (row is null)
             return;
 
-        SolarPanelPersistenceMapping.CopyScalars(row, entity);
+        row.CopyScalarsFrom(entity);
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 

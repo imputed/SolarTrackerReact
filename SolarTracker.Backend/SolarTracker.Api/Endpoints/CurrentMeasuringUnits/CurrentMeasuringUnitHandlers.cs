@@ -9,6 +9,7 @@ using SolarTracker.Api.Infrastructure;
 using SolarTracker.Api.Logging;
 using SolarTracker.Api.Routing;
 using SolarTracker.Domain.Entities;
+using SolarTracker.Domain.Errors;
 using SolarTracker.Application.Dtos.CurrentMeasuringUnit;
 using SolarTracker.Application.Analysis.CurrentMeasuringUnit;
 
@@ -27,7 +28,7 @@ internal static class CurrentMeasuringUnitHandlers
             return validation.ToValidationProblem();
 
         IReadOnlyList<CurrentMeasuringUnit> entities = await queryHandler.AnalyzeAsync(body, cancellationToken);
-        IReadOnlyList<CurrentMeasuringUnitDto> dtos = entities.Select(CurrentMeasuringUnitMapping.ToDto).ToList();
+        IReadOnlyList<CurrentMeasuringUnitDto> dtos = entities.Select(static entity => entity.ToDto()).ToList();
         return TypedResults.Ok(dtos);
     }
 
@@ -37,7 +38,7 @@ internal static class CurrentMeasuringUnitHandlers
         CancellationToken cancellationToken)
     {
         CurrentMeasuringUnit? entity = await queryHandler.GetByIdAsync(id, cancellationToken);
-        return entity is null ? TypedResults.NotFound() : TypedResults.Ok(CurrentMeasuringUnitMapping.ToDto(entity));
+        return entity is null ? TypedResults.NotFound() : TypedResults.Ok(entity.ToDto());
     }
 
     internal static async Task<Results<Created<CurrentMeasuringUnitDto>, ValidationProblem, ProblemHttpResult>> CreateAsync(
@@ -52,7 +53,16 @@ internal static class CurrentMeasuringUnitHandlers
         if (!validation.IsValid)
             return validation.ToValidationProblem();
 
-        int newId = await service.AddAsync(dto, cancellationToken);
+        int newId;
+        try
+        {
+            newId = await service.AddAsync(dto, cancellationToken);
+        }
+        catch (GpioPinAlreadyAssignedException ex)
+        {
+            return ex.ToValidationProblem();
+        }
+
         CurrentMeasuringUnit? created = await queryHandler.GetByIdAsync(newId, cancellationToken);
         if (created is null)
         {
@@ -65,7 +75,7 @@ internal static class CurrentMeasuringUnitHandlers
                 statusCode: StatusCodes.Status500InternalServerError);
         }
 
-        return TypedResults.Created(ApiRouteCatalog.CurrentMeasuringUnitById(newId), CurrentMeasuringUnitMapping.ToDto(created));
+        return TypedResults.Created(ApiRouteCatalog.CurrentMeasuringUnitById(newId), created.ToDto());
     }
 
     internal static async Task<Results<NoContent, NotFound, ValidationProblem>> PutAsync(
@@ -86,7 +96,15 @@ internal static class CurrentMeasuringUnitHandlers
         if (await queryHandler.GetByIdAsync(id, cancellationToken) is null)
             return TypedResults.NotFound();
 
-        await service.UpdateAsync(dto, cancellationToken);
+        try
+        {
+            await service.UpdateAsync(dto, cancellationToken);
+        }
+        catch (GpioPinAlreadyAssignedException ex)
+        {
+            return ex.ToValidationProblem();
+        }
+
         return TypedResults.NoContent();
     }
 

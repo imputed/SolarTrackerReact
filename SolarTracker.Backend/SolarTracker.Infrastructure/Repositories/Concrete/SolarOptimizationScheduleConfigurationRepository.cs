@@ -19,7 +19,7 @@ public sealed class SolarOptimizationScheduleConfigurationRepository(
 
         return row is null
             ? SolarOptimizationScheduleConfiguration.CreateDefault()
-            : SolarOptimizationScheduleConfigurationPersistenceMapping.ToDomain(row);
+            : row.ToDomain();
     }
 
     public async ValueTask<SolarOptimizationScheduleConfiguration> UpsertAsync(
@@ -33,15 +33,15 @@ public sealed class SolarOptimizationScheduleConfigurationRepository(
 
         if (row is null)
         {
-            row = SolarOptimizationScheduleConfigurationPersistenceMapping.ToDb(entity);
+            row = entity.ToDb();
             await dbContext.SolarOptimizationScheduleConfigurations.AddAsync(row, cancellationToken);
         }
         else
         {
-            SolarOptimizationScheduleConfigurationPersistenceMapping.CopyScalars(row, entity);
+            row.CopyScalarsFrom(entity);
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
-        return SolarOptimizationScheduleConfigurationPersistenceMapping.ToDomain(row);
+        return row.ToDomain();
     }
 }

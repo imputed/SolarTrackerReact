@@ -17,7 +17,7 @@ public sealed class CurrentMeasuringUnitQueryHandler(SolarTrackerDbContext dbCon
             .AsNoTracking()
             .FirstOrDefaultAsync(unit => unit.Id == id, cancellationToken);
 
-        return row is null ? null : CurrentMeasuringUnitPersistenceMapping.ToDomain(row);
+        return row?.ToDomain();
     }
 
     public async ValueTask<IReadOnlyList<CurrentMeasuringUnitEntity>> AnalyzeAsync(
@@ -34,7 +34,7 @@ public sealed class CurrentMeasuringUnitQueryHandler(SolarTrackerDbContext dbCon
         List<CurrentMeasuringUnitEntity> entities = new(rows.Count);
         foreach (var row in rows)
         {
-            entities.Add(CurrentMeasuringUnitPersistenceMapping.ToDomain(row));
+            entities.Add(row.ToDomain());
         }
 
         return entities;

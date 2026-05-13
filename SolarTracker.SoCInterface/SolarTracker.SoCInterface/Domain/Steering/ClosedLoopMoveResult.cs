@@ -2,12 +2,6 @@ using SolarTracker.SoCInterface.Domain.Sensing;
 
 namespace SolarTracker.SoCInterface.Domain.Steering;
 
-/// <summary>
-/// Result of a closed-loop move iteration. Always carries a
-/// <see cref="FinalMeasurement"/> when the iteration completed at least one
-/// sensor read; failure variants additionally carry the motor that broke and a
-/// diagnostic message.
-/// </summary>
 public sealed record ClosedLoopMoveResult
 {
     private ClosedLoopMoveResult(

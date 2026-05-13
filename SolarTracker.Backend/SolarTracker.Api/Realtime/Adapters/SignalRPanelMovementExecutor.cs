@@ -21,18 +21,31 @@ internal sealed class SignalRPanelMovementExecutor(
 {
     public async ValueTask<SolarPanelMoveResult> MoveToTargetAsync(
         SolarPanel panel,
-        int installationSiteId,
         double targetDegrees,
-        SolarTrackingConfiguration configuration,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(panel);
-        ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(panel.SolarTrackingConfiguration);
 
-        string connectionId = registry.GetConnectionIdByInstallationSite(installationSiteId)
-            ?? throw new SoCDeviceNotConnectedException(installationSiteId);
+        var connectionId = registry.GetConnectionIdByInstallationSite(panel.InstallationSiteId);
 
-        MovePanelToTargetRequest request = BuildRequest(panel, targetDegrees, configuration);
+        if (connectionId is null)
+            throw new SoCDeviceNotConnectedException(panel.InstallationSiteId);
+
+        if (panel.TiltMeasuringUnit is null)
+            throw new InvalidOperationException($"Solar panel {panel.Id} is missing a tilt measuring unit.");
+
+        MotorPinAssignment[] motors = [.. panel.LinearMotors
+            .OrderBy(static motor => motor.Id)
+            .Select(static motor => new MotorPinAssignment(motor.Id, motor.MoveUpGpioPin, motor.MoveDownGpioPin))];
+
+        var request = new MovePanelToTargetRequest(
+            TargetDegrees: targetDegrees,
+            ThresholdDegrees: panel.SolarTrackingConfiguration.PositionThresholdDegrees,
+            StepDurationMs: panel.SolarTrackingConfiguration.StepDurationMs,
+            MaxAdjustmentSteps: panel.SolarTrackingConfiguration.MaxAdjustmentSteps,
+            TiltSensorGpioPin: panel.TiltMeasuringUnit.GpioPin,
+            Motors: motors);
 
         MovePanelToTargetResponse response = await hubContext.Clients
             .Client(connectionId)
@@ -42,34 +55,7 @@ internal sealed class SignalRPanelMovementExecutor(
                 cancellationToken)
             .ConfigureAwait(false);
 
-        return ToDomain(response);
-    }
-
-    private static MovePanelToTargetRequest BuildRequest(
-        SolarPanel panel,
-        double targetDegrees,
-        SolarTrackingConfiguration configuration)
-    {
-        if (panel.TiltMeasuringUnit is null)
-            throw new InvalidOperationException($"Solar panel {panel.Id} is missing a tilt measuring unit.");
-
-        MotorPinAssignment[] motors = panel.LinearMotors
-            .OrderBy(static motor => motor.Id)
-            .Select(static motor => new MotorPinAssignment(motor.Id, motor.MoveUpGpioPin, motor.MoveDownGpioPin))
-            .ToArray();
-
-        return new MovePanelToTargetRequest(
-            TargetDegrees: targetDegrees,
-            ThresholdDegrees: configuration.PositionThresholdDegrees,
-            StepDurationMs: configuration.StepDurationMs,
-            MaxAdjustmentSteps: configuration.MaxAdjustmentSteps,
-            TiltSensorGpioPin: panel.TiltMeasuringUnit.GpioPin,
-            Motors: motors);
-    }
-
-    private static SolarPanelMoveResult ToDomain(MovePanelToTargetResponse response)
-    {
-        TiltMeasurement measurement = new(response.FinalDegrees, response.FinalTimestampUtc);
+        var measurement = new TiltMeasurement(response.FinalDegrees, response.FinalTimestampUtc);
         return response.Outcome switch
         {
             PanelMoveOutcome.Success => SolarPanelMoveResult.Success(measurement),

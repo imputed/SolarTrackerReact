@@ -30,8 +30,8 @@ internal static class ApiProblemCatalog
     private const string TiltMeasuringUnitPersistenceFailedTitle = "Tilt measuring unit persistence failed";
     private const string TiltMeasuringUnitPersistenceFailedDetailTemplate =
         "Tilt measuring unit {0} could not be loaded after creation.";
-    private const string InstallationSiteMovementFailedTitle = "Installation site movement failed";
-    private const string SoCDeviceConflictTitle = "SoC device conflict";
+    private const string SolarPanelMovementFailedTitle = "Solar panel movement failed";
+    private const string SoCDevicePairingConflictTitle = "SoC device pairing conflict";
 
     internal static Dictionary<string, string[]> RouteIdMustEqualBodyId() =>
         new()
@@ -76,9 +76,9 @@ internal static class ApiProblemCatalog
             string.Format(CultureInfo.InvariantCulture, TiltMeasuringUnitPersistenceFailedDetailTemplate, tiltMeasuringUnitId)
         );
 
-    internal static (string Title, string Detail) InstallationSiteMovementFailed(string detail) =>
-        (InstallationSiteMovementFailedTitle, detail);
+    internal static (string Title, string Detail) SolarPanelMovementFailed(string detail) =>
+        (SolarPanelMovementFailedTitle, detail);
 
-    internal static (string Title, string Detail) SoCDeviceConflict(string detail) =>
-        (SoCDeviceConflictTitle, detail);
+    internal static (string Title, string Detail) SoCDevicePairingConflict(string detail) =>
+        (SoCDevicePairingConflictTitle, detail);
 }

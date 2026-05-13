@@ -1,11 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using SolarTracker.Application.Errors;
-using SolarTracker.Application.Interfaces.QueryHandlers;
 using SolarTracker.Application.Interfaces.Repositories;
 using SolarTracker.Application.Interfaces.Services;
-using SolarTracker.Application.Results;
 using SolarTracker.Domain.Entities;
 using SolarTracker.Infrastructure.Logging;
 
@@ -15,58 +12,44 @@ public sealed class SolarPanelOptimizationBackgroundService(
     IServiceScopeFactory scopeFactory,
     ILogger<SolarPanelOptimizationBackgroundService> logger) : BackgroundService
 {
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    protected override async Task ExecuteAsync(CancellationToken cancellationToken)
     {
-        while (!stoppingToken.IsCancellationRequested)
+        while (!cancellationToken.IsCancellationRequested)
         {
             int intervalMinutes = SolarOptimizationScheduleConfiguration.DefaultIntervalMinutes;
 
             try
             {
                 using IServiceScope scope = scopeFactory.CreateScope();
-                var scheduleRepository =
-                    scope.ServiceProvider.GetRequiredService<ISolarOptimizationScheduleConfigurationRepository>();
-                var stateRepository =
-                    scope.ServiceProvider.GetRequiredService<ISolarPanelOptimizationStateRepository>();
-                var solarPanelQueryHandler = scope.ServiceProvider.GetRequiredService<ISolarPanelQueryHandler>();
-                var installationSiteService = scope.ServiceProvider.GetRequiredService<IInstallationSiteService>();
+                var scheduleRepository = scope.ServiceProvider.GetRequiredService<ISolarOptimizationScheduleConfigurationRepository>();
+                var trackingConfigurationRepository = scope.ServiceProvider.GetRequiredService<ISolarTrackingConfigurationRepository>();
+                var solarPanelService = scope.ServiceProvider.GetRequiredService<ISolarPanelService>();
 
-                SolarOptimizationScheduleConfiguration schedule =
-                    await scheduleRepository.GetAsync(stoppingToken);
+                var schedule = await scheduleRepository.GetAsync(cancellationToken);
                 intervalMinutes = schedule.IntervalMinutes;
 
-                IReadOnlyList<int> solarPanelIds =
-                    await stateRepository.ListEnabledSolarPanelIdsAsync(stoppingToken);
-                HashSet<int> installationSiteIds = [];
+                IReadOnlyList<int> solarPanelIds = await trackingConfigurationRepository.ListEnabledSolarPanelIdsAsync(cancellationToken);
+                var tasks = new List<Task>(solarPanelIds.Count);
 
                 foreach (int solarPanelId in solarPanelIds)
                 {
-                    SolarPanel? solarPanel = await solarPanelQueryHandler.GetByIdAsync(solarPanelId, stoppingToken);
-                    if (solarPanel is not null)
+                    int capturedId = solarPanelId;
+                    tasks.Add(Task.Run(async () =>
                     {
-                        installationSiteIds.Add(solarPanel.InstallationSiteId);
-                        continue;
-                    }
-
-                    ResultError error = SolarTrackerErrorCatalog.SolarPanel.NotFound(solarPanelId);
-                    InfrastructureLog.AutomaticOptimizationFailed(logger, solarPanelId, error.Code, error.Message);
+                        try
+                        {
+                            await solarPanelService.OptimizeAsync(capturedId, cancellationToken);
+                        }
+                        catch (Exception ex) when (ex is not OperationCanceledException)
+                        {
+                            InfrastructureLog.AutomaticOptimizationThrew(logger, capturedId, ex.Message, ex);
+                        }
+                    }, cancellationToken));
                 }
 
-                foreach (int installationSiteId in installationSiteIds.Order())
-                {
-                    Result result = await OptimizeAsync(installationSiteService, installationSiteId, stoppingToken);
-                    if (result.IsSuccess)
-                        continue;
-
-                    ResultError error = result.Error!.Value;
-                    InfrastructureLog.AutomaticInstallationSiteOptimizationFailed(
-                        logger,
-                        installationSiteId,
-                        error.Code,
-                        error.Message);
-                }
+                await Task.WhenAll(tasks);
             }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 break;
             }
@@ -77,20 +60,12 @@ public sealed class SolarPanelOptimizationBackgroundService(
 
             try
             {
-                await Task.Delay(TimeSpan.FromMinutes(intervalMinutes), stoppingToken);
+                await Task.Delay(TimeSpan.FromMinutes(intervalMinutes), cancellationToken);
             }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 break;
             }
         }
-    }
-
-    private static async ValueTask<Result> OptimizeAsync(
-        IInstallationSiteService installationSiteService,
-        int installationSiteId,
-        CancellationToken cancellationToken)
-    {
-        return await installationSiteService.Optimize(installationSiteId, cancellationToken);
     }
 }

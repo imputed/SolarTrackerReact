@@ -4,18 +4,11 @@ namespace SolarTracker.Infrastructure.Logging;
 
 internal static partial class InfrastructureLog
 {
-    [LoggerMessage(EventId = 2002, Level = LogLevel.Warning, Message = "Automatic optimization failed for solar panel {SolarPanelId}. {Code}: {Message}")]
-    internal static partial void AutomaticOptimizationFailed(ILogger logger, int solarPanelId, string code, string message);
+    [LoggerMessage(EventId = 2002, Level = LogLevel.Warning, Message = "Automatic optimization threw for solar panel {SolarPanelId}. {Message}")]
+    internal static partial void AutomaticOptimizationThrew(ILogger logger, int solarPanelId, string message, Exception exception);
 
     [LoggerMessage(EventId = 2003, Level = LogLevel.Error, Message = "Automatic solar panel optimization loop failed.")]
     internal static partial void AutomaticOptimizationLoopFailed(ILogger logger, Exception exception);
-
-    [LoggerMessage(EventId = 2010, Level = LogLevel.Warning, Message = "Automatic optimization failed for installation site {InstallationSiteId}. {Code}: {Message}")]
-    internal static partial void AutomaticInstallationSiteOptimizationFailed(
-        ILogger logger,
-        int installationSiteId,
-        string code,
-        string message);
 
     [LoggerMessage(EventId = 2005, Level = LogLevel.Debug, Message = "Simulating MoveUp for installation site {InstallationSiteId} steering pins up={MoveUpPin} down={MoveDownPin}.")]
     internal static partial void SimulatingMoveUp(ILogger logger, int installationSiteId, int moveUpPin, int moveDownPin);
@@ -31,4 +24,13 @@ internal static partial class InfrastructureLog
 
     [LoggerMessage(EventId = 2015, Level = LogLevel.Debug, Message = "Simulating closed-loop panel move for installation site {InstallationSiteId} solar panel {SolarPanelId} to target {TargetDegrees}°.")]
     internal static partial void SimulatingPanelMove(ILogger logger, int installationSiteId, int solarPanelId, double targetDegrees);
+
+    [LoggerMessage(EventId = 2020, Level = LogLevel.Error, Message = "Panel instrumentation capture loop failed.")]
+    internal static partial void PanelInstrumentationCaptureLoopFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 2021, Level = LogLevel.Debug, Message = "Simulating panel instrumentation read for installation site {InstallationSiteId} solar panel {SolarPanelId}.")]
+    internal static partial void SimulatingPanelInstrumentationRead(
+        ILogger logger,
+        int installationSiteId,
+        int solarPanelId);
 }

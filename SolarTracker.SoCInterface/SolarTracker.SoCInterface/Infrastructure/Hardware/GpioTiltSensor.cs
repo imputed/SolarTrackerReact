@@ -9,11 +9,6 @@ using TiltMeasurement = SolarTracker.SoCInterface.Domain.Sensing.TiltMeasurement
 
 namespace SolarTracker.SoCInterface.Infrastructure.Hardware;
 
-/// <summary>
-/// Real GPIO-backed tilt sensor. Reads three full PWM duty-cycle periods on
-/// the configured pin, averages them, and clamps the result to the supported
-/// tilt range. The timestamp comes from an injected <see cref="TimeProvider"/>.
-/// </summary>
 internal sealed class GpioTiltSensor(
     TimeProvider timeProvider,
     ILogger<GpioTiltSensor> logger) : ITiltSensor

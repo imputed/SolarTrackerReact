@@ -2,12 +2,6 @@ using System.Globalization;
 
 namespace SolarTracker.Application.Realtime;
 
-/// <summary>
-/// Thrown by SignalR-backed hardware adapters when the installation site
-/// has no live SoC connection to dispatch the requested operation to.
-/// The domain treats it as a transient movement failure and surfaces the
-/// message through <c>SolarPanelMoveResult.MovementFailed</c>.
-/// </summary>
 public sealed class SoCDeviceNotConnectedException : InvalidOperationException
 {
     private const string MessageTemplate =

@@ -5,10 +5,6 @@ using SolarTracker.SoCInterface.Infrastructure.Logging;
 
 namespace SolarTracker.SoCInterface.Infrastructure.Hardware;
 
-/// <summary>
-/// In-process fake actuator used for workstation development and unit tests.
-/// Performs no GPIO and only emits structured debug logs.
-/// </summary>
 internal sealed class FakeLinearMotorActuator(ILogger<FakeLinearMotorActuator> logger) : ILinearMotorActuator
 {
     public ValueTask DriveAsync(LinearMotorPinPair pins, SteeringDirection direction, CancellationToken cancellationToken)

@@ -10,7 +10,7 @@ public sealed class SoCDeviceRepository(SolarTrackerDbContext dbContext) : ISoCD
 {
     public async ValueTask AddAsync(SoCDevice entity, CancellationToken cancellationToken)
     {
-        var row = SoCDevicePersistenceMapping.ToDb(entity);
+        var row = entity.ToDb();
         await dbContext.SoCDevices.AddAsync(row, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
         entity.Id = row.Id;
@@ -36,7 +36,7 @@ public sealed class SoCDeviceRepository(SolarTrackerDbContext dbContext) : ISoCD
                 device => device.TokenHash == tokenHash && device.IsActive,
                 cancellationToken);
 
-        return row is null ? null : SoCDevicePersistenceMapping.ToDomain(row);
+        return row?.ToDomain();
     }
 
     public async ValueTask TouchLastSeenAsync(int id, DateTimeOffset timestamp, CancellationToken cancellationToken)

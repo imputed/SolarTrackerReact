@@ -4,13 +4,6 @@ using SolarTracker.SoCInterface.Domain.Sensing;
 
 namespace SolarTracker.SoCInterface.Domain.Steering;
 
-/// <summary>
-/// Stateless domain service that runs the closed-loop move algorithm on a SoC:
-/// read tilt → compare to target → drive motors for one step → wait → stop →
-/// re-read → repeat until within threshold or the iteration budget is exhausted.
-/// The service uses the supplied ports for hardware I/O and timing; it owns no
-/// state of its own and is safe to call concurrently with different inputs.
-/// </summary>
 public static class ClosedLoopMoveCoordinator
 {
     public static async ValueTask<ClosedLoopMoveResult> MoveAsync(

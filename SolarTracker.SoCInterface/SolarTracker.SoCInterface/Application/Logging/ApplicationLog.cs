@@ -30,4 +30,47 @@ internal static partial class ApplicationLog
         int failedMotorId,
         string failureMessage,
         string recoveryFailureMessage);
+
+    [LoggerMessage(EventId = 3020, Level = LogLevel.Error, Message = "Panel instrumentation incomplete for installation site {InstallationSiteId}: tilt available, current capability disabled.")]
+    internal static partial void PanelInstrumentationPartialTiltOnly(ILogger logger, int installationSiteId);
+
+    [LoggerMessage(EventId = 3021, Level = LogLevel.Error, Message = "Panel instrumentation incomplete for installation site {InstallationSiteId}: current available, tilt capability disabled.")]
+    internal static partial void PanelInstrumentationPartialCurrentOnly(ILogger logger, int installationSiteId);
+
+    [LoggerMessage(EventId = 3022, Level = LogLevel.Error, Message = "Panel instrumentation unsupported for installation site {InstallationSiteId}: neither tilt nor current capability is enabled.")]
+    internal static partial void PanelInstrumentationUnsupported(ILogger logger, int installationSiteId);
+
+    [LoggerMessage(EventId = 3040, Level = LogLevel.Warning, Message = "No device token available; entering pairing flow.")]
+    internal static partial void PairingFlowEntering(ILogger logger);
+
+    [LoggerMessage(
+        EventId = 3041,
+        Level = LogLevel.Warning,
+        Message = "PAIRING REQUIRED: open the SolarTracker frontend at {VerificationUri} and enter user code {FormattedUserCode} (expires in {ExpiresInSeconds}s).")]
+    internal static partial void PairingFlowAwaitingApproval(
+        ILogger logger,
+        string formattedUserCode,
+        string verificationUri,
+        int expiresInSeconds);
+
+    [LoggerMessage(EventId = 3042, Level = LogLevel.Information, Message = "Pairing approved; device token persisted.")]
+    internal static partial void PairingFlowApproved(ILogger logger);
+
+    [LoggerMessage(EventId = 3043, Level = LogLevel.Warning, Message = "Pairing user code {FormattedUserCode} denied; restarting pairing flow.")]
+    internal static partial void PairingFlowDenied(ILogger logger, string formattedUserCode);
+
+    [LoggerMessage(EventId = 3044, Level = LogLevel.Warning, Message = "Pairing user code {FormattedUserCode} expired before approval; restarting pairing flow.")]
+    internal static partial void PairingFlowExpired(ILogger logger, string formattedUserCode);
+
+    [LoggerMessage(EventId = 3045, Level = LogLevel.Error, Message = "Pairing transport failure; will retry after backoff.")]
+    internal static partial void PairingFlowTransportFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 3046, Level = LogLevel.Error, Message = "Pairing returned an approved status without a token; treating as transient failure and restarting.")]
+    internal static partial void PairingFlowMissingToken(ILogger logger);
+
+    [LoggerMessage(EventId = 3047, Level = LogLevel.Information, Message = "Loaded persisted device token from store.")]
+    internal static partial void DeviceTokenLoadedFromStore(ILogger logger);
+
+    [LoggerMessage(EventId = 3048, Level = LogLevel.Information, Message = "Using device token from explicit configuration override.")]
+    internal static partial void DeviceTokenLoadedFromConfiguration(ILogger logger);
 }

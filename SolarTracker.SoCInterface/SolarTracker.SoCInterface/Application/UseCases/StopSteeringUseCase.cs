@@ -5,9 +5,6 @@ using SolarTracker.SoCInterface.Domain.Steering;
 
 namespace SolarTracker.SoCInterface.Application.UseCases;
 
-/// <summary>
-/// Use case that releases both motor pins of a linear motor.
-/// </summary>
 internal sealed class StopSteeringUseCase(
     ILinearMotorActuator actuator,
     ILogger<StopSteeringUseCase> logger)

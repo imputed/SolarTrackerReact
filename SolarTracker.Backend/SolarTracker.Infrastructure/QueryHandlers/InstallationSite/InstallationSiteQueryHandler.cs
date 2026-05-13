@@ -24,7 +24,7 @@ public sealed class InstallationSiteQueryHandler(SolarTrackerDbContext dbContext
             .AsSplitQuery()
             .FirstOrDefaultAsync(site => site.Id == id, cancellationToken);
 
-        return row is null ? null : InstallationSitePersistenceMapping.ToDomain(row, loadChildren: true);
+        return row?.ToDomain(loadChildren: true);
     }
 
     public async ValueTask<IReadOnlyList<InstallationSiteEntity>> AnalyzeAsync(
@@ -49,7 +49,7 @@ public sealed class InstallationSiteQueryHandler(SolarTrackerDbContext dbContext
         List<InstallationSiteEntity> entities = new(rows.Count);
         foreach (var row in rows)
         {
-            entities.Add(InstallationSitePersistenceMapping.ToDomain(row, loadChildren: true));
+            entities.Add(row.ToDomain(loadChildren: true));
         }
 
         return entities;

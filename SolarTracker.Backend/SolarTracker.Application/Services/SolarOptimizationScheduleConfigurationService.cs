@@ -15,7 +15,7 @@ public sealed class SolarOptimizationScheduleConfigurationService(
     public async ValueTask<SolarOptimizationScheduleConfigurationDto> GetAsync(CancellationToken cancellationToken)
     {
         SolarOptimizationScheduleConfiguration entity = await repository.GetAsync(cancellationToken);
-        SolarOptimizationScheduleConfigurationDto dto = SolarOptimizationScheduleConfigurationMapping.ToDto(entity);
+        SolarOptimizationScheduleConfigurationDto dto = entity.ToDto();
         ApplicationLog.RetrievedSolarOptimizationScheduleConfiguration(logger, dto.IntervalMinutes);
         return dto;
     }
@@ -24,9 +24,9 @@ public sealed class SolarOptimizationScheduleConfigurationService(
         UpdateSolarOptimizationScheduleConfigurationDto dto,
         CancellationToken cancellationToken)
     {
-        SolarOptimizationScheduleConfiguration entity = SolarOptimizationScheduleConfigurationMapping.ToDomain(dto);
+        SolarOptimizationScheduleConfiguration entity = dto.ToDomain();
         SolarOptimizationScheduleConfiguration updated = await repository.UpsertAsync(entity, cancellationToken);
-        SolarOptimizationScheduleConfigurationDto result = SolarOptimizationScheduleConfigurationMapping.ToDto(updated);
+        SolarOptimizationScheduleConfigurationDto result = updated.ToDto();
         ApplicationLog.UpdatedSolarOptimizationScheduleConfiguration(logger, result.IntervalMinutes);
         return result;
     }

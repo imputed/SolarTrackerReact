@@ -7,13 +7,13 @@ using SolarTracker.Tests.IntegrationTests.Common;
 
 namespace SolarTracker.Tests.IntegrationTests.Api.Endpoints.InstallationSites;
 
+[Collection(ApiIntegrationCollection.Name)]
 public sealed class InstallationSiteEndpointsIntegrationTests(SqliteApiIntegrationTestFixture fixture)
-    : IClassFixture<SqliteApiIntegrationTestFixture>
 {
     [Fact]
     public async Task GetByIdAsync_ShouldReturnInstallationSite_WhenSiteExists()
     {
-        // Arrange
+
         await fixture.ResetDatabaseAsync();
         int siteId = await fixture.ExecuteDbContextAsync(async dbContext =>
         {
@@ -23,10 +23,8 @@ public sealed class InstallationSiteEndpointsIntegrationTests(SqliteApiIntegrati
             return row.Id;
         });
 
-        // Act
         HttpResponseMessage response = await fixture.Client.GetAsync($"/api/v1/installation-sites/{siteId}");
 
-        // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         InstallationSiteDto? payload = await response.Content.ReadFromJsonAsync<InstallationSiteDto>();
@@ -42,14 +40,12 @@ public sealed class InstallationSiteEndpointsIntegrationTests(SqliteApiIntegrati
     [Fact]
     public async Task CreateAsync_ShouldPersistInstallationSiteAndReturnCreated_WhenRequestIsValid()
     {
-        // Arrange
+
         await fixture.ResetDatabaseAsync();
         CreateInstallationSiteDto request = new("Created site", 49.5m, 8.1m);
 
-        // Act
         HttpResponseMessage response = await fixture.Client.PostAsJsonAsync("/api/v1/installation-sites", request);
 
-        // Assert
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
         InstallationSiteDto? payload = await response.Content.ReadFromJsonAsync<InstallationSiteDto>();
@@ -70,9 +66,39 @@ public sealed class InstallationSiteEndpointsIntegrationTests(SqliteApiIntegrati
     }
 
     [Fact]
+    public async Task CreateAsync_ShouldRoundTripCoordinatesAtSixDecimalPlaces()
+    {
+
+        await fixture.ResetDatabaseAsync();
+        const decimal latitude = 48.532521m;
+        const decimal longitude = 11.497739m;
+        CreateInstallationSiteDto request = new("High-precision site", latitude, longitude);
+
+        HttpResponseMessage response = await fixture.Client.PostAsJsonAsync("/api/v1/installation-sites", request);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        InstallationSiteDto? payload = await response.Content.ReadFromJsonAsync<InstallationSiteDto>();
+        Assert.NotNull(payload);
+        Assert.Equal(latitude, payload.Latitude);
+        Assert.Equal(longitude, payload.Longitude);
+
+        InstallationSiteDb persisted = await fixture.ExecuteDbContextAsync(async dbContext =>
+            await dbContext.InstallationSites.SingleAsync(site => site.Id == payload.Id));
+        Assert.Equal(latitude, persisted.Latitude);
+        Assert.Equal(longitude, persisted.Longitude);
+
+        HttpResponseMessage reread = await fixture.Client.GetAsync($"/api/v1/installation-sites/{payload.Id}");
+        Assert.Equal(HttpStatusCode.OK, reread.StatusCode);
+        InstallationSiteDto? rereadPayload = await reread.Content.ReadFromJsonAsync<InstallationSiteDto>();
+        Assert.NotNull(rereadPayload);
+        Assert.Equal(latitude, rereadPayload.Latitude);
+        Assert.Equal(longitude, rereadPayload.Longitude);
+    }
+
+    [Fact]
     public async Task PutAsync_ShouldUpdateInstallationSite_WhenRequestIsValid()
     {
-        // Arrange
+
         await fixture.ResetDatabaseAsync();
         int siteId = await fixture.ExecuteDbContextAsync(async dbContext =>
         {
@@ -83,10 +109,8 @@ public sealed class InstallationSiteEndpointsIntegrationTests(SqliteApiIntegrati
         });
         UpdateInstallationSiteDto request = new(siteId, "After update", 46.5m, 11.5m);
 
-        // Act
         HttpResponseMessage response = await fixture.Client.PutAsJsonAsync($"/api/v1/installation-sites/{siteId}", request);
 
-        // Assert
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
 
         InstallationSiteDb updated = await fixture.ExecuteDbContextAsync(async dbContext =>
@@ -100,7 +124,7 @@ public sealed class InstallationSiteEndpointsIntegrationTests(SqliteApiIntegrati
     [Fact]
     public async Task DeleteAsync_ShouldRemoveInstallationSite_WhenSiteExists()
     {
-        // Arrange
+
         await fixture.ResetDatabaseAsync();
         int siteId = await fixture.ExecuteDbContextAsync(async dbContext =>
         {
@@ -110,10 +134,8 @@ public sealed class InstallationSiteEndpointsIntegrationTests(SqliteApiIntegrati
             return row.Id;
         });
 
-        // Act
         HttpResponseMessage response = await fixture.Client.DeleteAsync($"/api/v1/installation-sites/{siteId}");
 
-        // Assert
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
 
         bool stillExists = await fixture.ExecuteDbContextAsync(async dbContext =>

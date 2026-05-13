@@ -2,11 +2,6 @@ using SolarTracker.SoCInterface.Domain.Errors;
 
 namespace SolarTracker.SoCInterface.Domain.Sensing;
 
-/// <summary>
-/// Non-negative GPIO pin number used by a sensor or motor port. Wrapping the
-/// number in a domain type prevents accidental swaps with arbitrary integers
-/// (e.g. installation-site id, sample count).
-/// </summary>
 public readonly record struct GpioPin
 {
     public GpioPin(int number)

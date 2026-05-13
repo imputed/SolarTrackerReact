@@ -15,7 +15,7 @@ public sealed class SoCDeviceQueryHandler(SolarTrackerDbContext dbContext) : ISo
             .AsNoTracking()
             .FirstOrDefaultAsync(device => device.Id == id, cancellationToken);
 
-        return row is null ? null : SoCDevicePersistenceMapping.ToDomain(row);
+        return row?.ToDomain();
     }
 
     public async ValueTask<IReadOnlyList<SoCDeviceEntity>> ListAsync(CancellationToken cancellationToken)
@@ -30,7 +30,7 @@ public sealed class SoCDeviceQueryHandler(SolarTrackerDbContext dbContext) : ISo
 
         List<SoCDeviceEntity> entities = new(rows.Count);
         foreach (SoCDeviceDb row in rows)
-            entities.Add(SoCDevicePersistenceMapping.ToDomain(row));
+            entities.Add(row.ToDomain());
 
         return entities;
     }

@@ -26,10 +26,14 @@ public static class SolarTrackerErrorCatalog
         private const string MovementStepRevertedCode = "solar-panel-movement-step-reverted";
         private const string MovementStepRevertedTemplate =
             "Solar panel {0} movement failed at linear motor {1}, and the already completed motor movements were reverted. Original error: {2}";
+        private const string DisabledCode = "solar-panel-optimization-disabled";
+        private const string DisabledTemplate = "Solar panel {0} optimization is disabled.";
         private const string UnsupportedMovementValidationResultTemplate =
             "Unsupported solar panel movement validation result '{0}'.";
         private const string UnsupportedMoveResultStatusTemplate =
             "Unsupported solar panel move result status '{0}'.";
+        private const string UnsupportedOptimizationResultStatusTemplate =
+            "Unsupported solar panel optimization result status '{0}'.";
 
         public static ResultError NotFound(int solarPanelId) =>
             new(NotFoundCode, string.Format(CultureInfo.InvariantCulture, NotFoundTemplate, solarPanelId));
@@ -85,6 +89,21 @@ public static class SolarTrackerErrorCatalog
                     failedLinearMotorId,
                     moveFailureMessage));
 
+        public static ResultError Disabled(int solarPanelId) =>
+            new(DisabledCode, string.Format(CultureInfo.InvariantCulture, DisabledTemplate, solarPanelId));
+
+        public static ResultError OptimizationFailure(
+            int solarPanelId,
+            SolarPanelOptimizationResult optimizationResult) =>
+            optimizationResult.Status switch
+            {
+                SolarPanelOptimizationResultStatus.ValidationFailed =>
+                    MovementValidationFailure(solarPanelId, optimizationResult.ValidationResult!.Value),
+                SolarPanelOptimizationResultStatus.MovementFailed =>
+                    MoveFailure(solarPanelId, optimizationResult.MoveResult!.Value),
+                _ => throw UnsupportedOptimizationResultStatus(optimizationResult.Status),
+            };
+
         public static ResultError MovementValidationFailure(
             int solarPanelId,
             SolarPanelMovementValidationResult validationResult) =>
@@ -136,6 +155,14 @@ public static class SolarTrackerErrorCatalog
                     CultureInfo.InvariantCulture,
                     UnsupportedMoveResultStatusTemplate,
                     status));
+
+        private static InvalidOperationException UnsupportedOptimizationResultStatus(
+            SolarPanelOptimizationResultStatus status) =>
+            new(
+                string.Format(
+                    CultureInfo.InvariantCulture,
+                    UnsupportedOptimizationResultStatusTemplate,
+                    status));
     }
 
     public static class SoCDevice
@@ -163,39 +190,34 @@ public static class SolarTrackerErrorCatalog
                 string.Format(CultureInfo.InvariantCulture, InstallationSiteMissingTemplate, installationSiteId));
     }
 
+    public static class SoCDevicePairing
+    {
+        private const string NotFoundCode = "soc-device-pairing-not-found";
+        private const string NotFoundTemplate = "SoC device pairing for user code {0} was not found or has expired.";
+        private const string ExpiredCode = "soc-device-pairing-expired";
+        private const string ExpiredTemplate = "SoC device pairing for user code {0} has expired.";
+        private const string AlreadyResolvedCode = "soc-device-pairing-already-resolved";
+        private const string AlreadyResolvedTemplate =
+            "SoC device pairing for user code {0} was already resolved with status '{1}'.";
+
+        public static ResultError NotFound(string userCode) =>
+            new(NotFoundCode, string.Format(CultureInfo.InvariantCulture, NotFoundTemplate, userCode));
+
+        public static ResultError Expired(string userCode) =>
+            new(ExpiredCode, string.Format(CultureInfo.InvariantCulture, ExpiredTemplate, userCode));
+
+        public static ResultError AlreadyResolved(string userCode, string status) =>
+            new(
+                AlreadyResolvedCode,
+                string.Format(CultureInfo.InvariantCulture, AlreadyResolvedTemplate, userCode, status));
+    }
+
     public static class InstallationSite
     {
         private const string NotFoundCode = "installation-site-not-found";
         private const string NotFoundTemplate = "Installation site {0} was not found.";
-        private const string UnsupportedOptimizationResultStatusTemplate =
-            "Unsupported installation site optimization result status '{0}'.";
 
         public static ResultError NotFound(int installationSiteId) =>
             new(NotFoundCode, string.Format(CultureInfo.InvariantCulture, NotFoundTemplate, installationSiteId));
-
-        public static ResultError OptimizationFailure(InstallationSiteOptimizationResult optimizationResult)
-        {
-            int solarPanelId = optimizationResult.FailedSolarPanelId!.Value;
-            return optimizationResult.Status switch
-            {
-                InstallationSiteOptimizationResultStatus.SolarPanelValidationFailed =>
-                    SolarPanel.MovementValidationFailure(
-                        solarPanelId,
-                        optimizationResult.ValidationResult!.Value),
-                InstallationSiteOptimizationResultStatus.SolarPanelMovementFailed =>
-                    SolarPanel.MoveFailure(
-                        solarPanelId,
-                        optimizationResult.MoveResult!.Value),
-                _ => throw UnsupportedOptimizationResultStatus(optimizationResult.Status),
-            };
-        }
-
-        private static InvalidOperationException UnsupportedOptimizationResultStatus(
-            InstallationSiteOptimizationResultStatus status) =>
-            new(
-                string.Format(
-                    CultureInfo.InvariantCulture,
-                    UnsupportedOptimizationResultStatusTemplate,
-                    status));
     }
 }

@@ -9,6 +9,7 @@ using SolarTracker.Api.Infrastructure;
 using SolarTracker.Api.Logging;
 using SolarTracker.Api.Routing;
 using SolarTracker.Domain.Entities;
+using SolarTracker.Domain.Errors;
 using SolarTracker.Application.Dtos.TiltMeasuringUnit;
 using SolarTracker.Application.Analysis.TiltMeasuringUnit;
 
@@ -27,7 +28,7 @@ internal static class TiltMeasuringUnitHandlers
             return validation.ToValidationProblem();
 
         IReadOnlyList<TiltMeasuringUnit> entities = await queryHandler.AnalyzeAsync(body, cancellationToken);
-        IReadOnlyList<TiltMeasuringUnitDto> dtos = entities.Select(TiltMeasuringUnitMapping.ToDto).ToList();
+        IReadOnlyList<TiltMeasuringUnitDto> dtos = entities.Select(static entity => entity.ToDto()).ToList();
         return TypedResults.Ok(dtos);
     }
 
@@ -37,7 +38,7 @@ internal static class TiltMeasuringUnitHandlers
         CancellationToken cancellationToken)
     {
         TiltMeasuringUnit? entity = await queryHandler.GetByIdAsync(id, cancellationToken);
-        return entity is null ? TypedResults.NotFound() : TypedResults.Ok(TiltMeasuringUnitMapping.ToDto(entity));
+        return entity is null ? TypedResults.NotFound() : TypedResults.Ok(entity.ToDto());
     }
 
     internal static async Task<Results<Created<TiltMeasuringUnitDto>, ValidationProblem, ProblemHttpResult>> CreateAsync(
@@ -52,7 +53,16 @@ internal static class TiltMeasuringUnitHandlers
         if (!validation.IsValid)
             return validation.ToValidationProblem();
 
-        int newId = await service.AddAsync(dto, cancellationToken);
+        int newId;
+        try
+        {
+            newId = await service.AddAsync(dto, cancellationToken);
+        }
+        catch (GpioPinAlreadyAssignedException ex)
+        {
+            return ex.ToValidationProblem();
+        }
+
         TiltMeasuringUnit? created = await queryHandler.GetByIdAsync(newId, cancellationToken);
         if (created is null)
         {
@@ -65,7 +75,7 @@ internal static class TiltMeasuringUnitHandlers
                 statusCode: StatusCodes.Status500InternalServerError);
         }
 
-        return TypedResults.Created(ApiRouteCatalog.TiltMeasuringUnitById(newId), TiltMeasuringUnitMapping.ToDto(created));
+        return TypedResults.Created(ApiRouteCatalog.TiltMeasuringUnitById(newId), created.ToDto());
     }
 
     internal static async Task<Results<NoContent, NotFound, ValidationProblem>> PutAsync(
@@ -86,7 +96,15 @@ internal static class TiltMeasuringUnitHandlers
         if (await queryHandler.GetByIdAsync(id, cancellationToken) is null)
             return TypedResults.NotFound();
 
-        await service.UpdateAsync(dto, cancellationToken);
+        try
+        {
+            await service.UpdateAsync(dto, cancellationToken);
+        }
+        catch (GpioPinAlreadyAssignedException ex)
+        {
+            return ex.ToValidationProblem();
+        }
+
         return TypedResults.NoContent();
     }
 

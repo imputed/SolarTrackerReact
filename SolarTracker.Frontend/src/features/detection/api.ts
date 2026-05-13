@@ -6,7 +6,6 @@ import type {
   LinearMotor,
   PanelUnitFormValues,
   SolarPanel,
-  SolarPanelOptimizationState,
   SolarTrackingConfiguration,
   TrackingConfigurationFormValues,
   TiltMeasuringUnit,
@@ -178,21 +177,4 @@ export const solarPanelsApi = {
     return data;
   },
 
-  getOptimizationState: async (id: number): Promise<SolarPanelOptimizationState> => {
-    const { data } = await apiClient.get<SolarPanelOptimizationState>(
-      `/solar-panels/${id}/optimization-state`,
-    );
-    return data;
-  },
-
-  updateOptimizationState: async (
-    id: number,
-    isEnabled: boolean
-  ): Promise<SolarPanelOptimizationState> => {
-    const { data } = await apiClient.put<SolarPanelOptimizationState>(
-      `/solar-panels/${id}/optimization-state`,
-      { isEnabled }
-    );
-    return data;
-  },
 };

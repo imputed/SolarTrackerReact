@@ -1,18 +1,19 @@
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.Options;
+using SolarTracker.SoCInterface.Application.Authentication;
+using SolarTracker.SoCInterface.Application.Logging;
+using SolarTracker.SoCInterface.Application.Pairing;
 using SolarTracker.SoCInterface.Presentation.Configuration;
 using SolarTracker.SoCInterface.Presentation.Realtime;
 
 namespace SolarTracker.SoCInterface.Presentation;
 
-/// <summary>
-/// Background service that owns the lifecycle of the singleton
-/// <see cref="HubConnection"/>: bind handlers, start, surface lifecycle events,
-/// and stop cleanly on shutdown.
-/// </summary>
 internal sealed partial class SoCInterfaceWorker(
     SoCHubConnectionFactory connectionFactory,
     SoCHubMethodBindings bindings,
+    IDeviceTokenStore tokenStore,
+    DeviceTokenHolder tokenHolder,
+    PairingFlow pairingFlow,
     IOptions<SoCInterfaceClientOptions> options,
     ILogger<SoCInterfaceWorker> logger) : BackgroundService
 {
@@ -20,6 +21,46 @@ internal sealed partial class SoCInterfaceWorker(
     {
         LogWorkerStarted();
 
+        try
+        {
+            if (!await EnsureDeviceTokenAsync(stoppingToken).ConfigureAwait(false))
+                return;
+
+            await RunHubLoopAsync(stoppingToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            LogWorkerStopped();
+        }
+    }
+
+    private async Task<bool> EnsureDeviceTokenAsync(CancellationToken stoppingToken)
+    {
+        string explicitToken = options.Value.DeviceToken;
+        if (!string.IsNullOrWhiteSpace(explicitToken))
+        {
+            tokenHolder.Set(explicitToken);
+            ApplicationLog.DeviceTokenLoadedFromConfiguration(logger);
+            return true;
+        }
+
+        string? persisted = await tokenStore.TryLoadAsync(stoppingToken).ConfigureAwait(false);
+        if (!string.IsNullOrWhiteSpace(persisted))
+        {
+            tokenHolder.Set(persisted);
+            ApplicationLog.DeviceTokenLoadedFromStore(logger);
+            return true;
+        }
+
+        await pairingFlow.RunAsync(stoppingToken).ConfigureAwait(false);
+        return tokenHolder.Current is not null;
+    }
+
+    private async Task RunHubLoopAsync(CancellationToken stoppingToken)
+    {
         await using HubConnection connection = connectionFactory.Create();
 
         connection.Reconnecting += ex =>
@@ -78,8 +119,6 @@ internal sealed partial class SoCInterfaceWorker(
             {
                 RealtimeLog.Closed(logger, ex);
             }
-
-            LogWorkerStopped();
         }
     }
 

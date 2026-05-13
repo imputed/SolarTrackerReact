@@ -22,7 +22,7 @@ public sealed class SolarPanelQueryHandler(SolarTrackerDbContext dbContext) : IS
             .AsSplitQuery()
             .FirstOrDefaultAsync(panel => panel.Id == id, cancellationToken);
 
-        return row is null ? null : SolarPanelPersistenceMapping.ToDomain(row, loadChildren: true);
+        return row?.ToDomain(loadChildren: true);
     }
 
     public async ValueTask<IReadOnlyList<SolarPanelEntity>> AnalyzeAsync(
@@ -44,9 +44,21 @@ public sealed class SolarPanelQueryHandler(SolarTrackerDbContext dbContext) : IS
         List<SolarPanelEntity> entities = new(rows.Count);
         foreach (var row in rows)
         {
-            entities.Add(SolarPanelPersistenceMapping.ToDomain(row, loadChildren: true));
+            entities.Add(row.ToDomain(loadChildren: true));
         }
 
         return entities;
+    }
+
+    public async ValueTask<IReadOnlyList<int>> ListSolarPanelIdsWithTiltAndCurrentAsync(CancellationToken cancellationToken)
+    {
+        List<int> ids = await dbContext.SolarPanels
+            .AsNoTracking()
+            .Where(panel => panel.TiltMeasuringUnit != null && panel.CurrentMeasuringUnit != null)
+            .OrderBy(panel => panel.Id)
+            .Select(panel => panel.Id)
+            .ToListAsync(cancellationToken);
+
+        return ids;
     }
 }

@@ -14,6 +14,9 @@ internal static partial class InfrastructureLog
     [LoggerMessage(EventId = 4003, Level = LogLevel.Debug, Message = "Fake tilt read {Degrees}° on GPIO pin {GpioPin}.")]
     internal static partial void FakeTiltRead(ILogger logger, double degrees, int gpioPin);
 
+    [LoggerMessage(EventId = 4004, Level = LogLevel.Debug, Message = "Fake current read {Milliamps} mA on GPIO pin {GpioPin}.")]
+    internal static partial void FakeCurrentRead(ILogger logger, double milliamps, int gpioPin);
+
     [LoggerMessage(EventId = 4011, Level = LogLevel.Information, Message = "GPIO drive {Direction} on pins up={MoveUpPin} down={MoveDownPin}.")]
     internal static partial void GpioDrive(ILogger logger, SteeringDirection direction, int moveUpPin, int moveDownPin);
 
@@ -22,4 +25,16 @@ internal static partial class InfrastructureLog
 
     [LoggerMessage(EventId = 4013, Level = LogLevel.Debug, Message = "GPIO tilt read {Degrees}° on GPIO pin {GpioPin}.")]
     internal static partial void GpioTiltRead(ILogger logger, double degrees, int gpioPin);
+
+    [LoggerMessage(EventId = 4014, Level = LogLevel.Debug, Message = "GPIO current read {Milliamps} mA on GPIO pin {GpioPin}.")]
+    internal static partial void GpioCurrentRead(ILogger logger, double milliamps, int gpioPin);
+
+    [LoggerMessage(EventId = 4030, Level = LogLevel.Information, Message = "Persisted device token to {Path}.")]
+    internal static partial void DeviceTokenPersisted(ILogger logger, string path);
+
+    [LoggerMessage(EventId = 4031, Level = LogLevel.Warning, Message = "Failed to load persisted device token from {Path}.")]
+    internal static partial void DeviceTokenLoadFailed(ILogger logger, string path, Exception exception);
+
+    [LoggerMessage(EventId = 4032, Level = LogLevel.Warning, Message = "Failed to restrict permissions on device token file {Path}; the token remains readable to the process owner only via inherited directory ACLs.")]
+    internal static partial void DeviceTokenPermissionAdjustFailed(ILogger logger, string path, Exception exception);
 }

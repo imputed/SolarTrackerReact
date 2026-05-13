@@ -218,27 +218,3 @@ export function useUpdateSolarTrackingConfiguration(id: number | null) {
   });
 }
 
-export function useSolarPanelOptimizationState(id: number | null) {
-  return useQuery({
-    queryKey: queryKeys.solarPanels.optimizationState(id ?? 0),
-    queryFn: () => solarPanelsApi.getOptimizationState(id ?? 0),
-    enabled: id !== null,
-  });
-}
-
-export function useUpdateSolarPanelOptimizationState(id: number | null) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (isEnabled: boolean) => {
-      if (id === null) {
-        throw new Error("Es wurde kein Solarpanel ausgewählt.");
-      }
-
-      return solarPanelsApi.updateOptimizationState(id, isEnabled);
-    },
-    onSuccess: (data) => {
-      queryClient.setQueryData(queryKeys.solarPanels.optimizationState(data.solarPanelId), data);
-      queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.detail(data.solarPanelId) });
-    },
-  });
-}

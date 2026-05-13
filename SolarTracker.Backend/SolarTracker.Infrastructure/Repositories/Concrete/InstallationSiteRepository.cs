@@ -11,7 +11,7 @@ public sealed class InstallationSiteRepository(SolarTrackerDbContext dbContext) 
 {
     public async ValueTask AddAsync(InstallationSite entity, CancellationToken cancellationToken)
     {
-        var row = InstallationSitePersistenceMapping.ToDb(entity);
+        var row = entity.ToDb();
         await dbContext.InstallationSites.AddAsync(row, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
         entity.Id = row.Id;
@@ -23,7 +23,7 @@ public sealed class InstallationSiteRepository(SolarTrackerDbContext dbContext) 
         if (row is null)
             return;
 
-        InstallationSitePersistenceMapping.CopyScalars(row, entity);
+        row.CopyScalarsFrom(entity);
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 

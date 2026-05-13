@@ -11,7 +11,7 @@ public sealed class LinearMotorRepository(SolarTrackerDbContext dbContext) : ILi
 {
     public async ValueTask AddAsync(LinearMotor entity, CancellationToken cancellationToken)
     {
-        var row = LinearMotorPersistenceMapping.ToDb(entity);
+        var row = entity.ToDb();
         await dbContext.LinearMotors.AddAsync(row, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
         entity.Id = row.Id;
@@ -23,7 +23,7 @@ public sealed class LinearMotorRepository(SolarTrackerDbContext dbContext) : ILi
         if (row is null)
             return;
 
-        LinearMotorPersistenceMapping.CopyScalars(row, entity);
+        row.CopyScalarsFrom(entity);
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 

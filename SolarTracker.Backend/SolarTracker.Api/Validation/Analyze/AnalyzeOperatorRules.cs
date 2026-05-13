@@ -12,6 +12,8 @@ internal static class AnalyzeOperatorRules
             or ScalarComparisonOperator.LessThan
             or ScalarComparisonOperator.LessThanOrEqual;
 
+    internal static bool AllowsDoubleOperands(ScalarComparisonOperator op) => AllowsIntOperands(op);
+
     internal static bool AllowsStringOperands(ScalarComparisonOperator op) =>
         op switch
         {

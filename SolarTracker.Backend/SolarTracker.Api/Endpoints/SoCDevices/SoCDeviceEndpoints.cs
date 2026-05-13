@@ -18,13 +18,6 @@ internal static class SoCDeviceEndpoints
             .Produces<SoCDeviceDto>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound);
 
-        group.MapPost("/", SoCDeviceHandlers.CreateAsync)
-            .WithName("CreateSoCDevice")
-            .Produces<SoCDeviceIssuanceDto>(StatusCodes.Status201Created)
-            .ProducesValidationProblem(StatusCodes.Status400BadRequest)
-            .Produces(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict);
-
         group.MapDelete("/{id:int}", SoCDeviceHandlers.DeleteAsync)
             .WithName("DeleteSoCDevice")
             .Produces(StatusCodes.Status204NoContent)

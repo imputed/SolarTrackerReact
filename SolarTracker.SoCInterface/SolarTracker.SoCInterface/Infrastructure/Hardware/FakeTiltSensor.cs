@@ -5,11 +5,6 @@ using SolarTracker.SoCInterface.Infrastructure.Logging;
 
 namespace SolarTracker.SoCInterface.Infrastructure.Hardware;
 
-/// <summary>
-/// Deterministic in-process tilt sensor used in development and tests. Always
-/// returns the configured constant angle so smoke tests have a predictable
-/// reading. The timestamp comes from an injected <see cref="TimeProvider"/>.
-/// </summary>
 internal sealed class FakeTiltSensor(
     TimeProvider timeProvider,
     ILogger<FakeTiltSensor> logger) : ITiltSensor

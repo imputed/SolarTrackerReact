@@ -6,13 +6,6 @@ using SolarTracker.Domain.Abstractions;
 
 namespace SolarTracker.Api.Realtime.Adapters;
 
-/// <summary>
-/// SignalR-backed adapter for <see cref="ISteeringCommandReceiver"/>. Routes
-/// each move/stop call through the <see cref="SoCInterfaceHub"/> to the SoC
-/// device currently registered for the supplied installation site. Throws
-/// <see cref="SoCDeviceNotConnectedException"/> if no live SoC connection
-/// is available for the site.
-/// </summary>
 internal sealed class SignalRSteeringCommandReceiver(
     IHubContext<SoCInterfaceHub> hubContext,
     ISoCConnectionRegistry registry) : ISteeringCommandReceiver

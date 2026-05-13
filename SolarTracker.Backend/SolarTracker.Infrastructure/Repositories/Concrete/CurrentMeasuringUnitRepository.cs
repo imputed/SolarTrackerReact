@@ -11,7 +11,7 @@ public sealed class CurrentMeasuringUnitRepository(SolarTrackerDbContext dbConte
 {
     public async ValueTask AddAsync(CurrentMeasuringUnit entity, CancellationToken cancellationToken)
     {
-        var row = CurrentMeasuringUnitPersistenceMapping.ToDb(entity);
+        var row = entity.ToDb();
         await dbContext.CurrentMeasuringUnits.AddAsync(row, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
         entity.Id = row.Id;
@@ -23,7 +23,7 @@ public sealed class CurrentMeasuringUnitRepository(SolarTrackerDbContext dbConte
         if (row is null)
             return;
 
-        CurrentMeasuringUnitPersistenceMapping.CopyScalars(row, entity);
+        row.CopyScalarsFrom(entity);
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 

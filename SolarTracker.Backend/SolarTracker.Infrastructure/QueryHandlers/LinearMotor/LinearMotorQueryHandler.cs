@@ -17,7 +17,7 @@ public sealed class LinearMotorQueryHandler(SolarTrackerDbContext dbContext) : I
             .AsNoTracking()
             .FirstOrDefaultAsync(motor => motor.Id == id, cancellationToken);
 
-        return row is null ? null : LinearMotorPersistenceMapping.ToDomain(row);
+        return row?.ToDomain();
     }
 
     public async ValueTask<IReadOnlyList<LinearMotorEntity>> AnalyzeAsync(
@@ -34,7 +34,7 @@ public sealed class LinearMotorQueryHandler(SolarTrackerDbContext dbContext) : I
         List<LinearMotorEntity> entities = new(rows.Count);
         foreach (var row in rows)
         {
-            entities.Add(LinearMotorPersistenceMapping.ToDomain(row));
+            entities.Add(row.ToDomain());
         }
 
         return entities;

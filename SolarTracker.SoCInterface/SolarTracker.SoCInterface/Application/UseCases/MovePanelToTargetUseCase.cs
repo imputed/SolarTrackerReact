@@ -8,11 +8,6 @@ using SolarTracker.SoCInterface.Domain.Steering;
 
 namespace SolarTracker.SoCInterface.Application.UseCases;
 
-/// <summary>
-/// Use case bound to the <see cref="SoCInterfaceHubMethods.Client.MovePanelToTarget"/>
-/// hub method: unwraps the wire request, delegates the closed-loop iteration
-/// to the domain service, and wraps the result back into the wire response.
-/// </summary>
 internal sealed class MovePanelToTargetUseCase(
     ITiltSensor sensor,
     ILinearMotorActuator actuator,
@@ -25,9 +20,9 @@ internal sealed class MovePanelToTargetUseCase(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        GpioPin tiltSensorPin = MovePanelToTargetMapping.TiltPinFrom(request);
-        IReadOnlyList<LinearMotor> motors = MovePanelToTargetMapping.MotorsFrom(request);
-        ClosedLoopMoveBudget budget = MovePanelToTargetMapping.BudgetFrom(request);
+        GpioPin tiltSensorPin = request.ToTiltPin();
+        IReadOnlyList<LinearMotor> motors = request.ToMotors();
+        ClosedLoopMoveBudget budget = request.ToBudget();
 
         ApplicationLog.MovePanelStarted(logger, request.TargetDegrees, motors.Count, budget.MaxSteps);
 
@@ -36,7 +31,7 @@ internal sealed class MovePanelToTargetUseCase(
             .ConfigureAwait(false);
 
         LogResult(result);
-        return MovePanelToTargetMapping.ToWire(result);
+        return result.ToWire();
     }
 
     private void LogResult(ClosedLoopMoveResult result)

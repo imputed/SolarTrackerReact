@@ -20,9 +20,12 @@ public sealed class SolarTrackerDbContext(DbContextOptions<SolarTrackerDbContext
     public DbSet<SolarOptimizationScheduleConfigurationDb> SolarOptimizationScheduleConfigurations =>
         Set<SolarOptimizationScheduleConfigurationDb>();
 
-    public DbSet<SolarPanelOptimizationStateDb> SolarPanelOptimizationStates => Set<SolarPanelOptimizationStateDb>();
-
     public DbSet<SoCDeviceDb> SoCDevices => Set<SoCDeviceDb>();
+
+    public DbSet<PanelInstrumentationSampleDb> PanelInstrumentationSamples => Set<PanelInstrumentationSampleDb>();
+
+    public DbSet<PanelInstrumentationCaptureScheduleConfigurationDb> PanelInstrumentationCaptureScheduleConfigurations =>
+        Set<PanelInstrumentationCaptureScheduleConfigurationDb>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(SolarTrackerDbContext).Assembly);

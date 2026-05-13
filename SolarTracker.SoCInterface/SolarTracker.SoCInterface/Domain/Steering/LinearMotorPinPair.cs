@@ -2,12 +2,6 @@ using SolarTracker.SoCInterface.Domain.Errors;
 
 namespace SolarTracker.SoCInterface.Domain.Steering;
 
-/// <summary>
-/// Pair of GPIO pin numbers that drive a single linear motor. The pair enforces
-/// the invariant that the move-up and move-down pins must differ and be
-/// non-negative; it also knows which pin to energise for a
-/// <see cref="SteeringDirection"/>.
-/// </summary>
 public readonly record struct LinearMotorPinPair
 {
     public LinearMotorPinPair(int moveUpPin, int moveDownPin)
@@ -27,7 +21,6 @@ public readonly record struct LinearMotorPinPair
 
     public int MoveDownPin { get; }
 
-    /// <summary>Returns the active pin for the requested direction.</summary>
     public int ActivePinFor(SteeringDirection direction) => direction switch
     {
         SteeringDirection.Up => MoveUpPin,

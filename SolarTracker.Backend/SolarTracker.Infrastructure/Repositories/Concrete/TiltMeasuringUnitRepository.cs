@@ -11,7 +11,7 @@ public sealed class TiltMeasuringUnitRepository(SolarTrackerDbContext dbContext)
 {
     public async ValueTask AddAsync(TiltMeasuringUnit entity, CancellationToken cancellationToken)
     {
-        var row = TiltMeasuringUnitPersistenceMapping.ToDb(entity);
+        var row = entity.ToDb();
         await dbContext.TiltMeasuringUnits.AddAsync(row, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
         entity.Id = row.Id;
@@ -23,7 +23,7 @@ public sealed class TiltMeasuringUnitRepository(SolarTrackerDbContext dbContext)
         if (row is null)
             return;
 
-        TiltMeasuringUnitPersistenceMapping.CopyScalars(row, entity);
+        row.CopyScalarsFrom(entity);
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 

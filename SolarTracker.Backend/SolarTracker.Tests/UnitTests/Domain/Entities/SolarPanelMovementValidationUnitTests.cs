@@ -8,7 +8,7 @@ public sealed class SolarPanelMovementValidationUnitTests
     [Fact]
     public void ValidateSolarPanelForMovement_ShouldReturnTiltMeasuringUnitMissing_WhenTiltMeasuringUnitDoesNotExist()
     {
-        // Arrange
+
         SolarPanel solarPanel = new()
         {
             Id = 10,
@@ -17,17 +17,15 @@ public sealed class SolarPanelMovementValidationUnitTests
             LinearMotors = [new LinearMotor { Id = 20, SolarPanelId = 10, MoveUpGpioPin = 11, MoveDownGpioPin = 12 }],
         };
 
-        // Act
         SolarPanelMovementValidationResult result = solarPanel.ValidateSolarPanelForMovement();
 
-        // Assert
         Assert.Equal(SolarPanelMovementValidationResult.TiltMeasuringUnitMissing, result);
     }
 
     [Fact]
     public void ValidateSolarPanelForMovement_ShouldReturnLinearMotorsMissing_WhenLinearMotorsDoNotExist()
     {
-        // Arrange
+
         SolarPanel solarPanel = new()
         {
             Id = 10,
@@ -36,17 +34,15 @@ public sealed class SolarPanelMovementValidationUnitTests
             LinearMotors = [],
         };
 
-        // Act
         SolarPanelMovementValidationResult result = solarPanel.ValidateSolarPanelForMovement();
 
-        // Assert
         Assert.Equal(SolarPanelMovementValidationResult.LinearMotorsMissing, result);
     }
 
     [Fact]
     public void ValidateSolarPanelForMovement_ShouldReturnValid_WhenTiltMeasuringUnitAndLinearMotorsExist()
     {
-        // Arrange
+
         SolarPanel solarPanel = new()
         {
             Id = 10,
@@ -55,10 +51,8 @@ public sealed class SolarPanelMovementValidationUnitTests
             LinearMotors = [new LinearMotor { Id = 20, SolarPanelId = 10, MoveUpGpioPin = 11, MoveDownGpioPin = 12 }],
         };
 
-        // Act
         SolarPanelMovementValidationResult result = solarPanel.ValidateSolarPanelForMovement();
 
-        // Assert
         Assert.Equal(SolarPanelMovementValidationResult.Valid, result);
     }
 }

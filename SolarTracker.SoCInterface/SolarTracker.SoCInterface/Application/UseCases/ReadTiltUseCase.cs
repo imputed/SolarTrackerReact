@@ -5,11 +5,6 @@ using SolarTracker.SoCInterface.Domain.Sensing;
 
 namespace SolarTracker.SoCInterface.Application.UseCases;
 
-/// <summary>
-/// Use case that reads a single tilt measurement from a GPIO pin and returns
-/// it as a domain <see cref="TiltMeasurement"/>. Mapping to the wire contract
-/// happens in the realtime layer.
-/// </summary>
 internal sealed class ReadTiltUseCase(
     ITiltSensor sensor,
     ILogger<ReadTiltUseCase> logger)

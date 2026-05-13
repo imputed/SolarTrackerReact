@@ -6,11 +6,6 @@ using SolarTracker.SoCInterface.Infrastructure.Logging;
 
 namespace SolarTracker.SoCInterface.Infrastructure.Hardware;
 
-/// <summary>
-/// Real GPIO-backed adapter. Opens a fresh <see cref="GpioController"/> per
-/// operation so the pin lease lifetime is bounded by the call; the controller
-/// is disposed at the end of each operation.
-/// </summary>
 internal sealed class GpioLinearMotorActuator(ILogger<GpioLinearMotorActuator> logger) : ILinearMotorActuator
 {
     public ValueTask DriveAsync(LinearMotorPinPair pins, SteeringDirection direction, CancellationToken cancellationToken)

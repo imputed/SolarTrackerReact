@@ -19,7 +19,7 @@ public sealed class SolarTrackingConfigurationRepository(
 
         return row is null
             ? SolarTrackingConfiguration.CreateDefault(solarPanelId)
-            : SolarTrackingConfigurationPersistenceMapping.ToDomain(row);
+            : row.ToDomain();
     }
 
     public async ValueTask<SolarTrackingConfiguration> UpsertAsync(
@@ -30,15 +30,27 @@ public sealed class SolarTrackingConfigurationRepository(
             .FirstOrDefaultAsync(x => x.SolarPanelId == entity.SolarPanelId, cancellationToken);
         if (row is null)
         {
-            row = SolarTrackingConfigurationPersistenceMapping.ToDb(entity);
+            row = entity.ToDb();
             await dbContext.SolarTrackingConfigurations.AddAsync(row, cancellationToken);
         }
         else
         {
-            SolarTrackingConfigurationPersistenceMapping.CopyScalars(row, entity);
+            row.CopyScalarsFrom(entity);
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
-        return SolarTrackingConfigurationPersistenceMapping.ToDomain(row);
+        return row.ToDomain();
+    }
+
+    public async ValueTask<IReadOnlyList<int>> ListEnabledSolarPanelIdsAsync(CancellationToken cancellationToken)
+    {
+        List<int> ids = await dbContext.SolarTrackingConfigurations
+            .AsNoTracking()
+            .Where(x => x.Enabled)
+            .OrderBy(x => x.SolarPanelId)
+            .Select(x => x.SolarPanelId)
+            .ToListAsync(cancellationToken);
+
+        return ids;
     }
 }

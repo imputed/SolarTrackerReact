@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Search } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -20,15 +20,13 @@ import {
   useDeleteTiltMeasuringUnit,
   useSolarPanel,
   useSolarPanels,
-  useSolarPanelOptimizationState,
   useSolarTrackingConfiguration,
   useUpdateCurrentMeasuringUnit,
   useUpdateLinearMotor,
-  useUpdateSolarPanelOptimizationState,
   useUpdateTiltMeasuringUnit,
   useUpdateSolarTrackingConfiguration,
 } from "@/features/detection/hooks";
-import { useInstallationSites, useInstallationSitesByIds } from "@/features/files/hooks";
+import { useInstallationSite, useInstallationSites, useInstallationSitesByIds } from "@/features/files/hooks";
 import {
   createLinearMotorFormSchema,
   createSolarPanelFormSchema,
@@ -39,6 +37,48 @@ import {
   type PanelUnitFormValues,
   type TrackingConfigurationFormValues,
 } from "@/lib/schemas";
+import {
+  collectGpioPinAssignments,
+  findGpioPinConflict,
+  formatGpioPinConflictMessage,
+  type GpioPinAssignment,
+  type GpioPinOwnerExclusion,
+} from "@/lib/gpioPinAvailability";
+
+function reportSinglePinConflict(
+  form: UseFormReturn<PanelUnitFormValues>,
+  pin: number,
+  assignments: readonly GpioPinAssignment[],
+  exclusion: GpioPinOwnerExclusion | undefined,
+): boolean {
+  const conflict = findGpioPinConflict(pin, assignments, exclusion);
+  if (!conflict) {
+    return false;
+  }
+  form.setError("gpioPin", { type: "manual", message: formatGpioPinConflictMessage(conflict) });
+  return true;
+}
+
+function reportLinearMotorPinConflicts(
+  form: UseFormReturn<CreateLinearMotorFormValues>,
+  values: CreateLinearMotorFormValues,
+  assignments: readonly GpioPinAssignment[],
+  exclusion: GpioPinOwnerExclusion | undefined,
+): boolean {
+  const moveUpConflict = findGpioPinConflict(values.moveUpGpioPin, assignments, exclusion);
+  const moveDownConflict = findGpioPinConflict(values.moveDownGpioPin, assignments, exclusion);
+
+  let blocked = false;
+  if (moveUpConflict) {
+    form.setError("moveUpGpioPin", { type: "manual", message: formatGpioPinConflictMessage(moveUpConflict) });
+    blocked = true;
+  }
+  if (moveDownConflict) {
+    form.setError("moveDownGpioPin", { type: "manual", message: formatGpioPinConflictMessage(moveDownConflict) });
+    blocked = true;
+  }
+  return blocked;
+}
 
 export function SolarPanelsView() {
   const [selectedPanelId, setSelectedPanelId] = useState<number | null>(null);
@@ -59,8 +99,9 @@ export function SolarPanelsView() {
     take: pageSize,
   });
   const panelQuery = useSolarPanel(selectedPanelId);
+  const selectedPanelInstallationSiteId = panelQuery.data?.installationSiteId ?? null;
+  const selectedInstallationSiteQuery = useInstallationSite(selectedPanelInstallationSiteId);
   const trackingConfigurationQuery = useSolarTrackingConfiguration(selectedPanelId);
-  const optimizationStateQuery = useSolarPanelOptimizationState(selectedPanelId);
   const createTiltMeasuringUnit = useCreateTiltMeasuringUnit(selectedPanelId);
   const updateTiltMeasuringUnit = useUpdateTiltMeasuringUnit(selectedPanelId);
   const deleteTiltMeasuringUnit = useDeleteTiltMeasuringUnit(selectedPanelId);
@@ -72,7 +113,6 @@ export function SolarPanelsView() {
   const deleteLinearMotor = useDeleteLinearMotor(selectedPanelId);
   const createSolarPanel = useCreateSolarPanel();
   const updateTrackingConfiguration = useUpdateSolarTrackingConfiguration(selectedPanelId);
-  const updateOptimizationState = useUpdateSolarPanelOptimizationState(selectedPanelId);
 
   const createForm = useForm<CreateSolarPanelFormValues>({
     resolver: zodResolver(createSolarPanelFormSchema),
@@ -88,6 +128,7 @@ export function SolarPanelsView() {
       positionThresholdDegrees: 1,
       stepDurationMs: 1000,
       maxAdjustmentSteps: 1,
+      enabled: true,
     },
   });
 
@@ -151,6 +192,11 @@ export function SolarPanelsView() {
 
   const installationSiteDetailQueries = useInstallationSitesByIds(missingInstallationSiteIds);
 
+  const siteGpioPinAssignments: GpioPinAssignment[] = useMemo(
+    () => collectGpioPinAssignments(selectedInstallationSiteQuery.data ?? null),
+    [selectedInstallationSiteQuery.data],
+  );
+
   const installationSiteNameById = useMemo(() => {
     const siteNames = new Map<number, string>();
 
@@ -193,15 +239,13 @@ export function SolarPanelsView() {
       positionThresholdDegrees: trackingConfigurationQuery.data.positionThresholdDegrees,
       stepDurationMs: trackingConfigurationQuery.data.stepDurationMs,
       maxAdjustmentSteps: trackingConfigurationQuery.data.maxAdjustmentSteps,
+      enabled: trackingConfigurationQuery.data.enabled,
     });
   }, [trackingConfigurationQuery.data, trackingForm]);
 
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
-    // Synchronizes per-panel form state when the user picks a different panel.
-    // The synchronous setState calls are intentional and bounded by the
-    // `selectedPanelId` dependency; refactoring to refs would add complexity
-    // without changing the cascading-render footprint (one render per switch).
+
     setEditingLinearMotorId(null);
     setIsEditingTiltMeasuringUnit(false);
     setIsEditingCurrentMeasuringUnit(false);
@@ -239,6 +283,17 @@ export function SolarPanelsView() {
   };
 
   const handleCreateLinearMotor = (values: CreateLinearMotorFormValues) => {
+    if (
+      reportLinearMotorPinConflicts(
+        linearMotorForm,
+        values,
+        siteGpioPinAssignments,
+        undefined,
+      )
+    ) {
+      return;
+    }
+
     createLinearMotor.mutate(values, {
       onSuccess: () => {
         linearMotorForm.reset({
@@ -251,9 +306,18 @@ export function SolarPanelsView() {
   };
 
   const handleSubmitTiltMeasuringUnit = (values: PanelUnitFormValues) => {
-    if (panelQuery.data?.tiltMeasuringUnit) {
+    const existing = panelQuery.data?.tiltMeasuringUnit;
+    const exclusion: GpioPinOwnerExclusion | undefined = existing
+      ? { ownerKind: "TiltMeasuringUnit", ownerEntityId: existing.id }
+      : undefined;
+
+    if (reportSinglePinConflict(tiltMeasuringUnitForm, values.gpioPin, siteGpioPinAssignments, exclusion)) {
+      return;
+    }
+
+    if (existing) {
       updateTiltMeasuringUnit.mutate(
-        { id: panelQuery.data.tiltMeasuringUnit.id, payload: values },
+        { id: existing.id, payload: values },
         {
           onSuccess: () => {
             setIsEditingTiltMeasuringUnit(false);
@@ -302,9 +366,18 @@ export function SolarPanelsView() {
   };
 
   const handleSubmitCurrentMeasuringUnit = (values: PanelUnitFormValues) => {
-    if (panelQuery.data?.currentMeasuringUnit) {
+    const existing = panelQuery.data?.currentMeasuringUnit;
+    const exclusion: GpioPinOwnerExclusion | undefined = existing
+      ? { ownerKind: "CurrentMeasuringUnit", ownerEntityId: existing.id }
+      : undefined;
+
+    if (reportSinglePinConflict(currentMeasuringUnitForm, values.gpioPin, siteGpioPinAssignments, exclusion)) {
+      return;
+    }
+
+    if (existing) {
       updateCurrentMeasuringUnit.mutate(
-        { id: panelQuery.data.currentMeasuringUnit.id, payload: values },
+        { id: existing.id, payload: values },
         {
           onSuccess: () => {
             setIsEditingCurrentMeasuringUnit(false);
@@ -368,6 +441,15 @@ export function SolarPanelsView() {
 
   const handleUpdateLinearMotor = (values: CreateLinearMotorFormValues) => {
     if (editingLinearMotorId === null) {
+      return;
+    }
+
+    const exclusion: GpioPinOwnerExclusion = {
+      ownerKind: "LinearMotor",
+      ownerEntityId: editingLinearMotorId,
+    };
+
+    if (reportLinearMotorPinConflicts(editLinearMotorForm, values, siteGpioPinAssignments, exclusion)) {
       return;
     }
 
@@ -1075,28 +1157,31 @@ export function SolarPanelsView() {
             </CardContent>
           </Card>
 
-          <div className="grid gap-6 xl:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Tracking-Konfiguration</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {selectedPanelId === null ? (
-                  <EmptyState message="Bitte zuerst ein Solarpanel laden." />
-                ) : trackingConfigurationQuery.isLoading ? (
-                  <LoadingSpinner />
-                ) : trackingConfigurationQuery.isError ? (
-                  <ErrorState
-                    message={trackingConfigurationQuery.error.message}
-                    onRetry={() => {
-                      void trackingConfigurationQuery.refetch();
-                    }}
-                  />
-                ) : (
-                  <form
-                    onSubmit={trackingForm.handleSubmit(handleTrackingConfigurationSubmit)}
-                    className="space-y-4"
-                  >
+          <Card>
+            <CardHeader>
+              <CardTitle>Tracking-Konfiguration</CardTitle>
+              <CardDescription>
+                Steuert Schwellwert, Schrittlaenge und Aktivierung der automatischen Nachfuehrung.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {selectedPanelId === null ? (
+                <EmptyState message="Bitte zuerst ein Solarpanel laden." />
+              ) : trackingConfigurationQuery.isLoading ? (
+                <LoadingSpinner />
+              ) : trackingConfigurationQuery.isError ? (
+                <ErrorState
+                  message={trackingConfigurationQuery.error.message}
+                  onRetry={() => {
+                    void trackingConfigurationQuery.refetch();
+                  }}
+                />
+              ) : (
+                <form
+                  onSubmit={trackingForm.handleSubmit(handleTrackingConfigurationSubmit)}
+                  className="space-y-4"
+                >
+                  <div className="grid gap-4 md:grid-cols-3">
                     <div className="space-y-2">
                       <Label htmlFor="position-threshold">Position Threshold (Grad)</Label>
                       <Input
@@ -1124,66 +1209,39 @@ export function SolarPanelsView() {
                         {...trackingForm.register("maxAdjustmentSteps")}
                       />
                     </div>
+                  </div>
 
-                    <Button
-                      type="submit"
-                      className="w-full"
-                      disabled={updateTrackingConfiguration.isPending}
-                    >
-                      {updateTrackingConfiguration.isPending
-                        ? "Wird gespeichert..."
-                        : "Tracking speichern"}
-                    </Button>
-                  </form>
-                )}
-              </CardContent>
-            </Card>
+                  <label
+                    htmlFor="tracking-enabled"
+                    className="flex items-center gap-3 rounded-md border p-4"
+                  >
+                    <input
+                      id="tracking-enabled"
+                      type="checkbox"
+                      className="h-4 w-4 rounded border-input"
+                      {...trackingForm.register("enabled")}
+                    />
+                    <span className="flex flex-col">
+                      <span className="font-semibold">Automatische Optimierung aktiv</span>
+                      <span className="text-xs text-muted-foreground">
+                        Steuert, ob der Hintergrund-Job dieses Panel auf den Tagessollwert nachfuehrt.
+                      </span>
+                    </span>
+                  </label>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Optimierungsstatus</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {selectedPanelId === null ? (
-                  <EmptyState message="Bitte zuerst ein Solarpanel laden." />
-                ) : optimizationStateQuery.isLoading ? (
-                  <LoadingSpinner />
-                ) : optimizationStateQuery.isError ? (
-                  <ErrorState
-                    message={optimizationStateQuery.error.message}
-                    onRetry={() => {
-                      void optimizationStateQuery.refetch();
-                    }}
-                  />
-                ) : optimizationStateQuery.data ? (
-                  <>
-                    <div className="rounded-md border p-4">
-                      <p className="text-sm text-muted-foreground">Aktueller Status</p>
-                      <p className="mt-1 font-semibold">
-                        {optimizationStateQuery.data.isEnabled ? "Aktiviert" : "Deaktiviert"}
-                      </p>
-                    </div>
-                    <Button
-                      className="w-full"
-                      variant={optimizationStateQuery.data.isEnabled ? "outline" : "default"}
-                      disabled={updateOptimizationState.isPending}
-                      onClick={() =>
-                        updateOptimizationState.mutate(!optimizationStateQuery.data.isEnabled)
-                      }
-                    >
-                      {updateOptimizationState.isPending
-                        ? "Wird aktualisiert..."
-                        : optimizationStateQuery.data.isEnabled
-                          ? "Optimierung deaktivieren"
-                          : "Optimierung aktivieren"}
-                    </Button>
-                  </>
-                ) : (
-                  <EmptyState message="Kein Optimierungsstatus verfügbar." />
-                )}
-              </CardContent>
-            </Card>
-          </div>
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={updateTrackingConfiguration.isPending}
+                  >
+                    {updateTrackingConfiguration.isPending
+                      ? "Wird gespeichert..."
+                      : "Tracking speichern"}
+                  </Button>
+                </form>
+              )}
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>
