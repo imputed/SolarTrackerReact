@@ -3,6 +3,7 @@ using SolarTracker.Application.Authentication;
 using SolarTracker.Application.Dtos.SoCDevicePairing;
 using SolarTracker.Application.Errors;
 using SolarTracker.Application.Interfaces.QueryHandlers;
+using SolarTracker.Application.Interfaces.Realtime;
 using SolarTracker.Application.Interfaces.Repositories;
 using SolarTracker.Application.Interfaces.Services;
 using SolarTracker.Application.Logging;
@@ -17,6 +18,7 @@ public sealed class SoCDevicePairingService(
     ISoCDeviceRepository deviceRepository,
     ISoCDeviceQueryHandler deviceQueryHandler,
     IInstallationSiteQueryHandler installationSiteQueryHandler,
+    ISoCConnectionRegistry connectionRegistry,
     TimeProvider timeProvider,
     ILogger<SoCDevicePairingService> logger) : ISoCDevicePairingService
 {
@@ -143,11 +145,23 @@ public sealed class SoCDevicePairingService(
             return Result.NotFound(error);
         }
 
-        if (await deviceQueryHandler.ExistsForInstallationSiteAsync(dto.InstallationSiteId, cancellationToken))
+        SoCDevice? existingDevice = await deviceQueryHandler
+            .FindByInstallationSiteIdAsync(dto.InstallationSiteId, cancellationToken);
+        if (existingDevice is not null)
         {
-            ResultError error = SolarTrackerErrorCatalog.SoCDevice.InstallationSiteAlreadyHasDevice(dto.InstallationSiteId);
-            ApplicationLog.SoCDevicePairingRejected(logger, userCode, error.Code, error.Message);
-            return Result.Failure(error);
+            if (connectionRegistry.GetConnectionId(existingDevice.Id) is not null)
+            {
+                ResultError error = SolarTrackerErrorCatalog.SoCDevice.InstallationSiteAlreadyHasDevice(dto.InstallationSiteId);
+                ApplicationLog.SoCDevicePairingRejected(logger, userCode, error.Code, error.Message);
+                return Result.Failure(error);
+            }
+
+            await deviceRepository.DeleteAsync(existingDevice.Id, cancellationToken);
+            ApplicationLog.SoCDevicePairingReplacedStaleDevice(
+                logger,
+                userCode,
+                dto.InstallationSiteId,
+                existingDevice.Id);
         }
 
         string plaintextToken = SoCDeviceToken.Generate();

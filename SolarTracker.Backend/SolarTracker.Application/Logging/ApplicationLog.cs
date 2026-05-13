@@ -162,4 +162,11 @@ internal static partial class ApplicationLog
 
     [LoggerMessage(EventId = 1085, Level = LogLevel.Debug, Message = "SoC device pairing sweep removed {Removed} expired pairing(s).")]
     internal static partial void SoCDevicePairingExpiredSwept(ILogger logger, int removed);
+
+    [LoggerMessage(EventId = 1086, Level = LogLevel.Information, Message = "SoC device pairing {UserCode} replaced stale device {ReplacedSoCDeviceId} on installation site {InstallationSiteId} (no live connection).")]
+    internal static partial void SoCDevicePairingReplacedStaleDevice(
+        ILogger logger,
+        string userCode,
+        int installationSiteId,
+        int replacedSoCDeviceId);
 }

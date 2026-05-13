@@ -3,6 +3,7 @@ using Moq;
 using SolarTracker.Application.Authentication;
 using SolarTracker.Application.Dtos.SoCDevicePairing;
 using SolarTracker.Application.Interfaces.QueryHandlers;
+using SolarTracker.Application.Interfaces.Realtime;
 using SolarTracker.Application.Interfaces.Repositories;
 using SolarTracker.Application.Results;
 using SolarTracker.Application.Services;
@@ -132,12 +133,12 @@ public sealed class SoCDevicePairingServiceUnitTests
     }
 
     [Fact]
-    public async Task ApproveAsync_ShouldFail_WhenInstallationSiteAlreadyHasDevice()
+    public async Task ApproveAsync_ShouldFail_WhenInstallationSiteHasConnectedDevice()
     {
         SoCDevicePairingServiceFixture fixture = new();
         PairingStartResponseDto start = await fixture.Service.StartAsync(CancellationToken.None);
         fixture.SetupInstallationSite(7);
-        fixture.SetupExistingDevice(7);
+        fixture.SetupExistingDevice(7, existingDeviceId: 13, isConnected: true);
 
         Result result = await fixture.Service.ApproveAsync(
             start.UserCode,
@@ -149,6 +150,37 @@ public sealed class SoCDevicePairingServiceUnitTests
         fixture.DeviceRepository.Verify(
             x => x.AddAsync(It.IsAny<SoCDevice>(), It.IsAny<CancellationToken>()),
             Times.Never);
+        fixture.DeviceRepository.Verify(
+            x => x.DeleteAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task ApproveAsync_ShouldReplaceStaleDevice_WhenInstallationSiteHasDisconnectedDevice()
+    {
+        SoCDevicePairingServiceFixture fixture = new();
+        PairingStartResponseDto start = await fixture.Service.StartAsync(CancellationToken.None);
+        fixture.SetupInstallationSite(7);
+        fixture.SetupExistingDevice(7, existingDeviceId: 13, isConnected: false);
+        fixture.CaptureAddedDeviceId(42);
+
+        Result result = await fixture.Service.ApproveAsync(
+            start.UserCode,
+            new ApproveSoCDevicePairingDto(7, "rpi-new"),
+            CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        fixture.DeviceRepository.Verify(
+            x => x.DeleteAsync(13, It.IsAny<CancellationToken>()),
+            Times.Once);
+        fixture.DeviceRepository.Verify(
+            x => x.AddAsync(
+                It.Is<SoCDevice>(d => d.InstallationSiteId == 7 && d.Name == "rpi-new"),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+        SoCDevicePairing pairing = fixture.Store.FindByUserCode(start.UserCode)!;
+        Assert.Equal(SoCDevicePairingStatus.Approved, pairing.Status);
+        Assert.Equal(42, pairing.IssuedDeviceId);
     }
 
     [Fact]
@@ -264,6 +296,8 @@ public sealed class SoCDevicePairingServiceUnitTests
 
         public Mock<IInstallationSiteQueryHandler> InstallationSiteQueryHandler { get; } = new();
 
+        public Mock<ISoCConnectionRegistry> ConnectionRegistry { get; } = new();
+
         public SoCDevicePairingService Service { get; }
 
         public SoCDevicePairingServiceFixture()
@@ -273,6 +307,7 @@ public sealed class SoCDevicePairingServiceUnitTests
                 DeviceRepository.Object,
                 DeviceQueryHandler.Object,
                 InstallationSiteQueryHandler.Object,
+                ConnectionRegistry.Object,
                 TimeProvider,
                 NullLogger<SoCDevicePairingService>.Instance);
         }
@@ -291,18 +326,33 @@ public sealed class SoCDevicePairingServiceUnitTests
                 .ReturnsAsync((InstallationSite?)null);
         }
 
-        public void SetupExistingDevice(int installationSiteId)
+        public void SetupExistingDevice(int installationSiteId, int existingDeviceId, bool isConnected)
         {
+            SoCDevice existing = new()
+            {
+                Id = existingDeviceId,
+                InstallationSiteId = installationSiteId,
+                Name = "previous",
+                TokenHash = new string('a', 64),
+                CreatedAt = Now.AddDays(-1),
+                LastSeenAt = isConnected ? Now : null,
+                IsActive = true,
+            };
+
             DeviceQueryHandler
-                .Setup(x => x.ExistsForInstallationSiteAsync(installationSiteId, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(true);
+                .Setup(x => x.FindByInstallationSiteIdAsync(installationSiteId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(existing);
+
+            ConnectionRegistry
+                .Setup(x => x.GetConnectionId(existingDeviceId))
+                .Returns(isConnected ? "connection-id" : null);
         }
 
         public void SetupNoExistingDevice(int installationSiteId)
         {
             DeviceQueryHandler
-                .Setup(x => x.ExistsForInstallationSiteAsync(installationSiteId, It.IsAny<CancellationToken>()))
-                .ReturnsAsync(false);
+                .Setup(x => x.FindByInstallationSiteIdAsync(installationSiteId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync((SoCDevice?)null);
         }
 
         public void CaptureAddedDeviceId(int assignedId)

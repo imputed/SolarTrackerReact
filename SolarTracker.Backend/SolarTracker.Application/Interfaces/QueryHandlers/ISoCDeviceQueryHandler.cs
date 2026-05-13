@@ -8,5 +8,5 @@ public interface ISoCDeviceQueryHandler
 
     ValueTask<IReadOnlyList<SoCDevice>> ListAsync(CancellationToken cancellationToken);
 
-    ValueTask<bool> ExistsForInstallationSiteAsync(int installationSiteId, CancellationToken cancellationToken);
+    ValueTask<SoCDevice?> FindByInstallationSiteIdAsync(int installationSiteId, CancellationToken cancellationToken);
 }

@@ -35,8 +35,14 @@ public sealed class SoCDeviceQueryHandler(SolarTrackerDbContext dbContext) : ISo
         return entities;
     }
 
-    public ValueTask<bool> ExistsForInstallationSiteAsync(int installationSiteId, CancellationToken cancellationToken) =>
-        new(dbContext.SoCDevices
+    public async ValueTask<SoCDeviceEntity?> FindByInstallationSiteIdAsync(
+        int installationSiteId,
+        CancellationToken cancellationToken)
+    {
+        SoCDeviceDb? row = await dbContext.SoCDevices
             .AsNoTracking()
-            .AnyAsync(device => device.InstallationSiteId == installationSiteId, cancellationToken));
+            .FirstOrDefaultAsync(device => device.InstallationSiteId == installationSiteId, cancellationToken);
+
+        return row?.ToDomain();
+    }
 }
