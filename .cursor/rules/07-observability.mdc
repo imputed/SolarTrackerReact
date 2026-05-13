@@ -11,7 +11,8 @@ alwaysApply: true
 
 # Logging
 
-- All log output is structured and goes to stdout/stderr; do not write log files inside the container.
+- All log output is structured. The primary sink is stdout/stderr so the container runtime can collect it; do not write log files into a container's writable layer.
+- The Backend additionally writes a rolling daily file to a mounted named volume with configurable retention (default 7 days); see the Backend rule `43-log-file-retention`.
 - Backend logging follows the source-generated `[LoggerMessage]` pattern (see Backend logging rule).
 - Frontend Server Components, Route Handlers (including the BFF), and Server Actions log to stdout via `console.error`/`console.warn` for failures; do not log request bodies that may contain secrets.
 - Frontend Client Components must not contain `console.log` or `console.debug` calls outside of explicit telemetry hooks.

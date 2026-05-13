@@ -27,7 +27,11 @@ docker compose up -d --build
 
 Beim ersten Start werden beide Images gebaut, die SQLite-Datenbank im
 benannten Volume `solartracker_data` angelegt und die EF-Core-Migrationen
-beim Hochfahren des Backends ausgefuehrt.
+beim Hochfahren des Backends ausgefuehrt. Strukturierte Backend-Logs
+gehen weiterhin nach stdout (Docker-Logging-Driver); zusaetzlich schreibt
+das Backend ein rollierendes Tages-Logfile in das benannte Volume
+`solartracker_logs` (Default-Aufbewahrung **7 Tage**, konfigurierbar via
+`BACKEND_LOG_RETENTION_DAYS`).
 
 ## Ports und URLs
 
@@ -154,6 +158,8 @@ Vorlage mit den unterstuetzten Variablen liegt in [`.env.example`](.env.example)
 | `FRONTEND_PORT`             | Host-Port-Mapping fuer das Frontend                                                    |
 | `ASPNETCORE_ENVIRONMENT`    | `Production`, `Staging` oder `Development`                                             |
 | `BACKEND_LOG_LEVEL`         | Default-Log-Level der .NET-Logging-Infrastruktur                                       |
+| `BACKEND_LOG_DIRECTORY`     | Verzeichnis fuer rollierende Backend-Log-Files (Default `/var/log/solartracker`)       |
+| `BACKEND_LOG_RETENTION_DAYS`| Aufbewahrungstage fuer Backend-Log-Files (Default `7`, aeltere Dateien werden geloescht) |
 | `BACKEND_CONNECTION_STRING` | EF Core / SQLite Verbindungszeichenfolge (Default `/data/...`)                         |
 | `API_BASE_URL`              | Server-only URL, mit der der Next.js-Server das Backend aufruft                        |
 | `SOC_INTERFACE_MODE`        | `Fake` (in-process Simulator, Default) oder `SignalR` (dispatch ueber den SoC-Hub)     |

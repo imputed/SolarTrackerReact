@@ -1,0 +1,37 @@
+---
+description: Backend rolling log-file retention
+globs: SolarTracker.Api/**/*.cs
+alwaysApply: false
+---
+
+# Rolling File Logs
+
+- The Backend writes structured logs to stdout/stderr (per the cross-cutting observability rule) and additionally to a rolling file sink at the path configured by `Logging:FileRetention:Directory`.
+- The sink rolls daily and is the single source of truth for retention; no ad-hoc cleanup jobs.
+- The implementation uses Serilog with the `Serilog.Sinks.File` rolling-day sink; replace deliberately.
+
+# Retention
+
+- Default retention is **7 days**.
+- Retention is configurable via `Logging:FileRetention:RetentionDays` (integer `>= 1`).
+- Log files older than the configured retention are deleted automatically by the sink (`retainedFileCountLimit`).
+- A retention value `< 1` is a configuration error and fails fast on startup.
+
+# Configuration Binding
+
+- The values are bound to a strongly-typed options object (`LogFileRetentionOptions` in `SolarTracker.Api/Logging/`) and validated with Data Annotations and `ValidateOnStart`.
+- Environment-variable overrides:
+  - `Logging__FileRetention__Directory`
+  - `Logging__FileRetention__RetentionDays`
+
+# Deployment
+
+- The log directory must be a mounted **named volume** in Docker; do not write rolling files into the container's writable layer.
+- `Dockerfile` creates `/var/log/solartracker` and `chown`s it to the non-root `APP_UID` before dropping privileges.
+- `docker-compose.yml` mounts the named volume `solartracker_logs` at `/var/log/solartracker`.
+
+# Constraints
+
+- Do not bypass the sink's retention with manual cleanup logic.
+- Do not log secrets, full authorization headers, or request bodies that may carry credentials (reinforced from the security rule).
+- A change to the directory, retention default, or volume layout must update `Dockerfile`, `docker-compose.yml`, `.env.example`, this rule, and `Documentation/Backend/README.md` in the same change set.

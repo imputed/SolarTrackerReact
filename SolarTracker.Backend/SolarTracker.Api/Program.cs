@@ -2,8 +2,10 @@ using Microsoft.AspNetCore.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using FluentValidation;
 using Scalar.AspNetCore;
+using Serilog;
 using SolarTracker.Api.Endpoints;
 using SolarTracker.Api.Exceptions;
+using SolarTracker.Api.Logging;
 using SolarTracker.Api.Realtime;
 using SolarTracker.Api.Serialization;
 using SolarTracker.Infrastructure.Persistence;
@@ -18,6 +20,29 @@ builder.WebHost.ConfigureKestrel(static kestrel =>
     kestrel.Limits.MaxConcurrentConnections = 200;
     kestrel.Limits.MaxConcurrentUpgradedConnections = 50;
 });
+
+builder.Services
+    .AddOptions<LogFileRetentionOptions>()
+    .Bind(builder.Configuration.GetSection(LogFileRetentionOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+LogFileRetentionOptions logRetention = builder.Configuration
+    .GetSection(LogFileRetentionOptions.SectionName)
+    .Get<LogFileRetentionOptions>() ?? new LogFileRetentionOptions();
+
+Directory.CreateDirectory(logRetention.Directory);
+
+builder.Host.UseSerilog((context, _, configuration) => configuration
+    .ReadFrom.Configuration(context.Configuration)
+    .Enrich.FromLogContext()
+    .WriteTo.Console()
+    .WriteTo.File(
+        path: Path.Combine(logRetention.Directory, "solartracker-.log"),
+        rollingInterval: RollingInterval.Day,
+        retainedFileCountLimit: logRetention.RetentionDays,
+        rollOnFileSizeLimit: false,
+        shared: true));
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

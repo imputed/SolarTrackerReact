@@ -240,6 +240,8 @@ variables. The variables used in `docker compose`:
 | -------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `ASPNETCORE_ENVIRONMENT`                                 | `Production` in containers, `Development` for local debugging.                                |
 | `BACKEND_LOG_LEVEL` (`Logging__LogLevel__Default`)       | Default log level (`Trace` ... `Critical`).                                                   |
+| `BACKEND_LOG_DIRECTORY` (`Logging__FileRetention__Directory`) | Directory the rolling log-file sink writes to. Must be a mounted named volume in containers (default `/var/log/solartracker`). |
+| `BACKEND_LOG_RETENTION_DAYS` (`Logging__FileRetention__RetentionDays`) | Days of rolling daily log files to keep before the sink deletes them (default `7`, minimum `1`). |
 | `BACKEND_CONNECTION_STRING` (`ConnectionStrings__SolarTracker`) | EF Core / SQLite connection string. `/data/solartracker.db` in the container.          |
 | `SOC_INTERFACE_MODE` (`SoCInterface__Mode`)              | `Fake` (in-process simulator) or `SignalR` (dispatch through the hub).                        |
 
@@ -260,6 +262,45 @@ All logging follows the source-generated `[LoggerMessage]` pattern in
 Routine per-request noise stays at `Debug`. Validation failures are not logged
 by default. No secrets, no full authorization headers, no request bodies that
 may carry credentials.
+
+### Rolling File Retention
+
+Serilog runs alongside the default `ILogger` pipeline. Two sinks are configured:
+
+- `Console` (stdout/stderr) — collected by the Docker logging driver as usual.
+- `File` — rolling daily file `solartracker-YYYYMMDD.log` written to
+  `Logging:FileRetention:Directory`.
+
+Retention is enforced by the sink itself via `retainedFileCountLimit`, set from
+`Logging:FileRetention:RetentionDays` (default `7`, minimum `1`). Files older
+than the limit are deleted by Serilog when a new file is created; no ad-hoc
+cleanup job is involved. The configuration is bound to
+`LogFileRetentionOptions` and `ValidateOnStart` fails fast on invalid values.
+
+In containers the directory **must** be a mounted named volume so files never
+live inside the writable layer. `docker-compose.yml` ships
+`solartracker_logs` mounted at `/var/log/solartracker`. The `Dockerfile`
+creates that directory and `chown`s it to the non-root `APP_UID` before the
+process starts.
+
+#### Where the logs land
+
+`Logging:FileRetention:Directory` is resolved through the standard ASP.NET
+Core configuration chain. The effective path comes from the highest-priority
+source that sets it:
+
+| Layer (lowest to highest priority)                           | Resolved value                                |
+| ------------------------------------------------------------ | --------------------------------------------- |
+| `appsettings.json`                                           | `/var/log/solartracker` (container default)   |
+| `appsettings.Development.json`                               | `./logs` (relative to the `SolarTracker.Api` working directory in `dotnet run`) |
+| Environment variable `Logging__FileRetention__Directory`     | Overrides everything above                    |
+
+In Docker Compose the env-var lane is wired via `BACKEND_LOG_DIRECTORY`
+(default `/var/log/solartracker`) and is mounted to the named volume
+`solartracker_logs`. In local development no environment variable is needed:
+`dotnet run --project SolarTracker.Backend/SolarTracker.Api` writes to
+`SolarTracker.Backend/SolarTracker.Api/logs/solartracker-<date>.log`. The
+`logs/` directories are git-ignored across the repository.
 
 ## Build, Run, Test
 

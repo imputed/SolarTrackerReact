@@ -13,3 +13,14 @@ alwaysApply: false
 - Keep routine per-request noise at `Debug` unless the event is an important state change.
 - Do not log normal validation failures by default.
 - Pass structured values as method parameters instead of string interpolation.
+
+# SignalR Hub Adapters
+
+- Every adapter under `SolarTracker.Api/Realtime/Adapters/` (`SignalRPanelMovementExecutor`, `SignalRSteeringCommandReceiver`, `SignalRTiltMeasuringUnitPositionReader`, `SignalRPanelInstrumentationReader`) must emit a structured trace through `SolarTracker.Api.Realtime.Logging.RealtimeLog`:
+  - **Before** an outgoing `IHubContext.Clients.Client(...).SendAsync(...)`: `RealtimeLog.BackendCommandSent(method, installationSiteId, payload)`.
+  - **Before** an outgoing `InvokeAsync<T>(...)`: `RealtimeLog.BackendQueryInvoked(method, installationSiteId, payload)`.
+  - **After** the `InvokeAsync<T>(...)` await completes: `RealtimeLog.BackendQueryResponseReceived(method, installationSiteId, payload)`.
+- The hub-method name passed to the logger must come from a `SoCInterfaceHubMethods.Client.*` constant, never a string literal.
+- The payload parameter is the request or response DTO; Serilog's `{@Payload}` destructuring captures the public members. Payloads must remain free of secrets, full authorization headers, or credential-bearing fields (see `06-security-and-secrets.mdc`).
+- The level is `Information` by default. Downgrade individual events to `Debug` only by changing the `[LoggerMessage]` `Level` on `RealtimeLog`, never via runtime filters scattered across adapters.
+- `EventId` range `3200-3299` is reserved for hub-adapter traffic on `RealtimeLog`. The general `ApiLog` event-id range is unchanged.
