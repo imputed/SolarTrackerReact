@@ -4,7 +4,7 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS restore
 WORKDIR /src
 
-COPY SolarTracker.slnx Directory.Packages.props dotnet-tools.json ./
+COPY SolarTracker.slnx Directory.Packages.props ./
 COPY SolarTracker.Api/SolarTracker.Api.csproj                       SolarTracker.Api/
 COPY SolarTracker.Application/SolarTracker.Application.csproj       SolarTracker.Application/
 COPY SolarTracker.Domain/SolarTracker.Domain.csproj                 SolarTracker.Domain/

@@ -75,13 +75,14 @@ internal sealed class SignalRPanelMovementExecutor(
             PanelMoveOutcome.Success => SolarPanelMoveResult.Success(measurement),
             PanelMoveOutcome.ThresholdNotMet => SolarPanelMoveResult.ThresholdNotMet(measurement),
             PanelMoveOutcome.MovementFailed => SolarPanelMoveResult.MovementFailed(
-                response.FailedMotorId ?? 0, response.FailureMessage ?? string.Empty),
+                response.FailedMotorId ?? 0, response.FailureMessage ?? string.Empty, measurement),
             PanelMoveOutcome.MovementStepReverted => SolarPanelMoveResult.MovementStepReverted(
-                response.FailedMotorId ?? 0, response.FailureMessage ?? string.Empty),
+                response.FailedMotorId ?? 0, response.FailureMessage ?? string.Empty, measurement),
             PanelMoveOutcome.MovementRecoveryFailed => SolarPanelMoveResult.MovementRecoveryFailed(
                 response.FailedMotorId ?? 0,
                 response.FailureMessage ?? string.Empty,
-                response.RecoveryFailureMessage ?? string.Empty),
+                response.RecoveryFailureMessage ?? string.Empty,
+                measurement),
             _ => throw new ArgumentOutOfRangeException(nameof(response), response.Outcome, "Unknown PanelMoveOutcome."),
         };
     }

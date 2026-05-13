@@ -28,31 +28,41 @@ public readonly record struct SolarPanelMoveResult
             Measurement = measurement,
         };
 
-    public static SolarPanelMoveResult MovementFailed(int failedLinearMotorId, string failureMessage) =>
+    public static SolarPanelMoveResult MovementFailed(
+        int failedLinearMotorId,
+        string failureMessage,
+        TiltMeasurement? lastKnownMeasurement = null) =>
         new()
         {
             Status = SolarPanelMoveResultStatus.MovementFailed,
             FailedLinearMotorId = failedLinearMotorId,
             FailureMessage = failureMessage,
+            Measurement = lastKnownMeasurement,
         };
 
-    public static SolarPanelMoveResult MovementStepReverted(int failedLinearMotorId, string failureMessage) =>
+    public static SolarPanelMoveResult MovementStepReverted(
+        int failedLinearMotorId,
+        string failureMessage,
+        TiltMeasurement? lastKnownMeasurement = null) =>
         new()
         {
             Status = SolarPanelMoveResultStatus.MovementStepReverted,
             FailedLinearMotorId = failedLinearMotorId,
             FailureMessage = failureMessage,
+            Measurement = lastKnownMeasurement,
         };
 
     public static SolarPanelMoveResult MovementRecoveryFailed(
         int failedLinearMotorId,
         string failureMessage,
-        string recoveryFailureMessage) =>
+        string recoveryFailureMessage,
+        TiltMeasurement? lastKnownMeasurement = null) =>
         new()
         {
             Status = SolarPanelMoveResultStatus.MovementRecoveryFailed,
             FailedLinearMotorId = failedLinearMotorId,
             FailureMessage = failureMessage,
             RecoveryFailureMessage = recoveryFailureMessage,
+            Measurement = lastKnownMeasurement,
         };
 }
