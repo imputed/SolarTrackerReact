@@ -11,7 +11,6 @@ internal sealed class SoCHubConnectionFactory(
     DeviceTokenHolder tokenHolder,
     ILoggerFactory loggerFactory)
 {
-
     internal HubConnection Create()
     {
         SoCInterfaceClientOptions value = options.Value;
@@ -28,21 +27,5 @@ internal sealed class SoCHubConnectionFactory(
                 builder.AddProvider(new PassThroughLoggerProvider(loggerFactory));
             })
             .Build();
-    }
-
-    private sealed class SoCRetryPolicy(IReadOnlyList<TimeSpan> delays) : IRetryPolicy
-    {
-        private static readonly TimeSpan CappedDelay = TimeSpan.FromSeconds(30);
-
-        public TimeSpan? NextRetryDelay(RetryContext retryContext) =>
-            retryContext.PreviousRetryCount < delays.Count
-                ? delays[(int)retryContext.PreviousRetryCount]
-                : CappedDelay;
-    }
-
-    private sealed class PassThroughLoggerProvider(ILoggerFactory loggerFactory) : ILoggerProvider
-    {
-        public ILogger CreateLogger(string categoryName) => loggerFactory.CreateLogger(categoryName);
-        public void Dispose() { }
     }
 }
