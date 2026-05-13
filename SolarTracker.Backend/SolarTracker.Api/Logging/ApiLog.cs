@@ -10,10 +10,10 @@ internal static partial class ApiLog
     [LoggerMessage(EventId = 3001, Level = LogLevel.Error, Message = "Create for {EntityName} returned id {EntityId}, but the entity could not be loaded afterwards.")]
     internal static partial void CreatePersistenceReadFailed(ILogger logger, string entityName, int entityId);
 
-    [LoggerMessage(EventId = 3003, Level = LogLevel.Warning, Message = "MoveToOptimum returned a conflict for installation site {InstallationSiteId}. {Code}: {Message}")]
-    internal static partial void InstallationSiteMoveToOptimumConflict(
+    [LoggerMessage(EventId = 3003, Level = LogLevel.Warning, Message = "MoveToOptimum returned a conflict for solar panel {SolarPanelId}. {Code}: {Message}")]
+    internal static partial void SolarPanelMoveToOptimumConflict(
         ILogger logger,
-        int installationSiteId,
+        int solarPanelId,
         string code,
         string message);
 
@@ -38,4 +38,18 @@ internal static partial class ApiLog
 
     [LoggerMessage(EventId = 3104, Level = LogLevel.Warning, Message = "Hub connection for device {SoCDeviceId} arrived without claims; rejecting.")]
     internal static partial void SoCDeviceHubConnectionMissingClaims(ILogger logger, int soCDeviceId);
+
+    [LoggerMessage(EventId = 3105, Level = LogLevel.Warning, Message = "SoC device {SoCDeviceId} reconnected from {NewConnectionId}; previous connection {DisplacedConnectionId} dropped from the registry.")]
+    internal static partial void SoCDeviceConnectionDisplaced(
+        ILogger logger,
+        int soCDeviceId,
+        string displacedConnectionId,
+        string newConnectionId);
+
+    [LoggerMessage(EventId = 3106, Level = LogLevel.Warning, Message = "Installation site {InstallationSiteId} reassigned from device {DisplacedDeviceId} to device {SoCDeviceId}; previous mapping evicted.")]
+    internal static partial void SoCDeviceInstallationSiteReassigned(
+        ILogger logger,
+        int installationSiteId,
+        int displacedDeviceId,
+        int soCDeviceId);
 }

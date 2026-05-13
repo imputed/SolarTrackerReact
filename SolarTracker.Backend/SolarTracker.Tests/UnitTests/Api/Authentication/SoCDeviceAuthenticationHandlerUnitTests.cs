@@ -18,14 +18,12 @@ public sealed class SoCDeviceAuthenticationHandlerUnitTests
     [Fact]
     public async Task HandleAuthenticateAsync_ShouldReturnNoResult_WhenNoTokenIsProvided()
     {
-        // Arrange
+
         Mock<ISoCDeviceRepository> repository = new();
         SoCDeviceAuthenticationHandler handler = await CreateHandlerAsync(repository.Object, new DefaultHttpContext());
 
-        // Act
         AuthenticateResult result = await handler.AuthenticateAsync();
 
-        // Assert
         Assert.False(result.Succeeded);
         Assert.True(result.None);
         repository.Verify(
@@ -36,7 +34,7 @@ public sealed class SoCDeviceAuthenticationHandlerUnitTests
     [Fact]
     public async Task HandleAuthenticateAsync_ShouldFail_WhenBearerTokenDoesNotMatchAnyDevice()
     {
-        // Arrange
+
         Mock<ISoCDeviceRepository> repository = new();
         repository.Setup(x => x.FindByTokenHashAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Returns(new ValueTask<SoCDevice?>((SoCDevice?)null));
@@ -46,10 +44,8 @@ public sealed class SoCDeviceAuthenticationHandlerUnitTests
 
         SoCDeviceAuthenticationHandler handler = await CreateHandlerAsync(repository.Object, httpContext);
 
-        // Act
         AuthenticateResult result = await handler.AuthenticateAsync();
 
-        // Assert
         Assert.False(result.Succeeded);
         Assert.NotNull(result.Failure);
     }
@@ -57,7 +53,7 @@ public sealed class SoCDeviceAuthenticationHandlerUnitTests
     [Fact]
     public async Task HandleAuthenticateAsync_ShouldSucceedWithClaims_WhenBearerTokenMatchesActiveDevice()
     {
-        // Arrange
+
         SoCDevice device = new()
         {
             Id = 42,
@@ -77,10 +73,8 @@ public sealed class SoCDeviceAuthenticationHandlerUnitTests
 
         SoCDeviceAuthenticationHandler handler = await CreateHandlerAsync(repository.Object, httpContext);
 
-        // Act
         AuthenticateResult result = await handler.AuthenticateAsync();
 
-        // Assert
         Assert.True(result.Succeeded);
         ClaimsPrincipal principal = result.Principal!;
         Assert.Equal("42", principal.FindFirstValue(SoCDeviceClaimTypes.DeviceId));
@@ -95,7 +89,7 @@ public sealed class SoCDeviceAuthenticationHandlerUnitTests
     [Fact]
     public async Task HandleAuthenticateAsync_ShouldSucceed_WhenTokenIsProvidedAsAccessTokenQueryParameter()
     {
-        // Arrange
+
         SoCDevice device = new()
         {
             Id = 13,
@@ -115,10 +109,8 @@ public sealed class SoCDeviceAuthenticationHandlerUnitTests
 
         SoCDeviceAuthenticationHandler handler = await CreateHandlerAsync(repository.Object, httpContext);
 
-        // Act
         AuthenticateResult result = await handler.AuthenticateAsync();
 
-        // Assert
         Assert.True(result.Succeeded);
         Assert.Equal("13", result.Principal!.FindFirstValue(SoCDeviceClaimTypes.DeviceId));
     }

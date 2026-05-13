@@ -8,13 +8,35 @@ internal sealed class SoCConnectionRegistry : ISoCConnectionRegistry
     private readonly ConcurrentDictionary<int, ConnectedDevice> _byDeviceId = new();
     private readonly ConcurrentDictionary<int, int> _siteIdToDeviceId = new();
 
-    public void Register(int deviceId, int installationSiteId, string connectionId)
+    public string? Register(int deviceId, int installationSiteId, string connectionId, out int? displacedDeviceId)
     {
         ArgumentException.ThrowIfNullOrEmpty(connectionId);
 
         ConnectedDevice descriptor = new(deviceId, installationSiteId, connectionId);
-        _byDeviceId[deviceId] = descriptor;
-        _siteIdToDeviceId[installationSiteId] = deviceId;
+
+        string? capturedDisplacedConnectionId = null;
+        _byDeviceId.AddOrUpdate(
+            deviceId,
+            descriptor,
+            (_, existing) =>
+            {
+                capturedDisplacedConnectionId = existing.ConnectionId;
+                return descriptor;
+            });
+
+        int? capturedDisplacedDeviceId = null;
+        _siteIdToDeviceId.AddOrUpdate(
+            installationSiteId,
+            deviceId,
+            (_, existingDeviceId) =>
+            {
+                if (existingDeviceId != deviceId)
+                    capturedDisplacedDeviceId = existingDeviceId;
+                return deviceId;
+            });
+
+        displacedDeviceId = capturedDisplacedDeviceId;
+        return capturedDisplacedConnectionId;
     }
 
     public bool Unregister(int deviceId, string connectionId)

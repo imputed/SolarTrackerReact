@@ -5,11 +5,12 @@ using SolarTracker.Api.Authentication;
 using SolarTracker.Api.Logging;
 using SolarTracker.Application.Interfaces.Realtime;
 using SolarTracker.Application.Interfaces.Services;
+using SolarTracker.Domain.Abstractions;
 
 namespace SolarTracker.Api.Realtime;
 
 [Authorize(AuthenticationSchemes = SoCDeviceAuthenticationDefaults.AuthenticationScheme)]
-internal sealed class SoCInterfaceHub(
+public sealed class SoCInterfaceHub(
     ISoCConnectionRegistry registry,
     ISoCDeviceService deviceService,
     TimeProvider timeProvider,
@@ -24,7 +25,16 @@ internal sealed class SoCInterfaceHub(
             return;
         }
 
-        registry.Register(deviceId, installationSiteId, Context.ConnectionId);
+        string? displacedConnectionId = registry.Register(
+            deviceId,
+            installationSiteId,
+            Context.ConnectionId,
+            out int? displacedDeviceId);
+        if (displacedConnectionId is not null)
+            ApiLog.SoCDeviceConnectionDisplaced(logger, deviceId, displacedConnectionId, Context.ConnectionId);
+        if (displacedDeviceId is { } evictedDeviceId)
+            ApiLog.SoCDeviceInstallationSiteReassigned(logger, installationSiteId, evictedDeviceId, deviceId);
+
         await deviceService
             .TouchLastSeenAsync(deviceId, timeProvider.GetUtcNow(), Context.ConnectionAborted)
             .ConfigureAwait(false);

@@ -11,6 +11,14 @@ using SolarTracker.IoC;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.WebHost.ConfigureKestrel(static kestrel =>
+{
+    kestrel.Limits.MaxRequestBodySize = 128 * 1024;
+    kestrel.Limits.MaxRequestHeadersTotalSize = 16 * 1024;
+    kestrel.Limits.MaxConcurrentConnections = 200;
+    kestrel.Limits.MaxConcurrentUpgradedConnections = 50;
+});
+
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddValidatorsFromAssembly(typeof(ApiEndpointRegistration).Assembly);

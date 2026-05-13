@@ -10,12 +10,7 @@ namespace SolarTracker.Api.Realtime;
 
 internal static class RealtimeServiceCollectionExtensions
 {
-    /// <summary>
-    /// Registers the SignalR hub, connection registry and the SoC interface
-    /// options. Hardware ports themselves are registered by
-    /// <see cref="AddSoCInterfacePorts"/> based on the configured
-    /// <see cref="SoCInterfaceMode"/>.
-    /// </summary>
+
     internal static IServiceCollection AddSoCInterfaceRealtime(
         this IServiceCollection services,
         IConfiguration configuration)
@@ -27,19 +22,18 @@ internal static class RealtimeServiceCollectionExtensions
             .ValidateOnStart();
 
         services.AddSingleton<ISoCConnectionRegistry, SoCConnectionRegistry>();
-        services.AddSignalR();
+        services.AddSignalR(options =>
+        {
+            options.MaximumReceiveMessageSize = 32 * 1024;
+            options.StreamBufferCapacity = 5;
+            options.HandshakeTimeout = TimeSpan.FromSeconds(15);
+            options.KeepAliveInterval = TimeSpan.FromSeconds(15);
+            options.ClientTimeoutInterval = TimeSpan.FromSeconds(60);
+            options.EnableDetailedErrors = false;
+        });
         return services;
     }
 
-    /// <summary>
-    /// Registers the hardware-facing ports the backend talks to: the
-    /// fine-grained <see cref="ISteeringCommandReceiver"/> and
-    /// <see cref="ITiltMeasuringUnitPositionReader"/> (kept for direct manual
-    /// control), plus the high-level <see cref="IPanelMovementExecutor"/> that
-    /// runs the closed-loop on the SoC. <see cref="SoCInterfaceMode.Fake"/>
-    /// wires the in-process simulators; <see cref="SoCInterfaceMode.SignalR"/>
-    /// wires the SignalR adapters that dispatch through the SoC interface hub.
-    /// </summary>
     internal static IServiceCollection AddSoCInterfacePorts(
         this IServiceCollection services,
         IConfiguration configuration)
@@ -54,12 +48,14 @@ internal static class RealtimeServiceCollectionExtensions
                 services.AddSingleton<ISteeringCommandReceiver, SignalRSteeringCommandReceiver>();
                 services.AddSingleton<ITiltMeasuringUnitPositionReader, SignalRTiltMeasuringUnitPositionReader>();
                 services.AddSingleton<IPanelMovementExecutor, SignalRPanelMovementExecutor>();
+                services.AddSingleton<IPanelInstrumentationReader, SignalRPanelInstrumentationReader>();
                 break;
             case SoCInterfaceMode.Fake:
             default:
                 services.AddSingleton<ISteeringCommandReceiver, FakeLinearMotorActuator>();
                 services.AddSingleton<ITiltMeasuringUnitPositionReader, FakeTiltMeasuringUnitPositionReader>();
                 services.AddSingleton<IPanelMovementExecutor, FakePanelMovementExecutor>();
+                services.AddSingleton<IPanelInstrumentationReader, FakePanelInstrumentationReader>();
                 break;
         }
 

@@ -7,43 +7,52 @@ public sealed class SoCConnectionRegistryUnitTests
     [Fact]
     public void Register_ShouldStoreConnectionIdForDeviceAndSite_WhenInvoked()
     {
-        // Arrange
         SoCConnectionRegistry registry = new();
 
-        // Act
-        registry.Register(deviceId: 11, installationSiteId: 5, connectionId: "conn-1");
+        string? displaced = registry.Register(11, 5, "conn-1", out int? displacedDeviceId);
 
-        // Assert
+        Assert.Null(displaced);
+        Assert.Null(displacedDeviceId);
         Assert.Equal("conn-1", registry.GetConnectionId(11));
         Assert.Equal("conn-1", registry.GetConnectionIdByInstallationSite(5));
         Assert.Contains(11, registry.ConnectedDeviceIds);
     }
 
     [Fact]
-    public void Register_ShouldReplaceConnectionId_WhenSameDeviceReconnects()
+    public void Register_ShouldReplaceConnectionIdAndReturnDisplaced_WhenSameDeviceReconnects()
     {
-        // Arrange
         SoCConnectionRegistry registry = new();
-        registry.Register(11, 5, "conn-old");
+        registry.Register(11, 5, "conn-old", out _);
 
-        // Act
-        registry.Register(11, 5, "conn-new");
+        string? displaced = registry.Register(11, 5, "conn-new", out int? displacedDeviceId);
 
-        // Assert
+        Assert.Equal("conn-old", displaced);
+        Assert.Null(displacedDeviceId);
         Assert.Equal("conn-new", registry.GetConnectionId(11));
+    }
+
+    [Fact]
+    public void Register_ShouldReportDisplacedDeviceId_WhenSiteIsReassignedToDifferentDevice()
+    {
+        SoCConnectionRegistry registry = new();
+        registry.Register(11, 5, "conn-1", out _);
+
+        string? displaced = registry.Register(22, 5, "conn-2", out int? displacedDeviceId);
+
+        Assert.Null(displaced);
+        Assert.Equal(11, displacedDeviceId);
+        Assert.Equal("conn-2", registry.GetConnectionIdByInstallationSite(5));
+        Assert.Equal("conn-2", registry.GetConnectionId(22));
     }
 
     [Fact]
     public void Unregister_ShouldRemoveMappings_WhenConnectionIdMatches()
     {
-        // Arrange
         SoCConnectionRegistry registry = new();
-        registry.Register(11, 5, "conn-1");
+        registry.Register(11, 5, "conn-1", out _);
 
-        // Act
         bool removed = registry.Unregister(11, "conn-1");
 
-        // Assert
         Assert.True(removed);
         Assert.Null(registry.GetConnectionId(11));
         Assert.Null(registry.GetConnectionIdByInstallationSite(5));
@@ -53,14 +62,11 @@ public sealed class SoCConnectionRegistryUnitTests
     [Fact]
     public void Unregister_ShouldDoNothing_WhenConnectionIdDoesNotMatch()
     {
-        // Arrange
         SoCConnectionRegistry registry = new();
-        registry.Register(11, 5, "conn-current");
+        registry.Register(11, 5, "conn-current", out _);
 
-        // Act
         bool removed = registry.Unregister(11, "conn-stale");
 
-        // Assert
         Assert.False(removed);
         Assert.Equal("conn-current", registry.GetConnectionId(11));
     }
