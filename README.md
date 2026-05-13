@@ -1,18 +1,22 @@
 # SolarTracker
 
-Solartracking-Plattform aus zwei eigenstaendigen Sub-Projekten, die per
-Docker Compose gemeinsam betrieben werden.
+Solartracking-Plattform aus drei eigenstaendigen Sub-Projekten. Backend und
+Frontend laufen gemeinsam per Docker Compose; der **SoC-Interface-Worker**
+laeuft nativ auf der Hardware vor Ort (z. B. Raspberry Pi) und verbindet sich
+per SignalR zurueck zum Backend.
 
-| Sub-Projekt | Stack                                                                                       | Pfad                                                |
-| ----------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Backend     | .NET 10 Minimal API, EF Core (SQLite), FluentValidation, OpenAPI/Scalar                     | [SolarTracker.Backend/](SolarTracker.Backend/)      |
-| Frontend    | Next.js 16 (App Router) + React 19 + TypeScript (strict), Tailwind + shadcn, TanStack Query | [SolarTracker.Frontend/](SolarTracker.Frontend/)    |
+| Sub-Projekt    | Stack                                                                                       | Laufzeit                | Pfad                                                          |
+| -------------- | ------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------- |
+| Backend        | .NET 10 Minimal API, EF Core (SQLite), FluentValidation, OpenAPI/Scalar, SignalR            | Docker Compose          | [SolarTracker.Backend/](SolarTracker.Backend/)                |
+| Frontend       | Next.js 16 (App Router) + React 19 + TypeScript (strict), Tailwind + shadcn, TanStack Query | Docker Compose          | [SolarTracker.Frontend/](SolarTracker.Frontend/)              |
+| SoC-Interface  | .NET 10 Worker, `System.Device.Gpio`, SignalR-Client                                        | systemd (nativ on-host) | [SolarTracker.SoCInterface/](SolarTracker.SoCInterface/)      |
 
 ## Voraussetzungen
 
 - Docker Engine 24 oder neuer
 - Docker Compose v2 (`docker compose ...`, nicht das alte `docker-compose`)
 - Node.js 24 LTS, falls das Frontend ausserhalb von Docker entwickelt wird
+- .NET 10 SDK auf der Build-Maschine, falls der SoC-Worker fuer ein Geraet publiziert wird (`-r linux-arm64` / `-r linux-arm`)
 
 ## Schnellstart
 
@@ -29,13 +33,15 @@ beim Hochfahren des Backends ausgefuehrt.
 
 Die folgenden Ports werden ueber die `.env` konfiguriert (Defaults in Klammern):
 
-| Service     | Host-Port              | URL                                            |
-| ----------- | ---------------------- | ---------------------------------------------- |
-| Frontend    | `FRONTEND_PORT` (3000) | <http://localhost:3000>                        |
-| Backend     | `BACKEND_PORT` (8080)  | <http://localhost:8080>                        |
-| API-Doku    | `BACKEND_PORT` (8080)  | <http://localhost:8080/scalar/v1> (nur in Dev) |
-| Health BE   | `BACKEND_PORT` (8080)  | <http://localhost:8080/health>                 |
-| Health FE   | `FRONTEND_PORT` (3000) | <http://localhost:3000/healthz>                |
+| Service       | Host-Port              | URL                                                  |
+| ------------- | ---------------------- | ---------------------------------------------------- |
+| Frontend      | `FRONTEND_PORT` (3000) | <http://localhost:3000>                              |
+| Backend       | `BACKEND_PORT` (8080)  | <http://localhost:8080>                              |
+| API-Doku      | `BACKEND_PORT` (8080)  | <http://localhost:8080/scalar/v1> (nur in Dev)       |
+| Health BE     | `BACKEND_PORT` (8080)  | <http://localhost:8080/health>                       |
+| Health FE     | `FRONTEND_PORT` (3000) | <http://localhost:3000/healthz>                      |
+| SoC-Devices   | `BACKEND_PORT` (8080)  | <http://localhost:8080/api/v1/soc-devices>           |
+| SoC-Hub       | `BACKEND_PORT` (8080)  | <http://localhost:8080/hubs/soc-interface> (SignalR) |
 
 ## Architektur
 
@@ -53,7 +59,14 @@ flowchart LR
 
     subgraph Backend["Backend - .NET 10 Container<br/>ASP.NET Core, Port 8080"]
         API["Minimal API<br/>/api/v1/*"]
+        Hub["SignalR Hub<br/>/hubs/soc-interface"]
         DB[("SQLite<br/>/data Volume")]
+    end
+
+    subgraph SoC["SoC Interface Worker - native auf Geraet<br/>linux-arm64, systemd, kein Docker"]
+        Worker["BackgroundService<br/>HubConnection Client"]
+        Loop["ClosedLoopMoveCoordinator<br/>Domain Service"]
+        Gpio["GPIO Adapter<br/>System.Device.Gpio"]
     end
 
     Browser -- "/api/v1/* same origin" --> BFF
@@ -61,11 +74,22 @@ flowchart LR
     RSC -- "server-side fetch<br/>API_BASE_URL/api/v1/*" --> API
     BFF -- "proxied fetch<br/>API_BASE_URL/api/v1/*" --> API
     API --> DB
+    Worker -- "WebSocket<br/>Bearer-Token" <--> Hub
+    Hub -. "MovePanelToTarget<br/>MoveUp/MoveDown/Stop/ReadTilt" .-> Worker
+    Worker --> Loop
+    Loop --> Gpio
 ```
 
-Die Architektur folgt einer strikten Trennung: das **Frontend** ist die
-einzige oeffentlich erreichbare Komponente, das **Backend** ist ausschliesslich
-ueber das interne Docker-Netzwerk erreichbar.
+Die Architektur folgt einer strikten Trennung:
+
+- **Frontend** ist die einzige oeffentlich erreichbare Web-Komponente.
+- **Backend** ist im Compose-Netz `solartracker_net` erreichbar und besitzt zwei
+  Inbound-Schnittstellen: die HTTP-API fuer das Frontend und den SignalR-Hub fuer
+  SoC-Geraete.
+- **SoC-Interface-Worker** laeuft pro Installationsstandort als eigener Prozess
+  auf der Hardware. Er ist *Outbound-only*: keine eingehenden Ports, keine
+  Public-Adresse. Authentifizierung erfolgt ueber einen per-Geraet ausgestellten
+  Bearer-Token (siehe [SoC-Geraete in Betrieb nehmen](#soc-geraete-in-betrieb-nehmen)).
 
 ### Frontend (Next.js)
 
@@ -79,21 +103,34 @@ ueber das interne Docker-Netzwerk erreichbar.
 - Stellt die fachliche API unter `/api/v1/...` bereit und ist intern via Service-Namen `backend:8080` erreichbar.
 - Persistenz erfolgt in SQLite auf dem benannten Volume `solartracker_data`; Migrationen laufen beim Container-Start (`Database.MigrateAsync`).
 - RFC 7807 (`application/problem+json`) ist das einheitliche Fehlerformat; das Frontend mappt `ProblemDetails.errors` auf Formularfelder.
+- Hardware-Aufrufe gehen ueber das Domain-Port-Interface (`IPanelMovementExecutor`, `ISteeringCommandReceiver`, `ITiltMeasuringUnitPositionReader`). Im Compose-Modus `SOC_INTERFACE_MODE=Fake` werden diese Ports in-process simuliert; im Modus `SignalR` dispatched das Backend jede Operation ueber den `/hubs/soc-interface`-Hub an den SoC-Worker des jeweiligen Standorts.
+
+### SoC-Interface (.NET 10 Worker, nativ)
+
+- Genau **ein** Worker pro Installationsstandort, laeuft als systemd-Unit auf dem SoC.
+- Bidirektionale SignalR-Verbindung zum Backend (`HubConnection` mit `WebSockets`); der Token aus `POST /api/v1/soc-devices` wird als Bearer mitgegeben und auf Backend-Seite gegen den gespeicherten Hash gepruefte.
+- Closed-Loop (`MovePanelToTarget`) laeuft **on-device**: der Worker liest den Tilt, treibt die Motoren, wartet und stoppt – das Backend bekommt nur das terminale Ergebnis. Feingranulare Methoden (`MoveUp`/`MoveDown`/`Stop`/`ReadTilt`) bleiben fuer kuenftige manuelle UI-Steuerung erhalten.
+- Hardware-Adapter werden per `SoCInterface__Mode` (`Real` / `Fake`) gewaehlt; auf Entwicklungsmaschinen ohne GPIO laeuft alles unter `Fake`.
+
+Details, Build- und Deployment-Schritte: [SolarTracker.SoCInterface/README.md](SolarTracker.SoCInterface/README.md).
 
 ### Datenfluss im Detail
 
-| Szenario                              | Pfad im Browser                  | Pfad im Frontend-Server                                | Endpunkt am Backend                |
-| ------------------------------------- | -------------------------------- | ------------------------------------------------------ | ---------------------------------- |
-| Dashboard (RSC)                       | nur HTML/RSC-Payload             | `backendFetch` -> direktes `fetch`                     | `GET /api/v1/solar-optimization-schedule/` |
-| Liste/Details, Forms (Client)         | `axios` gegen `/api/v1/...`      | `app/api/v1/[...path]/route.ts` proxied via `fetch`    | `GET|POST|PUT|DELETE /api/v1/...`  |
-| Healthcheck Frontend (Docker)         | `wget http://localhost:8080/healthz` | `app/healthz/route.ts` antwortet `200 OK`         | -                                  |
-| Healthcheck Backend (Docker)          | -                                | -                                                      | `GET /health`                      |
+| Szenario                              | Pfad im Browser                      | Pfad im Frontend-Server                                | Endpunkt am Backend                                  |
+| ------------------------------------- | ------------------------------------ | ------------------------------------------------------ | ---------------------------------------------------- |
+| Dashboard (RSC)                       | nur HTML/RSC-Payload                 | `backendFetch` -> direktes `fetch`                     | `GET /api/v1/solar-optimization-schedule/`           |
+| Liste/Details, Forms (Client)         | `axios` gegen `/api/v1/...`          | `app/api/v1/[...path]/route.ts` proxied via `fetch`    | `GET|POST|PUT|DELETE /api/v1/...`                    |
+| Healthcheck Frontend (Docker)         | `wget http://localhost:8080/healthz` | `app/healthz/route.ts` antwortet `200 OK`              | -                                                    |
+| Healthcheck Backend (Docker)          | -                                    | -                                                      | `GET /health`                                        |
+| Optimierung anstossen                 | `POST /api/v1/installation-sites/{id}/optimize` | wie oben                                    | `IPanelMovementExecutor` -> SignalR -> SoC-Worker    |
+| SoC anbinden                          | -                                    | -                                                      | `POST /api/v1/soc-devices` (einmalig) + `/hubs/soc-interface` |
 
 ### Sicherheits- und Trust-Boundaries
 
 - `API_BASE_URL` ist server-only. Wird die Variable jemals mit `NEXT_PUBLIC_` praefixiert, leakt sie in den Browser-Bundle und untergraebt die BFF-Trennung.
 - Die BFF leitet Backend-Antworten unveraendert weiter (Statuscode, `Content-Type`, Body). Sie erfindet keine eigenen Fehlerformate.
 - Das Backend ist im Compose-Netz `solartracker_net` erreichbar; ein extern publizierter `BACKEND_PORT` ist ausschliesslich fuer lokale Debug- und API-Doku-Zwecke gedacht.
+- SoC-Geraete authentifizieren sich am `/hubs/soc-interface`-Hub ueber einen per-Geraet ausgestellten Bearer-Token. Klartext-Token werden ausschliesslich einmalig zum Erstellungszeitpunkt zurueckgegeben; persistiert wird nur der Hash. Token kompromittiert: `DELETE /api/v1/soc-devices/{id}` und neu ausstellen.
 
 ## Wichtige Kommandos
 
@@ -111,38 +148,97 @@ docker compose down -v            # Stoppen UND Datenbank-Volume loeschen
 Alle laufzeitrelevanten Einstellungen werden via `.env` parametrisiert. Eine
 Vorlage mit den unterstuetzten Variablen liegt in [`.env.example`](.env.example):
 
-| Variable                    | Zweck                                                                |
-| --------------------------- | -------------------------------------------------------------------- |
-| `BACKEND_PORT`              | Host-Port-Mapping fuer das Backend                                   |
-| `FRONTEND_PORT`             | Host-Port-Mapping fuer das Frontend                                  |
-| `ASPNETCORE_ENVIRONMENT`    | `Production`, `Staging` oder `Development`                           |
-| `BACKEND_LOG_LEVEL`         | Default-Log-Level der .NET-Logging-Infrastruktur                     |
-| `BACKEND_CONNECTION_STRING` | EF Core / SQLite Verbindungszeichenfolge (Default `/data/...`)       |
-| `API_BASE_URL`              | Server-only URL, mit der der Next.js-Server das Backend aufruft      |
+| Variable                    | Zweck                                                                                  |
+| --------------------------- | -------------------------------------------------------------------------------------- |
+| `BACKEND_PORT`              | Host-Port-Mapping fuer das Backend                                                     |
+| `FRONTEND_PORT`             | Host-Port-Mapping fuer das Frontend                                                    |
+| `ASPNETCORE_ENVIRONMENT`    | `Production`, `Staging` oder `Development`                                             |
+| `BACKEND_LOG_LEVEL`         | Default-Log-Level der .NET-Logging-Infrastruktur                                       |
+| `BACKEND_CONNECTION_STRING` | EF Core / SQLite Verbindungszeichenfolge (Default `/data/...`)                         |
+| `API_BASE_URL`              | Server-only URL, mit der der Next.js-Server das Backend aufruft                        |
+| `SOC_INTERFACE_MODE`        | `Fake` (in-process Simulator, Default) oder `SignalR` (dispatch ueber den SoC-Hub)     |
 
 Geheimnisse gehoeren nicht ins Repository: `.env` ist git-ignored, lediglich
 `.env.example` wird committet.
 
 ## Lokale Entwicklung ohne Docker
 
-| Sub-Projekt | Befehl                                                                                            |
-| ----------- | ------------------------------------------------------------------------------------------------- |
-| Backend     | `dotnet run --project SolarTracker.Backend/SolarTracker.Api`                                      |
-| Frontend    | `cd SolarTracker.Frontend && npm ci && API_BASE_URL=http://localhost:5058 npm run dev`            |
+| Sub-Projekt    | Befehl                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------- |
+| Backend        | `dotnet run --project SolarTracker.Backend/SolarTracker.Api`                                            |
+| Frontend       | `cd SolarTracker.Frontend && npm ci && API_BASE_URL=http://localhost:5058 npm run dev`                  |
+| SoC-Interface  | `dotnet run --project SolarTracker.SoCInterface/SolarTracker.SoCInterface` (mit `SoCInterface:Mode=Fake`) |
 
 Im Dev-Modus laeuft Next.js auf <http://localhost:3000>; alle Backend-Aufrufe
 gehen serverseitig an die Adresse in `API_BASE_URL`. Damit ist der Datenfluss
 in Dev und Prod identisch — kein Vite-Proxy, keine CORS-Spezialregeln.
 
+Der SoC-Worker startet standardmaessig im `Fake`-Modus und benoetigt keinen GPIO-Zugriff;
+fuer den SignalR-Smoke-Test gegen das laufende Backend wird zusaetzlich ein per
+`POST /api/v1/soc-devices` ausgestellter Token in `SoCInterface:DeviceToken`
+hinterlegt (User-Secrets-Store oder Umgebungsvariable).
+
+## SoC-Geraete in Betrieb nehmen
+
+Pro Installationsstandort genau **ein** physischer SoC. Der Lebenszyklus ist:
+
+1. **Token ausstellen** (Backend laeuft):
+
+   ```bash
+   curl -X POST http://<backend-host>:8080/api/v1/soc-devices \
+     -H "Content-Type: application/json" \
+     -d '{"installationSiteId": 1, "name": "pi-northsite"}'
+   ```
+
+   Antwort enthaelt `token` (`soc_...`) – **wird nur dieses eine Mal** zurueckgegeben.
+   Persistiert wird ausschliesslich der Hash.
+
+2. **Worker bauen und ausliefern**:
+
+   ```bash
+   dotnet publish SolarTracker.SoCInterface/SolarTracker.SoCInterface/SolarTracker.SoCInterface.csproj \
+     -c Release \
+     -r linux-arm64 \
+     --self-contained true \
+     -o ./publish
+   rsync -a ./publish/ pi@<soc-host>:/opt/solartracker-soc/
+   ```
+
+   Fuer 32-Bit-Targets `-r linux-arm` einsetzen.
+
+3. **Systemd-Unit installieren** (Vorlage:
+   [`SolarTracker.SoCInterface/deployment/solartracker-soc.service`](SolarTracker.SoCInterface/deployment/solartracker-soc.service)):
+
+   ```bash
+   sudo cp SolarTracker.SoCInterface/deployment/solartracker-soc.service \
+     /etc/systemd/system/solartracker-soc.service
+   sudo install -m 0600 /dev/stdin /etc/solartracker-soc.env <<'EOF'
+   SoCInterface__BackendUrl=http://<backend-host>:8080
+   SoCInterface__DeviceToken=soc_eyJ...
+   SoCInterface__Mode=Real
+   EOF
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now solartracker-soc.service
+   ```
+
+4. **Backend in den Realbetrieb umschalten**: in `.env` `SOC_INTERFACE_MODE=SignalR`
+   setzen und `docker compose up -d backend` ausfuehren. Erst dann werden Steuer-Aufrufe
+   tatsaechlich an den SoC dispatched.
+
+Vollstaendige Schritt-fuer-Schritt-Anleitung inklusive Hardening und Konfigurationstabelle:
+[SolarTracker.SoCInterface/README.md](SolarTracker.SoCInterface/README.md).
+
 ## Konventionen
 
-Cursor-Regeln strukturieren das Projekt auf drei Ebenen:
+Cursor-Regeln strukturieren das Projekt auf vier Ebenen:
 
 - [.cursor/rules/](.cursor/rules/) — projektuebergreifende Konventionen (Quality-Bar, API-Vertrag, Containerisierung, Compose-Orchestrierung, README-Disziplin, Security, Observability).
 - [SolarTracker.Backend/.cursor/rules/](SolarTracker.Backend/.cursor/rules/) — Backend-spezifische Regeln (Layering, C#-Performance, Logging, Tests, Dockerfile).
 - [SolarTracker.Frontend/.cursor/rules/](SolarTracker.Frontend/.cursor/rules/) — Frontend-spezifische Regeln (App-Router-Architektur, TS-Standards, State-Management, Data-Fetching/BFF, Styling, Performance, A11y, Dockerfile).
+- [SolarTracker.SoCInterface/.cursor/rules/](SolarTracker.SoCInterface/.cursor/rules/) — SoC-spezifische Regeln (DDD-Folder-Architektur, Domain Services, Hardware-Adapter, Realtime-Contracts, native Deployment-Discipline).
 
 ## Weiterfuehrende READMEs
 
 - [SolarTracker.Frontend/README.md](SolarTracker.Frontend/README.md) — Frontend-Stack im Detail
+- [SolarTracker.SoCInterface/README.md](SolarTracker.SoCInterface/README.md) — SoC-Worker, Token-Flow, systemd-Setup
 - [SolarTracker.Backend/SolarTracker.Tests/IntegrationTests/README.md](SolarTracker.Backend/SolarTracker.Tests/IntegrationTests/README.md) — Backend-Integrationstests

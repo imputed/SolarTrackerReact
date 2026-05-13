@@ -1,0 +1,35 @@
+[Unit]
+Description=SolarTracker SoC Interface Worker
+Documentation=https://github.com/<your-org>/SolarTracker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=solartracker
+Group=solartracker
+SupplementaryGroups=gpio
+WorkingDirectory=/opt/solartracker-soc
+ExecStart=/opt/solartracker-soc/SolarTracker.SoCInterface
+EnvironmentFile=/etc/solartracker-soc.env
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=10s
+
+# Logging goes to the systemd journal (stdout/stderr); do not write log files.
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=solartracker-soc
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=false
+DeviceAllow=/dev/gpiochip0 rw
+DeviceAllow=/dev/gpiochip1 rw
+
+[Install]
+WantedBy=multi-user.target
