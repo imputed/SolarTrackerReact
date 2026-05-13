@@ -6,8 +6,10 @@ namespace SolarTracker.Tests.UnitTests.Application.Mapping;
 
 public sealed class SoCDeviceMappingUnitTests
 {
-    [Fact]
-    public void ToDto_ShouldProjectAllScalarFieldsAndOmitTokenHash_WhenEntityIsActive()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ToDto_ShouldProjectAllScalarFieldsAndOmitTokenHash_WhenEntityIsActive(bool isConnected)
     {
         SoCDevice entity = new()
         {
@@ -20,7 +22,7 @@ public sealed class SoCDeviceMappingUnitTests
             IsActive = true,
         };
 
-        SoCDeviceDto dto = entity.ToDto();
+        SoCDeviceDto dto = entity.ToDto(isConnected);
 
         Assert.Equal(11, dto.Id);
         Assert.Equal(5, dto.InstallationSiteId);
@@ -28,5 +30,6 @@ public sealed class SoCDeviceMappingUnitTests
         Assert.Equal(entity.CreatedAt, dto.CreatedAt);
         Assert.Equal(entity.LastSeenAt, dto.LastSeenAt);
         Assert.True(dto.IsActive);
+        Assert.Equal(isConnected, dto.IsConnected);
     }
 }

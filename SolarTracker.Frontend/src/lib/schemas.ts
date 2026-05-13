@@ -125,6 +125,18 @@ export const optimizationScheduleFormSchema = z.object({
 
 export type OptimizationScheduleFormValues = z.infer<typeof optimizationScheduleFormSchema>;
 
+export const socDeviceSchema = z.object({
+  id: z.number().int(),
+  installationSiteId: z.number().int(),
+  name: z.string(),
+  createdAt: z.string(),
+  lastSeenAt: z.string().nullable(),
+  isActive: z.boolean(),
+  isConnected: z.boolean(),
+});
+
+export type SoCDevice = z.infer<typeof socDeviceSchema>;
+
 export const socDevicePairingPendingSchema = z.object({
   userCode: z.string(),
   formattedUserCode: z.string(),

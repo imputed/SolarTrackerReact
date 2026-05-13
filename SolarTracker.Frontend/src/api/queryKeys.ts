@@ -29,4 +29,9 @@ export const queryKeys = {
     all: ["pairings"] as const,
     pending: () => [...queryKeys.pairings.all, "pending"] as const,
   },
+
+  socDevices: {
+    all: ["soc-devices"] as const,
+    list: () => [...queryKeys.socDevices.all, "list"] as const,
+  },
 } as const;

@@ -6,4 +6,5 @@ public sealed record SoCDeviceDto(
     string Name,
     DateTimeOffset CreatedAt,
     DateTimeOffset? LastSeenAt,
-    bool IsActive);
+    bool IsActive,
+    bool IsConnected);
