@@ -165,7 +165,7 @@ directly.
 
 | Variable                                       | Required | Purpose                                                                                                                 |
 | ---------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `SoCInterface__BackendUrl`                     | yes      | Base URL of the Backend (format `http://host:port`, no path).                                                          |
+| `SoCInterface__BackendUrl`                     | yes      | Base URL of the **SoC edge** (the `soc-edge` reverse proxy in front of the Backend; format `http(s)://host:port`, no path). Never set this to the Backend host port directly, and never to the Frontend BFF (`http://…:3000/api/v1/…`). See *Network exposure* below. |
 | `SoCInterface__DeviceTokenStorePath`           | yes      | Absolute path where the paired bearer token is persisted. Production default: `/var/lib/solartracker-soc/device-token`. |
 | `SoCInterface__DeviceToken`                    | no       | Optional override. When set, short-circuits the pairing flow and is used as-is. Useful for tests and migrations.       |
 | `SoCInterface__Mode`                           | no       | `Real` (GPIO) or `Fake` (default, in-process simulator).                                                                |
@@ -177,6 +177,40 @@ pairing, the worker writes the plaintext token to `DeviceTokenStorePath` with
 `chmod 0600` on Unix. Local development can rely on the pairing flow (a fresh
 checkout boots straight into pairing) or, for headless test setups, on
 `dotnet user-secrets` keyed by the project's `UserSecretsId`.
+
+## Network Exposure
+
+The SoC worker is **external** to the Compose stack: it runs natively on the
+device and reaches the Backend over the network. To keep the operational
+Backend surface closed against external devices, the Compose stack ships a
+dedicated reverse-proxy service `soc-edge` (nginx, see
+`infra/soc-edge/nginx.conf`). Two distinct host ports / hostnames make this
+boundary explicit:
+
+| Host port (default) | Purpose                                | Reachable surface                                                                              |
+| ------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `BACKEND_PORT` (8080) | Operator/dev: full `/api/v1/...`, Scalar, `/health`. **Not** exposed publicly in production. | Full Backend API.                                                                              |
+| `SOC_EDGE_PORT` (8081) | External SoC devices. The only surface the SoC worker is ever pointed at. | `POST /api/v1/soc-pairings/start`, `POST /api/v1/soc-pairings/token`, `/hubs/soc-interface/*`. |
+
+The edge proxy returns `404` for every path outside the allowlist. The
+SignalR location preserves `Upgrade`/`Connection` headers so WebSocket
+negotiation works end-to-end. Pairing locations are method-restricted
+(`POST` only); the hub location accepts the full set of methods SignalR
+needs (GET/POST/DELETE/OPTIONS plus WebSocket upgrade).
+
+The SoC worker must therefore set `SoCInterface__BackendUrl` to the **edge**
+URL, never to the Backend host port directly and never to the Frontend BFF
+(`http://…:3000/api/v1/...`, which is the browser-only trust boundary per
+`/.cursor/rules/02-api-contract.mdc`).
+
+Production deployment recommendations:
+
+- Terminate TLS at the `soc-edge` (or an upstream load balancer in front of
+  it). The Backend itself stays HTTP behind the proxy on the private network.
+- Restrict the source IPs allowed to reach `SOC_EDGE_PORT` to the device
+  VLAN / VPN if your topology supports it.
+- Do not publish `BACKEND_PORT` to the public internet; keep it on the
+  operator network only.
 
 ## Boot Flow
 
@@ -235,7 +269,7 @@ paired token takes effect on the next reconnect without restarting the host.
    sudo install -m 0644 SolarTracker.SoCInterface/deployment/solartracker-soc.service \
      /etc/systemd/system/solartracker-soc.service
    sudo install -m 0600 /dev/stdin /etc/solartracker-soc.env <<'EOF'
-   SoCInterface__BackendUrl=http://solartracker-backend.local:8080
+   SoCInterface__BackendUrl=https://solartracker-soc-edge.local:8081
    SoCInterface__DeviceTokenStorePath=/var/lib/solartracker-soc/device-token
    SoCInterface__Mode=Real
    SoCInterface__Capabilities__TiltEnabled=true

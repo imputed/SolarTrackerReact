@@ -53,6 +53,26 @@ services:
       retries: 3
       start_period: 10s
 
+  soc-edge:
+    image: nginxinc/nginx-unprivileged:1.27-alpine
+    container_name: solartracker-soc-edge
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${SOC_EDGE_PORT:-8081}:8080"
+    volumes:
+      - ./infra/soc-edge/nginx.conf:/etc/nginx/nginx.conf:ro
+    networks:
+      - solartracker_net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
 networks:
   solartracker_net:
     driver: bridge

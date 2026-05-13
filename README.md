@@ -40,12 +40,29 @@ Die folgenden Ports werden ueber die `.env` konfiguriert (Defaults in Klammern):
 | Service       | Host-Port              | URL                                                  |
 | ------------- | ---------------------- | ---------------------------------------------------- |
 | Frontend      | `FRONTEND_PORT` (3000) | <http://localhost:3000>                              |
-| Backend       | `BACKEND_PORT` (8080)  | <http://localhost:8080>                              |
+| Backend (ops) | `BACKEND_PORT` (8080)  | <http://localhost:8080>                              |
 | API-Doku      | `BACKEND_PORT` (8080)  | <http://localhost:8080/scalar/v1> (nur in Dev)       |
 | Health BE     | `BACKEND_PORT` (8080)  | <http://localhost:8080/health>                       |
 | Health FE     | `FRONTEND_PORT` (3000) | <http://localhost:3000/healthz>                      |
 | SoC-Devices   | `BACKEND_PORT` (8080)  | <http://localhost:8080/api/v1/soc-devices>           |
-| SoC-Hub       | `BACKEND_PORT` (8080)  | <http://localhost:8080/hubs/soc-interface> (SignalR) |
+| SoC-Edge      | `SOC_EDGE_PORT` (8081) | <http://localhost:8081> (Reverse Proxy fuer SoC)     |
+| SoC-Pairing   | `SOC_EDGE_PORT` (8081) | <http://localhost:8081/api/v1/soc-pairings/start>    |
+| SoC-Hub       | `SOC_EDGE_PORT` (8081) | <http://localhost:8081/hubs/soc-interface> (SignalR) |
+
+`BACKEND_PORT` ist die **Operator-/Dev-Schnittstelle** (Scalar, full
+`/api/v1/...`, Logs, Healthchecks). In Produktion gehoert dieser Port
+**nicht** ins oeffentliche Internet; er bleibt auf dem Operator-Netz.
+
+`SOC_EDGE_PORT` ist die **einzige Geraete-Schnittstelle**, die ein externer
+SoC-Worker erreichen muss. Der `soc-edge`-Service (nginx) gibt dort genau
+diese Pfade frei:
+
+- `POST /api/v1/soc-pairings/start`
+- `POST /api/v1/soc-pairings/token`
+- `/hubs/soc-interface` (SignalR, inklusive WebSocket-Upgrade)
+
+Alles andere beantwortet der Edge mit `404`. So bleibt die operative API
+gegen das externe Geraet vollstaendig geschlossen.
 
 ## Architektur
 
@@ -61,10 +78,14 @@ flowchart LR
         Health["app/healthz"]
     end
 
-    subgraph Backend["Backend - .NET 10 Container<br/>ASP.NET Core, Port 8080"]
+    subgraph Backend["Backend - .NET 10 Container<br/>ASP.NET Core, Port 8080 (intern)"]
         API["Minimal API<br/>/api/v1/*"]
         Hub["SignalR Hub<br/>/hubs/soc-interface"]
         DB[("SQLite<br/>/data Volume")]
+    end
+
+    subgraph Edge["SoC Edge - nginx (Container)<br/>Reverse Proxy, Port 8081 (publik)"]
+        Allow["Allowlist<br/>POST /api/v1/soc-pairings/start<br/>POST /api/v1/soc-pairings/token<br/>/hubs/soc-interface"]
     end
 
     subgraph SoC["SoC Interface Worker - native auf Geraet<br/>linux-arm64, systemd, kein Docker"]
@@ -78,7 +99,9 @@ flowchart LR
     RSC -- "server-side fetch<br/>API_BASE_URL/api/v1/*" --> API
     BFF -- "proxied fetch<br/>API_BASE_URL/api/v1/*" --> API
     API --> DB
-    Worker -- "WebSocket<br/>Bearer-Token" <--> Hub
+    Worker -- "Pairing + WebSocket<br/>Bearer-Token" <--> Allow
+    Allow -- "proxy<br/>backend:8080" --> API
+    Allow -- "proxy<br/>backend:8080" --> Hub
     Hub -. "MovePanelToTarget<br/>MoveUp/MoveDown/Stop/ReadTilt" .-> Worker
     Worker --> Loop
     Loop --> Gpio
@@ -86,10 +109,16 @@ flowchart LR
 
 Die Architektur folgt einer strikten Trennung:
 
-- **Frontend** ist die einzige oeffentlich erreichbare Web-Komponente.
-- **Backend** ist im Compose-Netz `solartracker_net` erreichbar und besitzt zwei
-  Inbound-Schnittstellen: die HTTP-API fuer das Frontend und den SignalR-Hub fuer
-  SoC-Geraete.
+- **Frontend** ist die einzige oeffentlich erreichbare Web-Komponente fuer
+  Browser-Clients.
+- **Backend** ist im Compose-Netz `solartracker_net` erreichbar und besitzt
+  zwei Inbound-Schnittstellen: die HTTP-API fuer das Frontend und den
+  SignalR-Hub fuer SoC-Geraete.
+- **SoC-Edge** (`soc-edge`-Service, nginx) ist die *einzige* Schnittstelle,
+  die externen SoC-Geraeten zur Verfuegung steht. Sie erlaubt ausschliesslich
+  die Pairing-Endpunkte und den SignalR-Hub-Prefix; alles andere wird am Edge
+  mit `404` abgewiesen. Der Backend-Port selbst muss in Produktion **nicht**
+  oeffentlich erreichbar sein.
 - **SoC-Interface-Worker** laeuft pro Installationsstandort als eigener Prozess
   auf der Hardware. Er ist *Outbound-only*: keine eingehenden Ports, keine
   Public-Adresse. Authentifizierung erfolgt ueber einen per-Geraet ausgestellten
@@ -133,7 +162,8 @@ Details, Build- und Deployment-Schritte: [Documentation/SoCInterface/README.md](
 
 - `API_BASE_URL` ist server-only. Wird die Variable jemals mit `NEXT_PUBLIC_` praefixiert, leakt sie in den Browser-Bundle und untergraebt die BFF-Trennung.
 - Die BFF leitet Backend-Antworten unveraendert weiter (Statuscode, `Content-Type`, Body). Sie erfindet keine eigenen Fehlerformate.
-- Das Backend ist im Compose-Netz `solartracker_net` erreichbar; ein extern publizierter `BACKEND_PORT` ist ausschliesslich fuer lokale Debug- und API-Doku-Zwecke gedacht.
+- Das Backend ist im Compose-Netz `solartracker_net` erreichbar; ein extern publizierter `BACKEND_PORT` ist ausschliesslich fuer lokale Debug- und API-Doku-Zwecke gedacht und gehoert in Produktion **nicht** ins oeffentliche Internet.
+- Externe SoC-Geraete erreichen das Backend ausschliesslich ueber den `soc-edge`-Service (`SOC_EDGE_PORT`, Default `8081`). Dieser nginx-Proxy erlaubt nur die Pairing-Endpunkte und den `/hubs/soc-interface`-Prefix; alle anderen Pfade beantwortet er mit `404`.
 - SoC-Geraete authentifizieren sich am `/hubs/soc-interface`-Hub ueber einen per-Geraet ausgestellten Bearer-Token. Klartext-Token werden ausschliesslich einmalig zum Erstellungszeitpunkt zurueckgegeben; persistiert wird nur der Hash. Token kompromittiert: `DELETE /api/v1/soc-devices/{id}` und neu ausstellen.
 
 ## Wichtige Kommandos
@@ -154,8 +184,9 @@ Vorlage mit den unterstuetzten Variablen liegt in [`.env.example`](.env.example)
 
 | Variable                    | Zweck                                                                                  |
 | --------------------------- | -------------------------------------------------------------------------------------- |
-| `BACKEND_PORT`              | Host-Port-Mapping fuer das Backend                                                     |
+| `BACKEND_PORT`              | Host-Port-Mapping fuer das Backend (Operator/Dev; **nicht** publik exposen)            |
 | `FRONTEND_PORT`             | Host-Port-Mapping fuer das Frontend                                                    |
+| `SOC_EDGE_PORT`             | Host-Port-Mapping fuer den `soc-edge`-Reverse-Proxy (einzige SoC-Geraete-Schnittstelle) |
 | `ASPNETCORE_ENVIRONMENT`    | `Production`, `Staging` oder `Development`                                             |
 | `BACKEND_LOG_LEVEL`         | Default-Log-Level der .NET-Logging-Infrastruktur                                       |
 | `BACKEND_LOG_DIRECTORY`     | Verzeichnis fuer rollierende Backend-Log-Files (Default `/var/log/solartracker`)       |
@@ -219,7 +250,7 @@ Pro Installationsstandort genau **ein** physischer SoC. Der Lebenszyklus ist:
    sudo cp SolarTracker.SoCInterface/deployment/solartracker-soc.service \
      /etc/systemd/system/solartracker-soc.service
    sudo install -m 0600 /dev/stdin /etc/solartracker-soc.env <<'EOF'
-   SoCInterface__BackendUrl=http://<backend-host>:8080
+   SoCInterface__BackendUrl=http://<soc-edge-host>:8081
    SoCInterface__DeviceToken=soc_eyJ...
    SoCInterface__Mode=Real
    EOF

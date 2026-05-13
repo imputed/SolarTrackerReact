@@ -14,7 +14,7 @@ alwaysApply: true
 
 - Configuration is consumed via environment variables and the .NET configuration binder; no `appsettings.Production.json` is deployed.
 - The mandatory keys are documented in the project README:
-  - `SoCInterface__BackendUrl` — base URL of the backend (e.g. `http://solartracker-backend.local:8080`).
+  - `SoCInterface__BackendUrl` — base URL of the **SoC edge** reverse proxy in front of the Backend (`soc-edge` Compose service, default host port `SOC_EDGE_PORT=8081`; e.g. `https://solartracker-soc-edge.local:8081` in production, `http://localhost:8081` against the local Compose stack). The SoC worker is a server-side process and the edge is the **only** Backend surface it is allowed to reach. It must **never** point this URL at the raw Backend host port (`BACKEND_PORT`, the operator/dev surface) and **never** at the Frontend BFF (`http://…:3000/api/v1/…`, the browser-only trust boundary per `/.cursor/rules/02-api-contract.mdc`). The allowlist on the edge is owned by `infra/soc-edge/nginx.conf` and covers exactly `POST /api/v1/soc-pairings/start`, `POST /api/v1/soc-pairings/token`, and the `/hubs/soc-interface` prefix.
   - `SoCInterface__DeviceTokenStorePath` — absolute filesystem path where the paired bearer token is persisted (production default: `/var/lib/solartracker-soc/device-token`; local-dev default: `./data/device-token`).
   - `SoCInterface__Mode` — `Real` for production, `Fake` for development.
 - `SoCInterface__DeviceToken` is **optional**. When set, it short-circuits the pairing flow and is used as-is. When absent and no persisted token exists at `DeviceTokenStorePath`, the worker starts the interactive pairing flow described in the presentation rule.
