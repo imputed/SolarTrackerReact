@@ -22,3 +22,14 @@ alwaysApply: false
 - Use `Microsoft.AspNetCore.OpenApi` and `Scalar.AspNetCore`.
 - In Development, call `MapOpenApi()` and then `MapScalarApiReference()`.
 - Keep OpenAPI metadata compatible with typed Minimal API responses and source-generated serialization.
+
+# Hub Authorization
+
+- `SoCInterfaceHub` requires `[Authorize]` with the `SoCDevice` scheme.
+- Server-invoked hub methods (anything declared in `SoCInterfaceHubMethods.Server.*`) must read `installationSiteId` / `deviceId` from `Context.User` via `SoCDevicePrincipalExtensions`. Never trust these identifiers when they come from method parameters.
+- `ISoCConnectionRegistry.Register` is authoritative for the device/site/connection mapping. When it reports a displaced connection or a reassigned installation site, log a Warning via `ApiLog.SoCDeviceConnectionDisplaced` / `ApiLog.SoCDeviceInstallationSiteReassigned`.
+
+# Request and SignalR Limits
+
+- `Program.cs` configures Kestrel with explicit `MaxRequestBodySize`, `MaxRequestHeadersTotalSize`, `MaxConcurrentConnections`, and `MaxConcurrentUpgradedConnections`. Update these values when an endpoint legitimately needs a larger payload; do not silently raise the defaults.
+- `AddSignalR` configures `MaximumReceiveMessageSize`, `StreamBufferCapacity`, `HandshakeTimeout`, `KeepAliveInterval`, `ClientTimeoutInterval`, and sets `EnableDetailedErrors = false`. Adjust deliberately; document any change.

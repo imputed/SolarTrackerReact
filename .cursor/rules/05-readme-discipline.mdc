@@ -3,25 +3,43 @@ description: Root README must stay accurate and runnable
 alwaysApply: true
 ---
 
-# Required Content
+# Documentation Layout
+
+- All human-facing documentation lives at the **SolarTracker repository root** only:
+  - The root `README.md` is the project entry point (operator-facing: how to bring the stack up, ports, top-level architecture).
+  - `Documentation/` holds the detailed functional documentation, split into one folder per sub-project: `Documentation/Backend/`, `Documentation/Frontend/`, `Documentation/SoCInterface/`.
+- Sub-project folders (`SolarTracker.Backend/`, `SolarTracker.Frontend/`, `SolarTracker.SoCInterface/`) must not contain their own `README.md`. Do not reintroduce one.
+
+# Required Content (Root README)
 
 - The root `README.md` must contain, at minimum:
-  - A short project description naming the two sub-projects and their stacks.
+  - A short project description naming the three sub-projects and their stacks.
   - Prerequisites (Docker engine and Compose v2 versions).
   - The exact start command: `docker compose up -d --build`.
   - The setup step `cp .env.example .env` before the first start.
   - A table of exposed host ports and the URLs to reach them.
   - The stop command (`docker compose down`) and the destructive reset command (`docker compose down -v`).
   - A pointer to the `.cursor/rules/` hierarchy.
+  - A pointer to `Documentation/` and its three sub-folders.
+
+# Required Content (Documentation/<Project>/README.md)
+
+- Each `Documentation/<Project>/README.md` must contain:
+  - The sub-project's purpose and runtime model in one short paragraph.
+  - The architectural layering or folder structure that a reviewer needs to navigate the code.
+  - The user-visible flows (HTTP routes, hub methods, CLI commands, hardware operations) the sub-project owns.
+  - The environment variables and configuration knobs it consumes.
+  - Build, run, test, and (where applicable) deploy commands.
 
 # Synchronization
 
 - Changes to `docker-compose.yml`, any `Dockerfile`, any exposed port, any required environment variable, or any service name must update the root `README.md` in the same change set.
-- The start command in the README must remain copy-paste runnable; CI or a reviewer must be able to follow it on a clean checkout.
-- Links to sub-project READMEs (for example `SolarTracker.Frontend/README.md`) must stay valid; broken links block merge.
+- Changes to a sub-project's endpoints, hub methods, configuration, build or test commands must update the matching `Documentation/<Project>/README.md` in the same change set.
+- The start command in the root README must remain copy-paste runnable; CI or a reviewer must be able to follow it on a clean checkout.
+- Links from the root README into `Documentation/` and between `Documentation/<Project>/README.md` files must stay valid; broken links block merge.
 
 # Style
 
 - Prefer fenced code blocks for commands; do not prefix with `$`.
 - Use relative links for files inside the repository.
-- Keep the README scannable: short sections, no marketing copy, no screenshots that go stale quickly.
+- Keep documents scannable: short sections, no marketing copy, no screenshots that go stale quickly.

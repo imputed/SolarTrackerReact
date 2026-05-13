@@ -27,4 +27,4 @@ alwaysApply: true
 
 - Keep changes focused; do not mix unrelated refactors with feature work.
 - Favour clarity over cleverness; a reviewer should understand the change without running it.
-- Public contracts (API DTOs, exported TypeScript types, package exports) must be documented when their intent is not obvious from the name and shape.
+- Public contracts (API DTOs, exported TypeScript types, package exports) carry their intent through their **names and shapes**. When that is not enough, document them in the matching `/Documentation/<Project>/README.md`, never via inline source-code comments (see `08-no-source-code-comments`).

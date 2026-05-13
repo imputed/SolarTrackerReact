@@ -1,0 +1,45 @@
+---
+description: Prefer extension methods over free-standing static helpers when the first argument is the subject of the operation
+alwaysApply: true
+---
+
+# Goal
+
+When a static method's natural reading is "do X to this object", express it as an extension method on that object. The call site then reads like a member call (`thing.ToDto()`, `target.CopyScalarsFrom(source)`), which keeps pipelines and mapping chains readable without inventing wrapper instances.
+
+# When to Use Extension Methods
+
+Use an extension method (the first parameter carries `this`) when **all** of the following hold:
+
+- The method's first parameter is the type that the operation is conceptually performed on (or transformed from).
+- The method is pure or, if it mutates, mutates the `this` parameter and only the `this` parameter.
+- The method does not need dependency injection, configuration, or other ambient context that would force the caller to resolve a service.
+- Discoverability through the type's IntelliSense is desirable.
+
+Concrete cases that **must** use extension methods:
+
+- Mapping classes (`*Mapping`, `*PersistenceMapping`) - see `SolarTracker.Backend/.cursor/rules/21-mapping-conventions.mdc`. Every `ToDto`, `ToDomain`, `ToDb`, `ToIssuance`, and `CopyScalarsFrom` is an extension on its subject.
+- Builders and projections over collections (`items.ToSortedReadOnlyList()`, `query.ApplyAnalyzeOperator(...)`).
+- Predicate-tree visitors and similar fluent transformations over Domain/DTO trees.
+- Adapters between value objects and primitives that read as conversions (`gpioPin.ToInt32()`, `tilt.ToDegrees()`).
+
+# When **Not** to Use Extension Methods
+
+- Service entry points that need DI (use `internal sealed class Foo : IFoo` plus constructor injection - see `10-layer-application`).
+- Factory methods whose first parameter is the dependency, not the subject (use a regular static method or, better, a real type).
+- Methods that need to be virtual or polymorphic (extension methods are never virtual).
+- Cross-type "free functions" with no obvious subject (use a small static class).
+- Hot paths where avoiding a `this` parameter conversion matters (rare; measure first).
+
+# Style
+
+- Host class lives in the same file/folder as the type it extends or in a dedicated `*Extensions` / `*Mapping` class. Pick one and apply it consistently per layer.
+- Class is `public static` (or `internal static` when the extended type itself is internal). One concern per file.
+- Methods follow Pascal-case verb-noun naming. Mapping methods are `To<Target>` or `CopyScalarsFrom`; transformations are `As<Target>` / `With<Field>` / `Apply<Operation>` as appropriate.
+- Do not name the host class with a trailing `Helper`/`Utils`; it must describe its concern.
+- Do not pull unrelated method groups into the same static class just because they share a target type; one extension class per concern.
+
+# Refactoring Existing Code
+
+- When touching a file that calls a static helper whose first parameter would naturally be `this`, refactor the helper into an extension method in the same change set. Do not leave both shapes side by side.
+- When introducing a new mapper, projector, or fluent transformation, ship it as an extension method from day one. There is no migration window.

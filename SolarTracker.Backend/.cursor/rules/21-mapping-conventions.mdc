@@ -19,5 +19,22 @@ alwaysApply: false
 
 # Naming
 
-- Use consistent names such as `InstallationSiteMapping` and `InstallationSitePersistenceMapping`.
-- Keep mapping methods symmetrical where appropriate, such as `ToDomain`, `ToDto`, `ToDb`, and `CopyScalars`.
+- Use consistent class names such as `InstallationSiteMapping` and `InstallationSitePersistenceMapping`.
+- Keep mapping methods symmetrical where appropriate, such as `ToDomain`, `ToDto`, `ToDb`, and `CopyScalarsFrom`.
+
+# Extension Methods (Mandatory)
+
+Mapping methods are **extension methods**, never free static helpers. The host class is a `public static` (or `internal static` for persistence mappings) carrier for the extension methods, one file per subject type, no shared `Helpers` class. See the cross-cutting rule `09-extension-methods` for the general policy.
+
+- The first parameter is `this` and is always the subject being mapped from:
+  - `entity.ToDto()` on Domain entities.
+  - `dto.ToDomain()` on Application DTOs.
+  - `domain.ToDb()` and `db.ToDomain(...)` on Persistence mappings.
+- Multi-argument signatures keep the subject as `this` and pass the remainder as positional arguments:
+  - `updateDto.ToDomain(int solarPanelId)` rather than `Mapping.ToDomain(solarPanelId, updateDto)`.
+  - `db.ToDomain(bool loadChildren)` when child hydration is opt-in.
+  - `entity.ToIssuance(string plaintextToken)` for the SoC device token issuance shape.
+- Scalar updates on a row owned by EF Core use `CopyScalarsFrom` and extend the `*Db` row, not the domain entity:
+  - `dbRow.CopyScalarsFrom(domainEntity)` mutates `dbRow` only and returns `void`.
+- LINQ chains use the extension form: `entity.SolarPanels.Select(static panel => panel.ToDto())`, not method-group references to the host class.
+- Do not introduce overloads that differ only by argument order; pick a canonical shape and use it everywhere.

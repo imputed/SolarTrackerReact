@@ -31,6 +31,7 @@ alwaysApply: true
 # Forbidden Patterns
 
 - Do not bypass layer boundaries (no GPIO calls in `Domain`, no `HubConnection` in `Application`).
-- Do not introduce HTTP, EF Core, OpenAPI, or persistence concerns; the SoC is stateless and consumes its configuration from environment variables and user secrets only.
+- Do not introduce EF Core, OpenAPI, or general persistence concerns. The SoC is stateless except for a single pairing artifact: the bearer token received after a successful pairing flow is persisted via `IDeviceTokenStore` to the path configured under `SoCInterface:DeviceTokenStorePath`. No other on-disk state is permitted.
+- HTTP is allowed solely for the pairing flow against `POST /api/v1/soc-pairings/start` and `POST /api/v1/soc-pairings/token`; SignalR remains the only transport for steady-state communication.
 - Do not introduce mediator, event bus, or message-driven indirection.
-- Do not duplicate types that already exist as backend wire contracts; reuse them as compile-link sources instead.
+- Do not duplicate types that already exist as backend wire contracts; reuse them as compile-link sources instead (today: realtime contracts and pairing DTOs).

@@ -15,9 +15,11 @@ alwaysApply: true
 - Configuration is consumed via environment variables and the .NET configuration binder; no `appsettings.Production.json` is deployed.
 - The mandatory keys are documented in the project README:
   - `SoCInterface__BackendUrl` — base URL of the backend (e.g. `http://solartracker-backend.local:8080`).
-  - `SoCInterface__DeviceToken` — bearer token issued by `POST /api/v1/soc-devices`.
+  - `SoCInterface__DeviceTokenStorePath` — absolute filesystem path where the paired bearer token is persisted (production default: `/var/lib/solartracker-soc/device-token`; local-dev default: `./data/device-token`).
   - `SoCInterface__Mode` — `Real` for production, `Fake` for development.
-- Local development must use the .NET User Secrets store (`UserSecretsId` defined in the csproj) for the token; never commit a real token to the repository.
+- `SoCInterface__DeviceToken` is **optional**. When set, it short-circuits the pairing flow and is used as-is. When absent and no persisted token exists at `DeviceTokenStorePath`, the worker starts the interactive pairing flow described in the presentation rule.
+- The directory holding the persisted token must be owned by the service user with `chmod 0700` on the directory and `chmod 0600` on the token file. The systemd unit's `StateDirectory=solartracker-soc` accomplishes this when the configured path lives under `/var/lib/solartracker-soc/`.
+- Never commit a real token to the repository; local development relies on the pairing flow or on the .NET User Secrets store (`UserSecretsId` defined in the csproj).
 
 # Hardening
 

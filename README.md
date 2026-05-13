@@ -112,7 +112,7 @@ Die Architektur folgt einer strikten Trennung:
 - Closed-Loop (`MovePanelToTarget`) laeuft **on-device**: der Worker liest den Tilt, treibt die Motoren, wartet und stoppt – das Backend bekommt nur das terminale Ergebnis. Feingranulare Methoden (`MoveUp`/`MoveDown`/`Stop`/`ReadTilt`) bleiben fuer kuenftige manuelle UI-Steuerung erhalten.
 - Hardware-Adapter werden per `SoCInterface__Mode` (`Real` / `Fake`) gewaehlt; auf Entwicklungsmaschinen ohne GPIO laeuft alles unter `Fake`.
 
-Details, Build- und Deployment-Schritte: [SolarTracker.SoCInterface/README.md](SolarTracker.SoCInterface/README.md).
+Details, Build- und Deployment-Schritte: [Documentation/SoCInterface/README.md](Documentation/SoCInterface/README.md).
 
 ### Datenfluss im Detail
 
@@ -226,19 +226,27 @@ Pro Installationsstandort genau **ein** physischer SoC. Der Lebenszyklus ist:
    tatsaechlich an den SoC dispatched.
 
 Vollstaendige Schritt-fuer-Schritt-Anleitung inklusive Hardening und Konfigurationstabelle:
-[SolarTracker.SoCInterface/README.md](SolarTracker.SoCInterface/README.md).
+[Documentation/SoCInterface/README.md](Documentation/SoCInterface/README.md).
 
 ## Konventionen
 
 Cursor-Regeln strukturieren das Projekt auf vier Ebenen:
 
-- [.cursor/rules/](.cursor/rules/) — projektuebergreifende Konventionen (Quality-Bar, API-Vertrag, Containerisierung, Compose-Orchestrierung, README-Disziplin, Security, Observability).
+- [.cursor/rules/](.cursor/rules/) — projektuebergreifende Konventionen (Quality-Bar, API-Vertrag, Containerisierung, Compose-Orchestrierung, README-Disziplin, Security, Observability, No-Source-Code-Comments).
 - [SolarTracker.Backend/.cursor/rules/](SolarTracker.Backend/.cursor/rules/) — Backend-spezifische Regeln (Layering, C#-Performance, Logging, Tests, Dockerfile).
 - [SolarTracker.Frontend/.cursor/rules/](SolarTracker.Frontend/.cursor/rules/) — Frontend-spezifische Regeln (App-Router-Architektur, TS-Standards, State-Management, Data-Fetching/BFF, Styling, Performance, A11y, Dockerfile).
 - [SolarTracker.SoCInterface/.cursor/rules/](SolarTracker.SoCInterface/.cursor/rules/) — SoC-spezifische Regeln (DDD-Folder-Architektur, Domain Services, Hardware-Adapter, Realtime-Contracts, native Deployment-Discipline).
 
-## Weiterfuehrende READMEs
+Detaillierte Funktionsbeschreibungen pro Sub-Projekt liegen unter
+[Documentation/](Documentation/) (Backend, Frontend, SoCInterface). Quellcode
+selbst enthaelt keine Kommentare — siehe `.cursor/rules/08-no-source-code-comments.mdc`.
 
-- [SolarTracker.Frontend/README.md](SolarTracker.Frontend/README.md) — Frontend-Stack im Detail
-- [SolarTracker.SoCInterface/README.md](SolarTracker.SoCInterface/README.md) — SoC-Worker, Token-Flow, systemd-Setup
-- [SolarTracker.Backend/SolarTracker.Tests/IntegrationTests/README.md](SolarTracker.Backend/SolarTracker.Tests/IntegrationTests/README.md) — Backend-Integrationstests
+## Weiterfuehrende Dokumentation
+
+Alle detaillierten, projektbezogenen Beschreibungen liegen ausschliesslich
+unter [`Documentation/`](Documentation/). Sub-Projekt-Ordner enthalten
+absichtlich keine eigenen READMEs.
+
+- [Documentation/Backend/README.md](Documentation/Backend/README.md) — Backend-Funktionalitaet, API-Endpoints, Hub, Hintergrunddienste, Sicherheit
+- [Documentation/Frontend/README.md](Documentation/Frontend/README.md) — Frontend-Architektur, BFF, Datenfluss, Forms, Docker
+- [Documentation/SoCInterface/README.md](Documentation/SoCInterface/README.md) — SoC-Worker, Closed-Loop, Hub-Methoden, Token-Flow, systemd-Setup

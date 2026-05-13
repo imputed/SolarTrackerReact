@@ -25,7 +25,14 @@ alwaysApply: true
 
 # Optimal Position and Movement Dispatch
 
-- The target tilt is determined per installation site using latitude, longitude, and timestamp.
+- The target tilt is determined per installation site using latitude, longitude, and timestamp via `InstallationSite.GetOptimalPosition`.
 - Optimal position calculation is delegated through `ISolarOptimalPositionCalculator`.
-- `InstallationSite.OptimizeAsync` iterates its `SolarPanel` collection and dispatches one `IPanelMovementExecutor.MoveToTargetAsync` per panel; the closed-loop iteration itself runs off-process on the SoC and is not modelled inside `SolarPanel`.
+- Optimisation is owned by `SolarPanel.OptimizeAsync`. It first short-circuits to `Disabled` when `SolarTrackingConfiguration.Enabled` is `false`, then validates the panel (`TiltMeasuringUnit`, `LinearMotors`) and dispatches a single `IPanelMovementExecutor.MoveToTargetAsync`. The closed-loop iteration itself runs off-process on the SoC and is not modelled inside `SolarPanel`.
+- `InstallationSite` does not own an optimisation entry point; iterating panels is the responsibility of the background scheduler.
 - Read-only tilt aggregation (`SolarPanel.GetPosition`, `InstallationSite.GetPosition`) continues to use `ITiltMeasuringUnitPositionReader` directly; this path is reserved for sensor queries and the upcoming manual UI controls.
+
+# Tracking Configuration
+
+- `SolarTrackingConfiguration` is per-`SolarPanel` and owns `PositionThresholdDegrees`, `StepDurationMs`, `MaxAdjustmentSteps`, and the `Enabled` flag.
+- `Enabled` is the single source of truth for whether the optimisation background service touches a panel; defaults to `true` and is administered through `PUT /api/v1/solar-panels/{id}/tracking-configuration`.
+- There is no separate `SolarPanelOptimizationState` entity, table, or endpoint; do not reintroduce one.
