@@ -23,7 +23,9 @@ alwaysApply: true
 - Automatic motor movement uses `SolarTrackingConfiguration.PositionThresholdDegrees`; movement is complete once the absolute delta is less than or equal to the configured threshold.
 - The default movement threshold is `1` degree, but it is configurable per solar panel.
 
-# Optimal Position
+# Optimal Position and Movement Dispatch
 
 - The target tilt is determined per installation site using latitude, longitude, and timestamp.
 - Optimal position calculation is delegated through `ISolarOptimalPositionCalculator`.
+- `InstallationSite.OptimizeAsync` iterates its `SolarPanel` collection and dispatches one `IPanelMovementExecutor.MoveToTargetAsync` per panel; the closed-loop iteration itself runs off-process on the SoC and is not modelled inside `SolarPanel`.
+- Read-only tilt aggregation (`SolarPanel.GetPosition`, `InstallationSite.GetPosition`) continues to use `ITiltMeasuringUnitPositionReader` directly; this path is reserved for sensor queries and the upcoming manual UI controls.

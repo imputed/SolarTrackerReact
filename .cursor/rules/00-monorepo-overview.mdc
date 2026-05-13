@@ -27,5 +27,6 @@ alwaysApply: true
 
 # Cross-Project Changes
 
-- Any change that crosses the API boundary must update both Backend DTOs and Frontend schemas in the same change set.
+- Any change that crosses the HTTP API boundary must update both Backend DTOs and Frontend schemas in the same change set.
+- Any change that crosses the SignalR realtime boundary must update both the Backend wire contracts under `SolarTracker.Application/Realtime/` and the consuming SoC handler in `SolarTracker.SoCInterface/Presentation/Realtime/` in the same change set; the SoC consumes the contracts via MSBuild compile links and must not duplicate them.
 - Any change that affects the build, runtime, or ports must update the corresponding Dockerfile, `docker-compose.yml`, `.env.example`, and the root `README.md` in the same change set.

@@ -19,8 +19,9 @@ alwaysApply: false
 
 # Ports
 
-- The application layer declares the ports the SoC needs (for example `ILinearMotorActuator`, `ITiltSensor`, `IStepClock`).
-- Port interfaces live in `Application/Ports/` and are implemented in `Infrastructure/`.
+- Hardware-near ports that domain services consume directly (for example `ILinearMotorActuator`, `ITiltSensor`, `IStepClock`) live in `Domain/Abstractions/`. The Application layer reuses them without redeclaring or wrapping them.
+- Application-only ports (concerns that do not touch hardware and that no domain service depends on, such as a future persistence or notification gateway) live in `Application/Ports/`. As long as no such port exists, the folder is intentionally absent.
+- Concrete implementations of every port live in `Infrastructure/`.
 - Ports are designed for the SoC's needs first; do not reuse backend port shapes verbatim if a different signature serves the SoC better.
 
 # Result Shapes

@@ -1,5 +1,5 @@
 ---
-description: Backend and Frontend API contract synchronization
+description: Backend / Frontend / SoC contract synchronization
 alwaysApply: true
 ---
 
@@ -8,6 +8,7 @@ alwaysApply: true
 - The HTTP API contract is owned by the Backend.
 - Request and response DTOs live in `SolarTracker.Backend/SolarTracker.Api` (and the supporting Application layer DTOs).
 - The Frontend mirrors these contracts in `SolarTracker.Frontend/src/lib/schemas.ts` using Zod, plus the typed wrappers in `SolarTracker.Frontend/src/api/` (browser) and `SolarTracker.Frontend/src/lib/server-api.ts` (Next.js server).
+- The SignalR realtime contract between Backend and `SolarTracker.SoCInterface` is also owned by the Backend and lives in `SolarTracker.Backend/SolarTracker.Application/Realtime/` (`SoCInterfaceHubMethods` constants plus the wire DTOs under `Realtime/Contracts/`). The SoC project consumes them via MSBuild compile links, never as duplicated files.
 
 # Breaking Changes
 
@@ -28,3 +29,9 @@ alwaysApply: true
 - Error responses use RFC 7807 `application/problem+json` as produced by `AddProblemDetails()` and the centralized exception handler.
 - The Frontend maps `ProblemDetails.errors` onto form fields; validation messages are not hand-rolled on the client.
 - The BFF must forward Backend error responses unchanged (status code, `Content-Type`, body); it must not synthesize its own error shape.
+
+# Realtime Hub Contract
+
+- The SoC interface hub is reachable at `/hubs/soc-interface`. SoC devices authenticate with the per-device bearer token issued by `POST /api/v1/soc-devices`.
+- Adding, renaming, or removing a hub method requires updating `SoCInterfaceHubMethods` (Backend), the matching wire DTO in `Realtime/Contracts/`, the Backend adapter in `SolarTracker.Api/Realtime/Adapters/`, and the SoC handler in `SolarTracker.SoCInterface/Presentation/Realtime/SoCHubMethodBindings.cs` in a single change set.
+- Hub-method names are referenced exclusively through the `SoCInterfaceHubMethods.Client.*` / `SoCInterfaceHubMethods.Server.*` constants on both sides; never via literal strings.

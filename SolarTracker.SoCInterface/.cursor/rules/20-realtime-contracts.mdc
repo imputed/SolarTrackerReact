@@ -5,13 +5,13 @@ alwaysApply: true
 
 # Single Source of Truth
 
-- The wire-level realtime contracts (`SteeringPinPair`, `TiltReadResponse`, the upcoming `MovePanelToTargetRequest`/`Response`, and `SoCInterfaceHubMethods`) live in `SolarTracker.Backend/SolarTracker.Application/Realtime/`.
+- The wire-level realtime contracts (`SoCInterfaceHubMethods`, `SteeringPinPair`, `TiltReadResponse`, `MovePanelToTargetRequest`/`Response`, `MotorPinAssignment`, `PanelMoveOutcome`) live in `SolarTracker.Backend/SolarTracker.Application/Realtime/`.
 - The SoC project pulls them in as MSBuild compile links inside `SolarTracker.SoCInterface.csproj`, for example:
   ```xml
   <ItemGroup>
     <Compile Include="..\..\SolarTracker.Backend\SolarTracker.Application\Realtime\SoCInterfaceHubMethods.cs"
              LinkBase="External/SoCInterface" />
-    <Compile Include="..\..\SolarTracker.Backend\SolarTracker.Application\Realtime\Contracts\**\*.cs"
+    <Compile Include="..\..\SolarTracker.Backend\SolarTracker.Application\Realtime\Contracts\*.cs"
              LinkBase="External/SoCInterface/Contracts" />
   </ItemGroup>
   ```

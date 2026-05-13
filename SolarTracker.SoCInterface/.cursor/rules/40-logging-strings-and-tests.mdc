@@ -21,8 +21,8 @@ alwaysApply: false
 
 # Unit Tests
 
-- This is a small project: a dedicated `SolarTracker.SoCInterface.Tests` project is added only when unit tests actually exist; until then, no test project is committed.
-- When tests are introduced, the approved stack is `xUnit`, `Moq`, and `Microsoft.NET.Test.Sdk`; do not introduce alternative frameworks.
-- A unit test must stay isolated: no real GPIO, no real HubConnection, no real filesystem; use the in-process fakes from `Infrastructure/Hardware/` or test doubles.
+- The `SolarTracker.SoCInterface.Tests` project mirrors the production folder structure under `Domain/`, `Application/`, `Infrastructure/`, and `Presentation/` and uses `xUnit`, `Moq`, and `Microsoft.NET.Test.Sdk`. Do not introduce alternative frameworks.
+- A unit test must stay isolated: no real GPIO, no real `HubConnection`, no real filesystem; substitute the hardware-near ports (`ILinearMotorActuator`, `ITiltSensor`, `IStepClock`) with `Moq` doubles or inline fakes that capture invocations deterministically.
+- The closed-loop domain service is covered through `ClosedLoopMoveCoordinatorUnitTests`; every new outcome variant (`Success`, `ThresholdNotMet`, `MovementFailed`, `MovementStepReverted`, `MovementRecoveryFailed`) must have at least one dedicated scenario.
 - Tests follow Arrange/Act/Assert with the three blocks visually separated; one behavior per test.
 - For every non-trivial code change, explicitly evaluate whether a unit test must be added or updated. If the change is skipped, give a short concrete reason.

@@ -1,18 +1,40 @@
 ---
-description: Infrastructure hardware and GPIO rules
-globs: SolarTracker.Infrastructure/Hardware/**/*.cs, SolarTracker.Domain/Abstractions/**/*.cs
+description: Backend hardware ports, SignalR adapters, and Fake/SignalR mode switch
+globs: SolarTracker.Backend/SolarTracker.Infrastructure/Hardware/**/*.cs, SolarTracker.Backend/SolarTracker.Domain/Abstractions/**/*.cs, SolarTracker.Backend/SolarTracker.Api/Realtime/Adapters/**/*.cs
 alwaysApply: false
 ---
 
-# Infrastructure Hardware
+# Hardware Boundary
 
-- GPIO access belongs to `SolarTracker.Infrastructure`.
-- Hardware abstractions for GPIO-backed behavior belong to `SolarTracker.Domain.Abstractions`; concrete implementations belong to `SolarTracker.Infrastructure.Hardware`.
-- Hardware services must remain stateless and cancellation-aware.
+- The backend never talks to GPIO. Physical hardware is owned by the external `SolarTracker.SoCInterface` process and reached over SignalR via the hub at `/hubs/soc-interface`.
+- Hardware abstractions are declared in `SolarTracker.Domain.Abstractions` and consumed by `SolarTracker.Application` services.
+- Concrete adapters live in two places:
+  - `SolarTracker.Infrastructure/Hardware/` — in-process fakes for development, CI, and smoke runs.
+  - `SolarTracker.Api/Realtime/Adapters/` — SignalR-backed implementations that dispatch through the SoC interface hub.
 
-# Raspberry Pi Rules
+# Hardware Ports
 
-- The project must support execution on Raspberry Pi hardware.
-- Linear motor control must expose `MoveUpAsync`, `MoveDownAsync`, and `StopAsync`.
-- Hardware implementations must not contain domain orchestration or persistence logic.
-- Development and non-hardware environments may use a fake actuator implementation.
+- High-level (autonomous mode): `IPanelMovementExecutor.MoveToTargetAsync` runs one closed-loop move per `SolarPanel` on the SoC and returns the final outcome. The backend dispatches exactly one call per panel during optimisation.
+- Fine-grained (manual control): `ISteeringCommandReceiver` (`MoveUpAsync` / `MoveDownAsync` / `StopAsync`) and `ITiltMeasuringUnitPositionReader.GetCurrentPositionAsync` are reserved for the upcoming manual UI controls. Keep them registered even when no caller currently invokes them; remove them only together with their UI consumer.
+- Every hardware port accepts the `installationSiteId` as the first parameter so the SignalR adapters can route to the correct SoC device through `ISoCConnectionRegistry`.
+
+# Mode Switch
+
+- The DI helper `AddSoCInterfacePorts(IConfiguration)` in `SolarTracker.Api.Realtime` decides which adapter set to register based on `SoCInterface:Mode`:
+  - `Fake` (default) → `FakeLinearMotorActuator`, `FakeTiltMeasuringUnitPositionReader`, `FakePanelMovementExecutor`.
+  - `SignalR` → `SignalRSteeringCommandReceiver`, `SignalRTiltMeasuringUnitPositionReader`, `SignalRPanelMovementExecutor`.
+- The mode is bound from configuration via `SoCInterfaceOptions`; do not branch on `OperatingSystem.IsLinux()` or `RuntimeInformation` to pick an adapter.
+- Both fakes and SignalR adapters live behind the same domain port surface; consumers never know which one is wired.
+
+# Adapter Behaviour
+
+- SignalR adapters resolve the target connection via `ISoCConnectionRegistry.GetConnectionIdByInstallationSite`. When no SoC is connected, they throw `SoCDeviceNotConnectedException` so the application layer can surface a clean 503-style error.
+- Fire-and-forget steering commands (`MoveUp`/`MoveDown`/`Stop`) use `IHubClients.Client(connectionId).SendAsync(method, payload, ct)`.
+- Request/response calls (`ReadTilt`, `MovePanelToTarget`) use `InvokeAsync<TResponse>(method, payload, ct)` and translate the wire response into the backend's domain result type.
+- Hardware adapters must not contain domain orchestration, persistence, or use-case branching; those belong in `Application` / `Domain`.
+- The `System.Device.Gpio` package must not be referenced anywhere in the backend; it lives exclusively in `SolarTracker.SoCInterface`.
+
+# Wire Contracts
+
+- The wire-level realtime DTOs (`SteeringPinPair`, `TiltReadResponse`, `MovePanelToTargetRequest`/`Response`, `MotorPinAssignment`, `PanelMoveOutcome`) and the method-name constants (`SoCInterfaceHubMethods.Client.*`) live in `SolarTracker.Application/Realtime/` and are the single source of truth for both sides.
+- Never reference SignalR method names through string literals; always go through `SoCInterfaceHubMethods.Client.*` so the SoC picks up renames via its MSBuild compile link.

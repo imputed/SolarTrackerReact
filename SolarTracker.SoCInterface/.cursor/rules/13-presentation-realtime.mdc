@@ -14,7 +14,8 @@ alwaysApply: false
 
 - Build the `HubConnection` with automatic reconnect enabled and a documented backoff policy (default: 0s, 2s, 5s, 10s, 30s, then capped).
 - Carry the device token in the `AccessTokenProvider` callback; never log the token value.
-- Subscribe hub-client method handlers (`MoveUp`, `MoveDown`, `Stop`, `ReadTilt`, future `MovePanelToTarget`) using the method-name constants from `SolarTracker.Application.Realtime.SoCInterfaceHubMethods.Client`; never duplicate the literal strings.
+- Subscribe hub-client method handlers (`MoveUp`, `MoveDown`, `Stop`, `ReadTilt`, `MovePanelToTarget`) using the method-name constants from `SolarTracker.Application.Realtime.SoCInterfaceHubMethods.Client`; never duplicate the literal strings.
+- `MoveUp` / `MoveDown` / `Stop` / `ReadTilt` are fine-grained hooks reserved for upcoming manual UI control; treat them as intentional, even if no caller currently invokes them.
 - Handlers in the realtime layer are thin: they unwrap the wire payload, call the matching application use case, and wrap the result back into the wire shape.
 - React to `Reconnecting`, `Reconnected`, and `Closed` events with source-generated log messages; do not swallow exceptions silently.
 

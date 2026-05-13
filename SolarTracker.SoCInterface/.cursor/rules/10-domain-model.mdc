@@ -19,11 +19,18 @@ alwaysApply: true
 # Closed-Loop Semantics
 
 - The closed-loop move operation is a domain behavior: read tilt → compare to target → drive motors for one step → wait → stop → re-read tilt → repeat until within threshold or the iteration budget is exhausted.
-- Threshold, step duration, and maximum step count arrive as value objects (e.g. `ClosedLoopMoveBudget`) passed in from the application use case; the domain does not read configuration directly.
-- The closed-loop result is a value object that distinguishes between `Success`, `ThresholdNotMet`, `MovementFailed`, and `MovementRecoveryFailed`.
+- The closed-loop is implemented as a **stateless domain service** (`ClosedLoopMoveCoordinator` in `Domain/Steering/`), not as a method on an aggregate. The service owns no state of its own and receives sensor, actuator, and clock collaborators as method parameters.
+- Threshold, step duration, and maximum step count arrive as value objects (`ClosedLoopMoveBudget`, `StepDuration`) passed in from the application use case; the domain does not read configuration directly.
+- `ClosedLoopMoveResult` distinguishes between `Success`, `ThresholdNotMet`, `MovementFailed`, `MovementStepReverted`, and `MovementRecoveryFailed`. Every variant must carry the last observed `TiltMeasurement` so the application layer can report the final tilt to the backend.
+
+# Hardware-Near Domain Ports
+
+- Hardware-near abstractions consumed by domain services live in `Domain/Abstractions/` (for example `ILinearMotorActuator`, `ITiltSensor`, `IStepClock`).
+- These ports are pure-domain interfaces: they reference only `Domain` types and `System.*` BCL types. Concrete implementations belong to `Infrastructure/`.
+- This keeps the domain service self-contained and avoids any cross-layer dependency from `Domain` to `Application`.
 
 # Forbidden Patterns
 
-- Domain types must not call GPIO APIs, time providers, loggers, or any infrastructure directly; they only receive collaborators through method parameters or constructor injection of pure-domain ports.
-- Domain types must not contain `Task.Delay`, `Thread.Sleep`, or `Stopwatch` calls. Time and waiting are infrastructure concerns delegated through ports (e.g. `IStepClock`).
+- Domain types must not call GPIO APIs, time providers, loggers, or any infrastructure directly; they only receive collaborators through method parameters or constructor injection of the pure-domain ports defined in `Domain/Abstractions/`.
+- Domain types must not contain `Task.Delay`, `Thread.Sleep`, or `Stopwatch` calls. Time and waiting are infrastructure concerns delegated through `IStepClock`.
 - Domain types must not depend on SignalR, Hosting, GPIO, or any other infrastructure namespace.

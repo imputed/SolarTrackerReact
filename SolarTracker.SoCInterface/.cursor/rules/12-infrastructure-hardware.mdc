@@ -6,8 +6,8 @@ alwaysApply: false
 
 # Infrastructure Scope
 
-- The Infrastructure layer is the only place that may use `System.Device.Gpio` directly, talk to `/sys/class/...`, or open files under `/dev/`.
-- One concrete adapter per port: `GpioLinearMotorActuator`, `GpioTiltSensor`, etc.; one fake counterpart per port for development on a workstation: `FakeLinearMotorActuator`, `FakeTiltSensor`.
+- The Infrastructure layer is the only place that may use `System.Device.Gpio` directly, talk to `/sys/class/...`, open files under `/dev/`, or call `Task.Delay` / `Stopwatch`.
+- One concrete adapter per port: `GpioLinearMotorActuator`, `GpioTiltSensor`, `SystemStepClock`; one fake counterpart per hardware port for development on a workstation: `FakeLinearMotorActuator`, `FakeTiltSensor`. `IStepClock` does not need a fake — unit tests substitute the port directly.
 - Adapters must remain stateless beyond what the underlying device demands; share a single `GpioController` only when the driver explicitly supports it.
 
 # Cancellation and Disposal
