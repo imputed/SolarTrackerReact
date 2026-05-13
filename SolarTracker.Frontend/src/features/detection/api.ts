@@ -70,6 +70,21 @@ export const solarPanelsApi = {
     return data;
   },
 
+  update: async (
+    id: number,
+    payload: CreateSolarPanelFormValues,
+  ): Promise<void> => {
+    await apiClient.put(`/solar-panels/${id}`, {
+      id,
+      installationSiteId: payload.installationSiteId,
+      serialNumber: payload.serialNumber || null,
+    });
+  },
+
+  delete: async (id: number): Promise<void> => {
+    await apiClient.delete(`/solar-panels/${id}`);
+  },
+
   createLinearMotor: async (
     solarPanelId: number,
     payload: CreateLinearMotorFormValues

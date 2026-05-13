@@ -42,6 +42,33 @@ export function useCreateInstallationSite() {
   });
 }
 
+export function useUpdateInstallationSite() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: number; payload: CreateInstallationSiteFormValues }) =>
+      installationSitesApi.update(id, payload),
+    onSuccess: (_data, { id }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.installationSites.detail(id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.installationSites.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+    },
+  });
+}
+
+export function useDeleteInstallationSite() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => installationSitesApi.delete(id),
+    onSuccess: (_data, id) => {
+      queryClient.removeQueries({ queryKey: queryKeys.installationSites.detail(id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.installationSites.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+    },
+  });
+}
+
 export function useMoveInstallationSiteToOptimum() {
   const queryClient = useQueryClient();
   return useMutation({

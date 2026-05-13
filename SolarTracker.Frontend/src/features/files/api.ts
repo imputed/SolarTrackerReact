@@ -57,6 +57,22 @@ export const installationSitesApi = {
     return data;
   },
 
+  update: async (
+    id: number,
+    payload: CreateInstallationSiteFormValues,
+  ): Promise<void> => {
+    await apiClient.put(`/installation-sites/${id}`, {
+      id,
+      name: payload.name,
+      latitude: payload.latitude,
+      longitude: payload.longitude,
+    });
+  },
+
+  delete: async (id: number): Promise<void> => {
+    await apiClient.delete(`/installation-sites/${id}`);
+  },
+
   moveToOptimum: async (id: number): Promise<void> => {
     await apiClient.post(`/installation-sites/${id}/move-to-optimum`);
   },
