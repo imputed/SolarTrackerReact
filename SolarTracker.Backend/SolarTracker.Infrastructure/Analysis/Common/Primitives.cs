@@ -54,6 +54,8 @@ internal static class Primitives
     internal static Expression StringComparison(MemberExpression property, ScalarComparisonOperator op, string text)
     {
         Expression valueExpr = Expression.Constant(text, typeof(string));
+        Expression lowerValueExpr = Expression.Constant(text.ToLowerInvariant(), typeof(string));
+        MethodCallExpression lowerProperty = Expression.Call(property, nameof(string.ToLower), Type.EmptyTypes);
 
         return op switch
         {
@@ -66,11 +68,11 @@ internal static class Primitives
             ScalarComparisonOperator.Contains =>
                 Expression.AndAlso(
                     Expression.NotEqual(property, Expression.Constant(null, property.Type)),
-                    Expression.Call(property, nameof(string.Contains), Type.EmptyTypes, valueExpr)),
+                    Expression.Call(lowerProperty, nameof(string.Contains), Type.EmptyTypes, lowerValueExpr)),
             ScalarComparisonOperator.StartsWith =>
                 Expression.AndAlso(
                     Expression.NotEqual(property, Expression.Constant(null, property.Type)),
-                    Expression.Call(property, nameof(string.StartsWith), Type.EmptyTypes, valueExpr)),
+                    Expression.Call(lowerProperty, nameof(string.StartsWith), Type.EmptyTypes, lowerValueExpr)),
             _ => throw new NotSupportedException(InfrastructureTextCatalog.UnsupportedStringOperator(op)),
         };
     }

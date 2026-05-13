@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
+using SolarTracker.Application.Analysis.Common;
+using SolarTracker.Application.Analysis.InstallationSite;
 using SolarTracker.Application.Dtos.InstallationSite;
 using SolarTracker.Infrastructure.Persistence.Entities;
 using SolarTracker.Tests.IntegrationTests.Common;
@@ -119,6 +121,41 @@ public sealed class InstallationSiteEndpointsIntegrationTests(SqliteApiIntegrati
         Assert.Equal("After update", updated.Name);
         Assert.Equal(46.5m, updated.Latitude);
         Assert.Equal(11.5m, updated.Longitude);
+    }
+
+    [Theory]
+    [InlineData("dach")]
+    [InlineData("DACH")]
+    [InlineData("Dach")]
+    [InlineData("DaCh")]
+    public async Task AnalyzeAsync_ShouldReturnMatch_WhenSearchingNameCaseInsensitively(string searchTerm)
+    {
+
+        await fixture.ResetDatabaseAsync();
+        await fixture.ExecuteDbContextAsync(async dbContext =>
+        {
+            await dbContext.InstallationSites.AddRangeAsync(
+                new InstallationSiteDb { Name = "Dach Südseite", Latitude = 51.0m, Longitude = 7.4m },
+                new InstallationSiteDb { Name = "Wand Westseite", Latitude = 52.0m, Longitude = 8.4m });
+            await dbContext.SaveChangesAsync();
+        });
+
+        InstallationSiteAnalyzeRequest request = new(
+            Filter: new InstallationSiteLeafPredicate(
+                InstallationSiteAnalyzeField.Name,
+                ScalarComparisonOperator.Contains,
+                IntValue: null,
+                TextValue: searchTerm),
+            SortBy: InstallationSiteAnalyzeField.Id);
+
+        HttpResponseMessage response =
+            await fixture.Client.PostAsJsonAsync("/api/v1/installation-sites/analyze", request);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        InstallationSiteDto[]? payload = await response.Content.ReadFromJsonAsync<InstallationSiteDto[]>();
+        Assert.NotNull(payload);
+        Assert.Single(payload);
+        Assert.Equal("Dach Südseite", payload[0].Name);
     }
 
     [Fact]
