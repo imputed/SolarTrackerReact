@@ -1,0 +1,3 @@
+namespace SolarTracker.Application.Dtos.PanelInstrumentationCaptureScheduleConfiguration;
+
+public readonly record struct PanelInstrumentationCaptureScheduleConfigurationDto(int IntervalMinutes);
