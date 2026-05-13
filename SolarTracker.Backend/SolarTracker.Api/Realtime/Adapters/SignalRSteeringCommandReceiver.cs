@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Logging;
+using SolarTracker.Api.Realtime.Logging;
 using SolarTracker.Application.Interfaces.Realtime;
 using SolarTracker.Application.Realtime;
 using SolarTracker.Application.Realtime.Contracts;
@@ -8,7 +10,8 @@ namespace SolarTracker.Api.Realtime.Adapters;
 
 internal sealed class SignalRSteeringCommandReceiver(
     IHubContext<SoCInterfaceHub> hubContext,
-    ISoCConnectionRegistry registry) : ISteeringCommandReceiver
+    ISoCConnectionRegistry registry,
+    ILogger<SignalRSteeringCommandReceiver> logger) : ISteeringCommandReceiver
 {
     public ValueTask MoveUpAsync(
         int installationSiteId,
@@ -42,6 +45,9 @@ internal sealed class SignalRSteeringCommandReceiver(
             ?? throw new SoCDeviceNotConnectedException(installationSiteId);
 
         SteeringPinPair payload = new(moveUpPin, moveDownPin);
+
+        RealtimeLog.BackendCommandSent(logger, methodName, installationSiteId, payload);
+
         await hubContext.Clients
             .Client(connectionId)
             .SendAsync(methodName, payload, cancellationToken)

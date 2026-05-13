@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using SolarTracker.Api.Realtime;
 using SolarTracker.Api.Realtime.Adapters;
@@ -23,7 +25,10 @@ public sealed class SignalRTiltMeasuringUnitPositionReaderUnitTests
         registry.Setup(x => x.GetConnectionIdByInstallationSite(InstallationSiteId))
             .Returns((string?)null);
 
-        SignalRTiltMeasuringUnitPositionReader sut = new(hubContext.Object, registry.Object);
+        SignalRTiltMeasuringUnitPositionReader sut = new(
+            hubContext.Object,
+            registry.Object,
+            NullLogger<SignalRTiltMeasuringUnitPositionReader>.Instance);
         TiltMeasuringUnit unit = new() { Id = 3, SolarPanelId = 10, GpioPin = 17 };
 
         SoCDeviceNotConnectedException exception = await Assert.ThrowsAsync<SoCDeviceNotConnectedException>(
@@ -33,7 +38,7 @@ public sealed class SignalRTiltMeasuringUnitPositionReaderUnitTests
     }
 
     [Fact]
-    public async Task GetCurrentPositionAsync_ShouldUnwrapTiltReadResponse_WhenDeviceConnected()
+    public async Task GetCurrentPositionAsync_ShouldUnwrapTiltReadResponseAndLogInvokeAndResponse_WhenDeviceConnected()
     {
         DateTime sampledAt = new(2026, 5, 13, 12, 0, 0, DateTimeKind.Utc);
         TiltReadResponse response = new(37.5d, sampledAt);
@@ -42,6 +47,8 @@ public sealed class SignalRTiltMeasuringUnitPositionReaderUnitTests
         Mock<IHubClients> hubClients = new();
         Mock<ISingleClientProxy> proxy = new();
         Mock<ISoCConnectionRegistry> registry = new();
+        Mock<ILogger<SignalRTiltMeasuringUnitPositionReader>> loggerMock = new();
+        loggerMock.Setup(x => x.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
 
         registry.Setup(x => x.GetConnectionIdByInstallationSite(InstallationSiteId))
             .Returns(ConnectionId);
@@ -53,15 +60,29 @@ public sealed class SignalRTiltMeasuringUnitPositionReaderUnitTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(response);
 
-        SignalRTiltMeasuringUnitPositionReader sut = new(hubContext.Object, registry.Object);
+        SignalRTiltMeasuringUnitPositionReader sut = new(hubContext.Object, registry.Object, loggerMock.Object);
         TiltMeasuringUnit unit = new() { Id = 3, SolarPanelId = 10, GpioPin = 17 };
 
         TiltMeasurement measurement = await sut.GetCurrentPositionAsync(unit, InstallationSiteId, CancellationToken.None);
 
         Assert.Equal(37.5d, measurement.Degrees);
         Assert.Equal(sampledAt, measurement.Timestamp);
+
+        VerifyInformationLogged(loggerMock, expectedEventId: 3201);
+        VerifyInformationLogged(loggerMock, expectedEventId: 3202);
     }
 
     private static bool MatchesGpioPin(object?[] args, int expectedGpioPin) =>
         args.Length == 1 && args[0] is int pin && pin == expectedGpioPin;
+
+    private static void VerifyInformationLogged<T>(Mock<ILogger<T>> loggerMock, int expectedEventId)
+    {
+        loggerMock.Verify(x => x.Log(
+                LogLevel.Information,
+                It.Is<EventId>(eid => eid.Id == expectedEventId),
+                It.IsAny<It.IsAnyType>(),
+                It.IsAny<Exception?>(),
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
+    }
 }

@@ -12,6 +12,16 @@ alwaysApply: false
 - Log warnings and errors for failures, hub-reconnect events, and unexpected hardware state; keep routine reads at `Debug`.
 - Pass structured values as method parameters; never build messages with string interpolation.
 
+# Hub Method Bindings
+
+- Every `connection.On<...>` binding in `Presentation/Realtime/SoCHubMethodBindings.cs` must emit a structured trace through `Presentation/Realtime/RealtimeLog.cs`:
+  - For fire-and-forget commands (`MoveUp`, `MoveDown`, `Stop`): `RealtimeLog.CommandReceived(method, payload)` at the top of the handler.
+  - For request/response queries (`ReadTilt`, `ReadPanelInstrumentation`, `MovePanelToTarget`): `RealtimeLog.QueryReceived(method, request)` on entry and `RealtimeLog.QueryResponseReturned(method, response)` immediately before returning the wire response.
+- The hub-method name passed to the logger must come from a `SoCInterfaceHubMethods.Client.*` constant, never a string literal.
+- The level is `Information` by default. Downgrade individual events to `Debug` only by changing the `[LoggerMessage]` `Level` on `RealtimeLog`, never via runtime filters scattered across the bindings file.
+- The payload parameter is the wire DTO. `{@Payload}` destructures the public members; payloads must remain free of secrets and credential-bearing fields.
+- `EventId` range `5100-5199` is reserved for inbound/outbound hub traffic. Connect/reconnect lifecycle keeps the existing `5001-5007` range.
+
 # Centralised Runtime Strings
 
 - Do not embed runtime-facing string literals or templates directly inside normal class methods.

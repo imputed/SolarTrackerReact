@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Logging;
+using SolarTracker.Api.Realtime.Logging;
 using SolarTracker.Application.Interfaces.Realtime;
 using SolarTracker.Application.Realtime;
 using SolarTracker.Application.Realtime.Contracts;
@@ -10,7 +12,8 @@ namespace SolarTracker.Api.Realtime.Adapters;
 
 internal sealed class SignalRPanelInstrumentationReader(
     IHubContext<SoCInterfaceHub> hubContext,
-    ISoCConnectionRegistry registry) : IPanelInstrumentationReader
+    ISoCConnectionRegistry registry,
+    ILogger<SignalRPanelInstrumentationReader> logger) : IPanelInstrumentationReader
 {
     public async ValueTask<PanelInstrumentationReadResult> ReadAsync(SolarPanel panel, CancellationToken cancellationToken)
     {
@@ -29,6 +32,12 @@ internal sealed class SignalRPanelInstrumentationReader(
             panel.TiltMeasuringUnit.GpioPin,
             panel.CurrentMeasuringUnit.GpioPin);
 
+        RealtimeLog.BackendQueryInvoked(
+            logger,
+            SoCInterfaceHubMethods.Client.ReadPanelInstrumentation,
+            panel.InstallationSiteId,
+            request);
+
         ReadPanelInstrumentationResponse response = await hubContext.Clients
             .Client(connectionId)
             .InvokeAsync<ReadPanelInstrumentationResponse>(
@@ -36,6 +45,12 @@ internal sealed class SignalRPanelInstrumentationReader(
                 request,
                 cancellationToken)
             .ConfigureAwait(false);
+
+        RealtimeLog.BackendQueryResponseReceived(
+            logger,
+            SoCInterfaceHubMethods.Client.ReadPanelInstrumentation,
+            panel.InstallationSiteId,
+            response);
 
         return Map(response);
     }

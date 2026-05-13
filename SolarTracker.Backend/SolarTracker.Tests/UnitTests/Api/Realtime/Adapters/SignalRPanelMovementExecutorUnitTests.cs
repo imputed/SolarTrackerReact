@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using SolarTracker.Api.Realtime;
 using SolarTracker.Api.Realtime.Adapters;
@@ -23,7 +25,10 @@ public sealed class SignalRPanelMovementExecutorUnitTests
         registry.Setup(x => x.GetConnectionIdByInstallationSite(InstallationSiteId))
             .Returns((string?)null);
 
-        SignalRPanelMovementExecutor sut = new(hubContext.Object, registry.Object);
+        SignalRPanelMovementExecutor sut = new(
+            hubContext.Object,
+            registry.Object,
+            NullLogger<SignalRPanelMovementExecutor>.Instance);
         SolarPanel panel = BuildPanel();
 
         SoCDeviceNotConnectedException exception = await Assert.ThrowsAsync<SoCDeviceNotConnectedException>(
@@ -60,7 +65,9 @@ public sealed class SignalRPanelMovementExecutorUnitTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(response);
 
-        SignalRPanelMovementExecutor sut = new(hubContext.Object, registry.Object);
+        Mock<ILogger<SignalRPanelMovementExecutor>> loggerMock = new();
+        loggerMock.Setup(x => x.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
+        SignalRPanelMovementExecutor sut = new(hubContext.Object, registry.Object, loggerMock.Object);
 
         SolarPanelMoveResult result = await sut.MoveToTargetAsync(
             panel,
@@ -70,6 +77,9 @@ public sealed class SignalRPanelMovementExecutorUnitTests
         Assert.Equal(SolarPanelMoveResultStatus.Success, result.Status);
         Assert.Equal(35d, result.Measurement?.Degrees);
         Assert.Equal(sampledAt, result.Measurement?.Timestamp);
+
+        VerifyInformationLogged(loggerMock, expectedEventId: 3201);
+        VerifyInformationLogged(loggerMock, expectedEventId: 3202);
     }
 
     [Fact]
@@ -98,7 +108,10 @@ public sealed class SignalRPanelMovementExecutorUnitTests
             .ReturnsAsync(response);
 
         SolarPanel panel = BuildPanel();
-        SignalRPanelMovementExecutor sut = new(hubContext.Object, registry.Object);
+        SignalRPanelMovementExecutor sut = new(
+            hubContext.Object,
+            registry.Object,
+            NullLogger<SignalRPanelMovementExecutor>.Instance);
 
         SolarPanelMoveResult result = await sut.MoveToTargetAsync(
             panel,
@@ -150,5 +163,16 @@ public sealed class SignalRPanelMovementExecutorUnitTests
         return request.Motors.Count == 2
             && request.Motors[0] == new MotorPinAssignment(30, 11, 12)
             && request.Motors[1] == new MotorPinAssignment(31, 13, 14);
+    }
+
+    private static void VerifyInformationLogged<T>(Mock<ILogger<T>> loggerMock, int expectedEventId)
+    {
+        loggerMock.Verify(x => x.Log(
+                LogLevel.Information,
+                It.Is<EventId>(eid => eid.Id == expectedEventId),
+                It.IsAny<It.IsAnyType>(),
+                It.IsAny<Exception?>(),
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
     }
 }

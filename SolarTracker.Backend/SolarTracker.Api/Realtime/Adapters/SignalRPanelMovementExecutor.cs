@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Logging;
+using SolarTracker.Api.Realtime.Logging;
 using SolarTracker.Application.Interfaces.Realtime;
 using SolarTracker.Application.Realtime;
 using SolarTracker.Application.Realtime.Contracts;
@@ -8,16 +10,10 @@ using SolarTracker.Domain.ValueObjects;
 
 namespace SolarTracker.Api.Realtime.Adapters;
 
-/// <summary>
-/// SignalR-backed adapter for <see cref="IPanelMovementExecutor"/>. Dispatches
-/// a single client-result invocation of
-/// <see cref="SoCInterfaceHubMethods.Client.MovePanelToTarget"/> to the SoC
-/// registered for the supplied installation site, and unwraps the wire
-/// response into the backend's domain <see cref="SolarPanelMoveResult"/>.
-/// </summary>
 internal sealed class SignalRPanelMovementExecutor(
     IHubContext<SoCInterfaceHub> hubContext,
-    ISoCConnectionRegistry registry) : IPanelMovementExecutor
+    ISoCConnectionRegistry registry,
+    ILogger<SignalRPanelMovementExecutor> logger) : IPanelMovementExecutor
 {
     public async ValueTask<SolarPanelMoveResult> MoveToTargetAsync(
         SolarPanel panel,
@@ -47,6 +43,12 @@ internal sealed class SignalRPanelMovementExecutor(
             TiltSensorGpioPin: panel.TiltMeasuringUnit.GpioPin,
             Motors: motors);
 
+        RealtimeLog.BackendQueryInvoked(
+            logger,
+            SoCInterfaceHubMethods.Client.MovePanelToTarget,
+            panel.InstallationSiteId,
+            request);
+
         MovePanelToTargetResponse response = await hubContext.Clients
             .Client(connectionId)
             .InvokeAsync<MovePanelToTargetResponse>(
@@ -54,6 +56,12 @@ internal sealed class SignalRPanelMovementExecutor(
                 request,
                 cancellationToken)
             .ConfigureAwait(false);
+
+        RealtimeLog.BackendQueryResponseReceived(
+            logger,
+            SoCInterfaceHubMethods.Client.MovePanelToTarget,
+            panel.InstallationSiteId,
+            response);
 
         var measurement = new TiltMeasurement(response.FinalDegrees, response.FinalTimestampUtc);
         return response.Outcome switch

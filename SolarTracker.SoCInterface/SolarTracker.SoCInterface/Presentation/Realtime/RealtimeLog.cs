@@ -24,4 +24,16 @@ internal static partial class RealtimeLog
 
     [LoggerMessage(EventId = 5007, Level = LogLevel.Error, Message = "SoC hub handler for {Method} failed.")]
     internal static partial void HandlerFailed(ILogger logger, string method, Exception exception);
+
+    [LoggerMessage(EventId = 5100, Level = LogLevel.Information,
+        Message = "Received command {Method} from backend; payload {@Payload}.")]
+    internal static partial void CommandReceived(ILogger logger, string method, object payload);
+
+    [LoggerMessage(EventId = 5101, Level = LogLevel.Information,
+        Message = "Received query {Method} from backend; payload {@Payload}.")]
+    internal static partial void QueryReceived(ILogger logger, string method, object payload);
+
+    [LoggerMessage(EventId = 5102, Level = LogLevel.Information,
+        Message = "Returning {Method} response to backend; payload {@Payload}.")]
+    internal static partial void QueryResponseReturned(ILogger logger, string method, object payload);
 }
