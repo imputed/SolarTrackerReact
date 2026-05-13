@@ -12,11 +12,15 @@ public sealed class PairingFlow(
     TimeProvider timeProvider,
     ILogger<PairingFlow> logger)
 {
+    private const int MaxConsecutiveTransportFailures = 5;
+
     private static readonly TimeSpan TransportFailureBackoff = TimeSpan.FromSeconds(10);
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         ApplicationLog.PairingFlowEntering(logger);
+
+        int consecutiveTransportFailures = 0;
 
         while (true)
         {
@@ -26,10 +30,29 @@ public sealed class PairingFlow(
             try
             {
                 outcome = await TryPairOnceAsync(cancellationToken).ConfigureAwait(false);
+                consecutiveTransportFailures = 0;
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 throw;
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                consecutiveTransportFailures++;
+                if (consecutiveTransportFailures >= MaxConsecutiveTransportFailures)
+                {
+                    ApplicationLog.PairingFlowBackendUnreachableGivingUp(
+                        logger,
+                        MaxConsecutiveTransportFailures);
+                    throw new BackendUnreachableException(MaxConsecutiveTransportFailures);
+                }
+
+                ApplicationLog.PairingFlowBackendUnreachable(
+                    logger,
+                    consecutiveTransportFailures,
+                    MaxConsecutiveTransportFailures);
+                await Task.Delay(TransportFailureBackoff, timeProvider, cancellationToken).ConfigureAwait(false);
+                continue;
             }
             catch (Exception ex)
             {

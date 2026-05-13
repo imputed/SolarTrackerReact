@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
@@ -11,6 +12,7 @@ public sealed class PairingFlowUnitTests
 {
     private const int IntervalSeconds = 5;
     private const int ExpiresInSeconds = 60;
+    private const int MaxConsecutiveTransportFailures = 5;
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(IntervalSeconds);
 
     [Fact]
@@ -82,13 +84,13 @@ public sealed class PairingFlowUnitTests
     }
 
     [Fact]
-    public async Task RunAsync_BacksOffAndRetries_WhenStartThrows()
+    public async Task RunAsync_LogsBackendUnreachableAndRetries_WhenStartThrowsHttpRequestException()
     {
         FakeTimeProvider timeProvider = new(new DateTimeOffset(2026, 5, 13, 12, 0, 0, TimeSpan.Zero));
         Mock<ISoCPairingClient> client = new();
         client
             .SetupSequence(c => c.StartAsync(It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new HttpRequestException("backend unreachable"))
+            .ThrowsAsync(new HttpRequestException("Connection refused"))
             .ReturnsAsync(BuildStartResponse());
         client
             .Setup(c => c.PollAsync("device-code", It.IsAny<CancellationToken>()))
@@ -100,18 +102,93 @@ public sealed class PairingFlowUnitTests
             .Returns(ValueTask.CompletedTask);
         DeviceTokenHolder holder = new();
 
+        Mock<ILogger<PairingFlow>> logger = new();
+        logger.Setup(x => x.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
+
         PairingFlow flow = new(
             client.Object,
             store.Object,
             holder,
             timeProvider,
-            NullLogger<PairingFlow>.Instance);
+            logger.Object);
 
         Task run = flow.RunAsync(CancellationToken.None);
         await DriveUntilCompleted(run, timeProvider);
 
         Assert.Equal("issued-token", holder.Current);
         client.Verify(c => c.StartAsync(It.IsAny<CancellationToken>()), Times.Exactly(2));
+        VerifyLogged(logger, LogLevel.Error, expectedEventId: 3049, Times.Once());
+    }
+
+    [Fact]
+    public async Task RunAsync_LogsBackendUnreachableAndRetries_WhenStartThrowsTaskCanceledException()
+    {
+        FakeTimeProvider timeProvider = new(new DateTimeOffset(2026, 5, 13, 12, 0, 0, TimeSpan.Zero));
+        Mock<ISoCPairingClient> client = new();
+        client
+            .SetupSequence(c => c.StartAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new TaskCanceledException("HTTP timeout"))
+            .ReturnsAsync(BuildStartResponse());
+        client
+            .Setup(c => c.PollAsync("device-code", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PairingPollResultDto(PairingTokenStatus.Approved, "issued-token"));
+
+        Mock<IDeviceTokenStore> store = new();
+        store
+            .Setup(s => s.SaveAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(ValueTask.CompletedTask);
+        DeviceTokenHolder holder = new();
+
+        Mock<ILogger<PairingFlow>> logger = new();
+        logger.Setup(x => x.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
+
+        PairingFlow flow = new(
+            client.Object,
+            store.Object,
+            holder,
+            timeProvider,
+            logger.Object);
+
+        Task run = flow.RunAsync(CancellationToken.None);
+        await DriveUntilCompleted(run, timeProvider);
+
+        Assert.Equal("issued-token", holder.Current);
+        VerifyLogged(logger, LogLevel.Error, expectedEventId: 3049, Times.Once());
+    }
+
+    [Fact]
+    public async Task RunAsync_ThrowsBackendUnreachableAndLogsCritical_AfterMaxConsecutiveTransportFailures()
+    {
+        FakeTimeProvider timeProvider = new(new DateTimeOffset(2026, 5, 13, 12, 0, 0, TimeSpan.Zero));
+        Mock<ISoCPairingClient> client = new();
+        client
+            .Setup(c => c.StartAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new HttpRequestException("Connection refused"));
+
+        Mock<IDeviceTokenStore> store = new();
+        DeviceTokenHolder holder = new();
+
+        Mock<ILogger<PairingFlow>> logger = new();
+        logger.Setup(x => x.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
+
+        PairingFlow flow = new(
+            client.Object,
+            store.Object,
+            holder,
+            timeProvider,
+            logger.Object);
+
+        Task run = flow.RunAsync(CancellationToken.None);
+        BackendUnreachableException ex = await Assert.ThrowsAsync<BackendUnreachableException>(
+            () => DriveUntilCompleted(run, timeProvider));
+
+        Assert.Equal(MaxConsecutiveTransportFailures, ex.Attempts);
+        client.Verify(
+            c => c.StartAsync(It.IsAny<CancellationToken>()),
+            Times.Exactly(MaxConsecutiveTransportFailures));
+        VerifyLogged(logger, LogLevel.Error, expectedEventId: 3049, Times.Exactly(MaxConsecutiveTransportFailures - 1));
+        VerifyLogged(logger, LogLevel.Critical, expectedEventId: 3050, Times.Once());
+        store.Verify(s => s.SaveAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     private static PairingStartResponseDto BuildStartResponse(
@@ -137,5 +214,20 @@ public sealed class PairingFlowUnitTests
         }
 
         await task.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    private static void VerifyLogged<T>(
+        Mock<ILogger<T>> loggerMock,
+        LogLevel expectedLevel,
+        int expectedEventId,
+        Times times)
+    {
+        loggerMock.Verify(x => x.Log(
+                expectedLevel,
+                It.Is<EventId>(eid => eid.Id == expectedEventId),
+                It.IsAny<It.IsAnyType>(),
+                It.IsAny<Exception?>(),
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            times);
     }
 }

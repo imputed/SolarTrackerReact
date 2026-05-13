@@ -73,4 +73,21 @@ internal static partial class ApplicationLog
 
     [LoggerMessage(EventId = 3048, Level = LogLevel.Information, Message = "Using device token from explicit configuration override.")]
     internal static partial void DeviceTokenLoadedFromConfiguration(ILogger logger);
+
+    [LoggerMessage(
+        EventId = 3049,
+        Level = LogLevel.Error,
+        Message = "Cannot reach the Backend. Retrying again (attempt {Attempt}/{MaxAttempts}).")]
+    internal static partial void PairingFlowBackendUnreachable(
+        ILogger logger,
+        int attempt,
+        int maxAttempts);
+
+    [LoggerMessage(
+        EventId = 3050,
+        Level = LogLevel.Critical,
+        Message = "Cannot reach the Backend. Giving up after {MaxAttempts} attempts. Shutting down.")]
+    internal static partial void PairingFlowBackendUnreachableGivingUp(
+        ILogger logger,
+        int maxAttempts);
 }

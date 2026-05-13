@@ -14,6 +14,7 @@ internal sealed partial class SoCInterfaceWorker(
     IDeviceTokenStore tokenStore,
     DeviceTokenHolder tokenHolder,
     PairingFlow pairingFlow,
+    IHostApplicationLifetime applicationLifetime,
     IOptions<SoCInterfaceClientOptions> options,
     ILogger<SoCInterfaceWorker> logger) : BackgroundService
 {
@@ -30,6 +31,10 @@ internal sealed partial class SoCInterfaceWorker(
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
+        }
+        catch (BackendUnreachableException)
+        {
+            applicationLifetime.StopApplication();
         }
         finally
         {

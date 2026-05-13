@@ -50,6 +50,7 @@ internal static class InfrastructureServiceCollectionExtensions
         {
             SoCInterfaceClientOptions opts = sp.GetRequiredService<IOptions<SoCInterfaceClientOptions>>().Value;
             client.BaseAddress = new Uri(opts.BackendUrl);
+            client.Timeout = TimeSpan.FromSeconds(10);
         });
 
         return services;

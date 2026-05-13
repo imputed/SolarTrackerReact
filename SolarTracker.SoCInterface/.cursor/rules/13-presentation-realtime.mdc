@@ -30,6 +30,7 @@ alwaysApply: false
 - `SoCInterfaceWorker.ExecuteAsync` resolves the device token in this order: (1) explicit `SoCInterface:DeviceToken` override, (2) persisted token from `IDeviceTokenStore`, (3) interactive pairing flow against the backend.
 - The pairing flow (`PairingFlow.RunAsync`) calls `POST /api/v1/soc-pairings/start`, surfaces the `FormattedUserCode` plus `VerificationUri` through a single high-visibility `Warning` log entry, polls `POST /api/v1/soc-pairings/token` at the interval returned by the backend, and on `Approved` persists the token via `IDeviceTokenStore.SaveAsync` and seeds `DeviceTokenHolder`.
 - Transport failures during pairing must back off for at least 10 seconds before retrying; do not spin a poll loop without a delay.
+- Pairing transport failures (`HttpRequestException`, HTTP-timeout `TaskCanceledException`) emit a short, exception-free `Error` log per attempt (no stack trace on the console). After a bounded number of consecutive failures (today: 5), the flow aborts by throwing `BackendUnreachableException`; `SoCInterfaceWorker` catches that exception and shuts the host down gracefully via `IHostApplicationLifetime.StopApplication()`. Any successful pairing attempt resets the consecutive-failure counter.
 - The hub's `AccessTokenProvider` callback must read from `DeviceTokenHolder` (never from `IOptions<SoCInterfaceClientOptions>` directly) so a freshly paired token immediately becomes effective without restarting the host.
 
 # Background Work
