@@ -22,40 +22,6 @@ public sealed class InstallationSite
         return calculator.CalculateOptimalPosition(Latitude, Longitude, timestamp);
     }
 
-    public async Task<InstallationSiteOptimizationResult> OptimizeAsync(
-        ISolarOptimalPositionCalculator calculator,
-        DateTimeOffset timestamp,
-        IPanelMovementExecutor panelMovementExecutor,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(calculator);
-        ArgumentNullException.ThrowIfNull(panelMovementExecutor);
-
-        double targetPosition = GetOptimalPosition(calculator, timestamp);
-        foreach (SolarPanel solarPanel in SolarPanels.OrderBy(x => x.Id))
-        {
-            SolarPanelMovementValidationResult validationResult = solarPanel.ValidateSolarPanelForMovement();
-            if (validationResult != SolarPanelMovementValidationResult.Valid)
-                return InstallationSiteOptimizationResult.SolarPanelValidationFailed(solarPanel.Id, validationResult);
-
-            if (solarPanel.SolarTrackingConfiguration is null)
-            {
-                throw new InvalidOperationException(
-                    DomainTextCatalog.InstallationSite.OptimizationRequiresSolarTrackingConfiguration(solarPanel.Id));
-            }
-
-            SolarPanelMoveResult moveResult = await panelMovementExecutor.MoveToTargetAsync(
-                solarPanel,
-                Id,
-                targetPosition,
-                solarPanel.SolarTrackingConfiguration,
-                cancellationToken);
-            if (!moveResult.IsSuccess)
-                return InstallationSiteOptimizationResult.SolarPanelMovementFailed(solarPanel.Id, moveResult);
-        }
-
-        return InstallationSiteOptimizationResult.Success();
-    }
 
     public async ValueTask<TiltMeasurement> GetPosition(
         ITiltMeasuringUnitPositionReader positionReader,

@@ -16,6 +16,7 @@ public sealed class SolarTrackingConfiguration
 
     public int MaxAdjustmentSteps { get; set; } = DefaultMaxAdjustmentSteps;
 
+    public bool Enabled { get; set; } = true;
     public static SolarTrackingConfiguration CreateDefault(int solarPanelId) =>
         new() { SolarPanelId = solarPanelId };
 }

@@ -4,7 +4,6 @@ using Microsoft.Extensions.Logging;
 using SolarTracker.Application.Interfaces.QueryHandlers;
 using SolarTracker.Application.Interfaces.Services;
 using SolarTracker.Application.Mapping;
-using SolarTracker.Application.Results;
 using SolarTracker.Api.Errors;
 using SolarTracker.Api.Infrastructure;
 using SolarTracker.Api.Logging;
@@ -28,7 +27,7 @@ internal static class InstallationSiteHandlers
             return validation.ToValidationProblem();
 
         IReadOnlyList<InstallationSite> entities = await queryHandler.AnalyzeAsync(body, cancellationToken);
-        IReadOnlyList<InstallationSiteDto> dtos = entities.Select(InstallationSiteMapping.ToDto).ToList();
+        IReadOnlyList<InstallationSiteDto> dtos = entities.Select(static entity => entity.ToDto()).ToList();
         return TypedResults.Ok(dtos);
     }
 
@@ -38,30 +37,7 @@ internal static class InstallationSiteHandlers
         CancellationToken cancellationToken)
     {
         InstallationSite? entity = await queryHandler.GetByIdAsync(id, cancellationToken);
-        return entity is null ? TypedResults.NotFound() : TypedResults.Ok(InstallationSiteMapping.ToDto(entity));
-    }
-
-    internal static async Task<Results<NoContent, NotFound, ProblemHttpResult>> MoveToOptimumAsync(
-        int id,
-        IInstallationSiteService service,
-        ILoggerFactory loggerFactory,
-        CancellationToken cancellationToken)
-    {
-        Result result = await service.Optimize(id, cancellationToken);
-        if (result.IsSuccess)
-            return TypedResults.NoContent();
-
-        if (result.IsNotFound)
-            return TypedResults.NotFound();
-
-        ResultError error = result.Error!.Value;
-        ILogger logger = loggerFactory.CreateLogger(typeof(InstallationSiteHandlers).FullName!);
-        ApiLog.InstallationSiteMoveToOptimumConflict(logger, id, error.Code, error.Message);
-        var problem = ApiProblemCatalog.InstallationSiteMovementFailed(error.Message);
-        return TypedResults.Problem(
-            title: problem.Title,
-            detail: problem.Detail,
-            statusCode: StatusCodes.Status409Conflict);
+        return entity is null ? TypedResults.NotFound() : TypedResults.Ok(entity.ToDto());
     }
 
     internal static async Task<Results<Created<InstallationSiteDto>, ValidationProblem, ProblemHttpResult>> CreateAsync(
@@ -89,7 +65,7 @@ internal static class InstallationSiteHandlers
                 statusCode: StatusCodes.Status500InternalServerError);
         }
 
-        return TypedResults.Created(ApiRouteCatalog.InstallationSiteById(newId), InstallationSiteMapping.ToDto(created));
+        return TypedResults.Created(ApiRouteCatalog.InstallationSiteById(newId), created.ToDto());
     }
 
     internal static async Task<Results<NoContent, NotFound, ValidationProblem>> PutAsync(

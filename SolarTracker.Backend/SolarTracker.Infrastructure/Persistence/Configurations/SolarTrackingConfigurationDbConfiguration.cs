@@ -16,6 +16,7 @@ internal sealed class SolarTrackingConfigurationDbConfiguration
         entity.Property(e => e.PositionThresholdDegrees).IsRequired();
         entity.Property(e => e.StepDurationMs).IsRequired();
         entity.Property(e => e.MaxAdjustmentSteps).IsRequired();
+        entity.Property(e => e.Enabled).IsRequired().HasDefaultValue(true);
 
         entity.HasOne(e => e.SolarPanel)
             .WithOne(e => e.SolarTrackingConfiguration)

@@ -15,7 +15,7 @@ namespace SolarTracker.Infrastructure.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.0");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.8");
 
             modelBuilder.Entity("SolarTracker.Infrastructure.Persistence.Entities.CurrentMeasuringUnitDb", b =>
                 {
@@ -91,6 +91,47 @@ namespace SolarTracker.Infrastructure.Migrations
                     b.ToTable("LinearMotors", (string)null);
                 });
 
+            modelBuilder.Entity("SolarTracker.Infrastructure.Persistence.Entities.PanelInstrumentationCaptureScheduleConfigurationDb", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("IntervalMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PanelInstrumentationCaptureScheduleConfigurations", (string)null);
+                });
+
+            modelBuilder.Entity("SolarTracker.Infrastructure.Persistence.Entities.PanelInstrumentationSampleDb", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("CurrentMilliamps")
+                        .HasColumnType("REAL");
+
+                    b.Property<DateTime>("RecordedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SolarPanelId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("TiltDegrees")
+                        .HasColumnType("REAL");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecordedAtUtc");
+
+                    b.HasIndex("SolarPanelId");
+
+                    b.ToTable("PanelInstrumentationSamples", (string)null);
+                });
+
             modelBuilder.Entity("SolarTracker.Infrastructure.Persistence.Entities.SoCDeviceDb", b =>
                 {
                     b.Property<int>("Id")
@@ -164,31 +205,16 @@ namespace SolarTracker.Infrastructure.Migrations
                     b.ToTable("SolarPanels", (string)null);
                 });
 
-            modelBuilder.Entity("SolarTracker.Infrastructure.Persistence.Entities.SolarPanelOptimizationStateDb", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<bool>("IsEnabled")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("SolarPanelId")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("SolarPanelId")
-                        .IsUnique();
-
-                    b.ToTable("SolarPanelOptimizationStates", (string)null);
-                });
-
             modelBuilder.Entity("SolarTracker.Infrastructure.Persistence.Entities.SolarTrackingConfigurationDb", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
+
+                    b.Property<bool>("Enabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
 
                     b.Property<int>("MaxAdjustmentSteps")
                         .HasColumnType("INTEGER");
@@ -256,6 +282,17 @@ namespace SolarTracker.Infrastructure.Migrations
                     b.Navigation("SolarPanel");
                 });
 
+            modelBuilder.Entity("SolarTracker.Infrastructure.Persistence.Entities.PanelInstrumentationSampleDb", b =>
+                {
+                    b.HasOne("SolarTracker.Infrastructure.Persistence.Entities.SolarPanelDb", "SolarPanel")
+                        .WithMany()
+                        .HasForeignKey("SolarPanelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("SolarPanel");
+                });
+
             modelBuilder.Entity("SolarTracker.Infrastructure.Persistence.Entities.SoCDeviceDb", b =>
                 {
                     b.HasOne("SolarTracker.Infrastructure.Persistence.Entities.InstallationSiteDb", "InstallationSite")
@@ -276,17 +313,6 @@ namespace SolarTracker.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("InstallationSite");
-                });
-
-            modelBuilder.Entity("SolarTracker.Infrastructure.Persistence.Entities.SolarPanelOptimizationStateDb", b =>
-                {
-                    b.HasOne("SolarTracker.Infrastructure.Persistence.Entities.SolarPanelDb", "SolarPanel")
-                        .WithOne()
-                        .HasForeignKey("SolarTracker.Infrastructure.Persistence.Entities.SolarPanelOptimizationStateDb", "SolarPanelId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("SolarPanel");
                 });
 
             modelBuilder.Entity("SolarTracker.Infrastructure.Persistence.Entities.SolarTrackingConfigurationDb", b =>

@@ -4,4 +4,5 @@ public sealed record SolarTrackingConfigurationDto(
     int SolarPanelId,
     double PositionThresholdDegrees,
     int StepDurationMs,
-    int MaxAdjustmentSteps);
+    int MaxAdjustmentSteps,
+    bool Enabled);

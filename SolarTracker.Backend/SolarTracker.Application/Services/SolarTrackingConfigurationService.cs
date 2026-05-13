@@ -27,7 +27,7 @@ public sealed class SolarTrackingConfigurationService(
         }
 
         SolarTrackingConfiguration entity = await repository.GetBySolarPanelIdAsync(solarPanelId, cancellationToken);
-        SolarTrackingConfigurationDto dto = SolarTrackingConfigurationMapping.ToDto(entity);
+        SolarTrackingConfigurationDto dto = entity.ToDto();
         ApplicationLog.RetrievedSolarTrackingConfiguration(logger, solarPanelId);
         return Result<SolarTrackingConfigurationDto>.Success(dto);
     }
@@ -43,15 +43,16 @@ public sealed class SolarTrackingConfigurationService(
             return Result<SolarTrackingConfigurationDto>.NotFound(SolarTrackerErrorCatalog.SolarPanel.NotFound(solarPanelId));
         }
 
-        SolarTrackingConfiguration entity = SolarTrackingConfigurationMapping.ToDomain(solarPanelId, dto);
+        SolarTrackingConfiguration entity = dto.ToDomain(solarPanelId);
         SolarTrackingConfiguration updated = await repository.UpsertAsync(entity, cancellationToken);
-        SolarTrackingConfigurationDto result = SolarTrackingConfigurationMapping.ToDto(updated);
+        SolarTrackingConfigurationDto result = updated.ToDto();
         ApplicationLog.UpdatedSolarTrackingConfiguration(
             logger,
             solarPanelId,
             result.PositionThresholdDegrees,
             result.StepDurationMs,
-            result.MaxAdjustmentSteps);
+            result.MaxAdjustmentSteps,
+            result.Enabled);
         return Result<SolarTrackingConfigurationDto>.Success(result);
     }
 }

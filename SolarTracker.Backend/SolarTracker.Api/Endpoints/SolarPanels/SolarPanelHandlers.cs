@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using SolarTracker.Application.Interfaces.QueryHandlers;
 using SolarTracker.Application.Interfaces.Services;
 using SolarTracker.Application.Mapping;
+using SolarTracker.Application.Results;
 using SolarTracker.Api.Errors;
 using SolarTracker.Api.Infrastructure;
 using SolarTracker.Api.Logging;
@@ -16,6 +17,29 @@ namespace SolarTracker.Api.Endpoints.SolarPanels;
 
 internal static class SolarPanelHandlers
 {
+    internal static async Task<Results<NoContent, NotFound, ProblemHttpResult>> MoveToOptimumAsync(
+        int id,
+        ISolarPanelService service,
+        ILoggerFactory loggerFactory,
+        CancellationToken cancellationToken)
+    {
+        Result result = await service.OptimizeAsync(id, cancellationToken);
+        if (result.IsSuccess)
+            return TypedResults.NoContent();
+
+        if (result.IsNotFound)
+            return TypedResults.NotFound();
+
+        ResultError error = result.Error!.Value;
+        ILogger logger = loggerFactory.CreateLogger(typeof(SolarPanelHandlers).FullName!);
+        ApiLog.SolarPanelMoveToOptimumConflict(logger, id, error.Code, error.Message);
+        var problem = ApiProblemCatalog.SolarPanelMovementFailed(error.Message);
+        return TypedResults.Problem(
+            title: problem.Title,
+            detail: problem.Detail,
+            statusCode: StatusCodes.Status409Conflict);
+    }
+
     internal static async Task<Results<Ok<IReadOnlyList<SolarPanelDto>>, ValidationProblem>> AnalyzeAsync(
         SolarPanelAnalyzeRequest body,
         IValidator<SolarPanelAnalyzeRequest> validator,
@@ -27,7 +51,7 @@ internal static class SolarPanelHandlers
             return validation.ToValidationProblem();
 
         IReadOnlyList<SolarPanel> entities = await queryHandler.AnalyzeAsync(body, cancellationToken);
-        IReadOnlyList<SolarPanelDto> dtos = entities.Select(SolarPanelMapping.ToDto).ToList();
+        IReadOnlyList<SolarPanelDto> dtos = entities.Select(static entity => entity.ToDto()).ToList();
         return TypedResults.Ok(dtos);
     }
 
@@ -37,7 +61,7 @@ internal static class SolarPanelHandlers
         CancellationToken cancellationToken)
     {
         SolarPanel? entity = await queryHandler.GetByIdAsync(id, cancellationToken);
-        return entity is null ? TypedResults.NotFound() : TypedResults.Ok(SolarPanelMapping.ToDto(entity));
+        return entity is null ? TypedResults.NotFound() : TypedResults.Ok(entity.ToDto());
     }
 
     internal static async Task<Results<Created<SolarPanelDto>, ValidationProblem, ProblemHttpResult>> CreateAsync(
@@ -65,7 +89,7 @@ internal static class SolarPanelHandlers
                 statusCode: StatusCodes.Status500InternalServerError);
         }
 
-        return TypedResults.Created(ApiRouteCatalog.SolarPanelById(newId), SolarPanelMapping.ToDto(created));
+        return TypedResults.Created(ApiRouteCatalog.SolarPanelById(newId), created.ToDto());
     }
 
     internal static async Task<Results<NoContent, NotFound, ValidationProblem>> PutAsync(

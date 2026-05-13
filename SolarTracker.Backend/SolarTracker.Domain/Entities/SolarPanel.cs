@@ -8,6 +8,7 @@ public sealed class SolarPanel
 {
     public int Id { get; set; }
 
+    public InstallationSite? InstallationSite { get; set; }
     public int InstallationSiteId { get; set; }
 
     public string? SerialNumber { get; set; }
@@ -39,5 +40,34 @@ public sealed class SolarPanel
             return SolarPanelMovementValidationResult.LinearMotorsMissing;
 
         return SolarPanelMovementValidationResult.Valid;
+    }
+
+    public async ValueTask<SolarPanelOptimizationResult> OptimizeAsync(
+        ISolarOptimalPositionCalculator calculator,
+        DateTimeOffset timestamp,
+        IPanelMovementExecutor executor,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(calculator);
+        ArgumentNullException.ThrowIfNull(executor);
+
+        if (InstallationSite is null)
+            throw new InvalidOperationException(DomainTextCatalog.SolarPanel.OptimizationRequiresInstallationSite(Id));
+
+        if (SolarTrackingConfiguration is null)
+            throw new InvalidOperationException(DomainTextCatalog.SolarPanel.OptimizationRequiresSolarTrackingConfiguration(Id));
+
+        if (!SolarTrackingConfiguration.Enabled)
+            return SolarPanelOptimizationResult.Disabled();
+
+        SolarPanelMovementValidationResult validationResult = ValidateSolarPanelForMovement();
+        if (validationResult != SolarPanelMovementValidationResult.Valid)
+            return SolarPanelOptimizationResult.ValidationFailed(validationResult);
+
+        double targetDegrees = InstallationSite.GetOptimalPosition(calculator, timestamp);
+        SolarPanelMoveResult moveResult = await executor.MoveToTargetAsync(this, targetDegrees, cancellationToken);
+        return moveResult.IsSuccess
+            ? SolarPanelOptimizationResult.Success()
+            : SolarPanelOptimizationResult.MovementFailed(moveResult);
     }
 }

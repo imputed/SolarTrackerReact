@@ -13,4 +13,6 @@ public sealed class SolarTrackingConfigurationDb
     public int StepDurationMs { get; set; }
 
     public int MaxAdjustmentSteps { get; set; }
+
+    public bool Enabled { get; set; }
 }

@@ -11,5 +11,4 @@ public interface IInstallationSiteService
 
     ValueTask DeleteAsync(int id, CancellationToken cancellationToken);
 
-    Task<Result> Optimize(int id, CancellationToken cancellationToken);
 }
