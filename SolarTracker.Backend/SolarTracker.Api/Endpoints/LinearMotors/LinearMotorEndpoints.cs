@@ -6,7 +6,7 @@ internal static class LinearMotorEndpoints
 {
     internal static IEndpointRouteBuilder MapLinearMotorEndpoints(this IEndpointRouteBuilder app)
     {
-        RouteGroupBuilder group = app.MapGroup("/api/linear-motors")
+        RouteGroupBuilder group = app.MapGroup("/api/v1/linear-motors")
             .WithTags("LinearMotors");
 
         group.MapPost("/analyze", LinearMotorHandlers.AnalyzeAsync)

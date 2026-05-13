@@ -20,7 +20,7 @@ public sealed class SolarTrackerWebApplicationFactory(string connectionString) :
             configurationBuilder.AddInMemoryCollection(
             [
                 new KeyValuePair<string, string?>("ConnectionStrings:SolarTracker", connectionString),
-                new KeyValuePair<string, string?>("RaspberryPi:UseFakeGpio", bool.TrueString),
+                new KeyValuePair<string, string?>("SoCInterface:Mode", "Fake"),
             ]);
         });
 

@@ -1,0 +1,38 @@
+---
+description: HTTP data fetching conventions for Next.js + BFF
+globs: {app,src}/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Two Paths, One Origin
+
+- Every outbound HTTP call to the Backend happens on the Next.js server. The browser only talks to the Next.js origin.
+- Server Components and Route Handlers call the Backend directly via `backendFetch` from `src/lib/server-api.ts`, which resolves `${API_BASE_URL}/api/v1/<path>`.
+- Client Components issue HTTP calls against the same-origin prefix `/api/v1/...`; Next.js routes those requests to `app/api/v1/[...path]/route.ts`, which proxies to the Backend.
+
+# Server-side Fetcher
+
+- `backendFetch(path, schema, options)` is the only sanctioned way to call the Backend from a Server Component, Server Action, or Route Handler.
+- Every server fetch validates the response with a Zod schema before returning data; do not return `unknown`.
+- `API_BASE_URL` is server-only; never reference it from a Client Component and never prefix it with `NEXT_PUBLIC_`.
+- Cache behavior is explicit: use `cache: "no-store"` (the default) for live data or `next: { revalidate: <seconds> }` for cacheable data.
+
+# Browser-side Client
+
+- A single Axios instance lives in `src/api/client.ts` with `baseURL = "/api/v1"`.
+- All Client Component requests go through this instance; do not import `axios` directly into feature files.
+- Configure response interceptors centrally for error normalization into the Backend's RFC 7807 `ProblemDetails` shape.
+- Pass `signal` from TanStack Query into Axios (`{ signal }`) so unmounting or query invalidation aborts in-flight requests.
+
+# Feature API Files
+
+- Every feature has `features/<feature>/api.ts` with typed request functions and `features/<feature>/hooks.ts` with the TanStack Query wrappers.
+- Components consume the hooks, never the raw request functions.
+- Each response is validated with the matching Zod schema where shape verification is meaningful.
+
+# Forbidden
+
+- Do not call the Backend host directly from the browser; the BFF is the only path.
+- Do not introduce a parallel HTTP client (`got`, `ky`, `node-fetch`) on the browser side; use Axios for client, native `fetch` for server.
+- Do not hardcode hostnames or ports in client-side code; rely on the `/api/v1` prefix.
+- Do not silently swallow request errors; surface them to the user or rethrow.

@@ -1,0 +1,33 @@
+---
+description: Accessibility baseline for the Frontend
+globs: **/*.tsx
+alwaysApply: false
+---
+
+# Semantic HTML
+
+- Use the correct semantic element first (`button`, `a`, `nav`, `main`, `header`, `section`); fall back to `div` only when no semantic option fits.
+- Buttons that trigger navigation must be `<a>` (or `<Link>`); links that trigger actions must be `<button>`.
+- Interactive elements must be reachable via keyboard; if `onClick` is added to a non-interactive element, add `role`, `tabIndex`, and key handlers.
+
+# Radix and shadcn
+
+- Prefer Radix primitives (via shadcn wrappers) for dialogs, menus, tooltips, dropdowns, popovers, and selects; they provide focus management and ARIA out of the box.
+- Do not bypass Radix to render a custom dialog or menu unless you also reproduce its keyboard and focus behavior.
+
+# ARIA and Labels
+
+- Every form input has an associated `<label>` (via shadcn `FormLabel`) or `aria-label`.
+- Icons used as the only content of an interactive element require `aria-label` describing the action.
+- Avoid `aria-*` attributes that duplicate semantics already provided by the native element.
+
+# Visual
+
+- Color is never the only indicator of state; pair color with text, icon, or shape.
+- Maintain WCAG AA contrast (4.5:1 for body text, 3:1 for large text and UI components).
+- Respect `prefers-reduced-motion`: gate non-essential animations on this media query.
+
+# Verification
+
+- Manually verify keyboard navigation (Tab, Shift+Tab, Enter, Escape, Arrow keys) for any new interactive flow.
+- Run a screen-reader spot check (NVDA, VoiceOver) when introducing custom interactive widgets.

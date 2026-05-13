@@ -64,7 +64,7 @@ export const solarPanelsApi = {
   },
 
   create: async (payload: CreateSolarPanelFormValues): Promise<SolarPanel> => {
-    const { data } = await apiClient.post<SolarPanel>("/solar-panels/", {
+    const { data } = await apiClient.post<SolarPanel>("/solar-panels", {
       installationSiteId: payload.installationSiteId,
       serialNumber: payload.serialNumber || null,
     });
@@ -75,7 +75,7 @@ export const solarPanelsApi = {
     solarPanelId: number,
     payload: CreateLinearMotorFormValues
   ): Promise<LinearMotor> => {
-    const { data } = await apiClient.post<LinearMotor>("/linear-motors/", {
+    const { data } = await apiClient.post<LinearMotor>("/linear-motors", {
       solarPanelId,
       name: payload.name || null,
       moveUpGpioPin: payload.moveUpGpioPin,
@@ -106,7 +106,7 @@ export const solarPanelsApi = {
     solarPanelId: number,
     payload: PanelUnitFormValues
   ): Promise<TiltMeasuringUnit> => {
-    const { data } = await apiClient.post<TiltMeasuringUnit>("/tilt-measuring-units/", {
+    const { data } = await apiClient.post<TiltMeasuringUnit>("/tilt-measuring-units", {
       solarPanelId,
       name: payload.name || null,
       gpioPin: payload.gpioPin,
@@ -135,7 +135,7 @@ export const solarPanelsApi = {
     solarPanelId: number,
     payload: PanelUnitFormValues
   ): Promise<CurrentMeasuringUnit> => {
-    const { data } = await apiClient.post<CurrentMeasuringUnit>("/current-measuring-units/", {
+    const { data } = await apiClient.post<CurrentMeasuringUnit>("/current-measuring-units", {
       solarPanelId,
       name: payload.name || null,
       gpioPin: payload.gpioPin,
@@ -162,7 +162,7 @@ export const solarPanelsApi = {
 
   getTrackingConfiguration: async (id: number): Promise<SolarTrackingConfiguration> => {
     const { data } = await apiClient.get<SolarTrackingConfiguration>(
-      `/solar-panels/${id}/tracking-configuration/`
+      `/solar-panels/${id}/tracking-configuration`,
     );
     return data;
   },
@@ -172,7 +172,7 @@ export const solarPanelsApi = {
     payload: TrackingConfigurationFormValues
   ): Promise<SolarTrackingConfiguration> => {
     const { data } = await apiClient.put<SolarTrackingConfiguration>(
-      `/solar-panels/${id}/tracking-configuration/`,
+      `/solar-panels/${id}/tracking-configuration`,
       payload
     );
     return data;
@@ -180,7 +180,7 @@ export const solarPanelsApi = {
 
   getOptimizationState: async (id: number): Promise<SolarPanelOptimizationState> => {
     const { data } = await apiClient.get<SolarPanelOptimizationState>(
-      `/solar-panels/${id}/optimization-state/`
+      `/solar-panels/${id}/optimization-state`,
     );
     return data;
   },
@@ -190,7 +190,7 @@ export const solarPanelsApi = {
     isEnabled: boolean
   ): Promise<SolarPanelOptimizationState> => {
     const { data } = await apiClient.put<SolarPanelOptimizationState>(
-      `/solar-panels/${id}/optimization-state/`,
+      `/solar-panels/${id}/optimization-state`,
       { isEnabled }
     );
     return data;

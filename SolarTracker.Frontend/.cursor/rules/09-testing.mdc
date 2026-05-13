@@ -1,0 +1,33 @@
+---
+description: Frontend testing expectations
+globs: **/*.{test,spec}.{ts,tsx}
+alwaysApply: false
+---
+
+# Approved Stack
+
+- Use Vitest as the test runner (configured to run with `jsdom` for component tests and `node` for server-side helpers).
+- Use React Testing Library (`@testing-library/react`) for Client Component tests.
+- Use `@testing-library/user-event` for user interactions; avoid raw `fireEvent` unless `user-event` cannot express the gesture.
+- Use Mock Service Worker (MSW) for HTTP mocking, both for Axios (browser path) and `fetch` (server path).
+- Server Components and Route Handlers are tested by calling them as plain async functions with mocked `fetch`; do not spin up a real Next.js server.
+- Do not introduce alternative runners, assertion libraries, or component testing tools unless explicitly requested.
+
+# Layout and Structure
+
+- Tests are colocated next to the unit under test: `Button.tsx` is paired with `Button.test.tsx`.
+- Tests follow the Arrange / Act / Assert pattern with visually separated blocks.
+- One behavior per test; the test name describes the user-visible behavior, not the implementation.
+
+# What to Test
+
+- Render output and accessibility roles for shared components.
+- User-visible behavior for feature flows (form submit, mutation success, mutation failure, empty states, loading states).
+- Hooks via `renderHook` when the hook contains non-trivial logic; trivial hooks are covered transitively.
+- Pure utilities in `lib/` get unit tests for every branch.
+
+# Isolation
+
+- Tests do not perform real network calls; MSW serves the responses.
+- Tests do not depend on real timers; use `vi.useFakeTimers()` when needed.
+- Tests do not depend on environment variables beyond what `vitest.config.ts` provides.

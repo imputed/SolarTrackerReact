@@ -1,0 +1,28 @@
+---
+description: Logging, centralised runtime strings, and unit-test expectations for the SoC project
+globs: SolarTracker.SoCInterface/**/*.cs
+alwaysApply: false
+---
+
+# Logging
+
+- Prefer source-generated logging with `[LoggerMessage]` over ad-hoc `logger.Log...` calls.
+- Keep log definitions in small static `partial` logging classes per layer (for example `Application/Logging/ApplicationLog.cs`, `Infrastructure/Logging/InfrastructureLog.cs`).
+- Use stable `EventId` values and do not reuse the same id for unrelated events.
+- Log warnings and errors for failures, hub-reconnect events, and unexpected hardware state; keep routine reads at `Debug`.
+- Pass structured values as method parameters; never build messages with string interpolation.
+
+# Centralised Runtime Strings
+
+- Do not embed runtime-facing string literals or templates directly inside normal class methods.
+- Centralise error codes, error messages, validation messages, and custom exception text in dedicated catalog classes per layer (for example `Domain/Errors/DomainTextCatalog.cs`).
+- Reference the catalog from services, validators, and infrastructure helpers; the catalog itself is the only place that may contain the literal text or formatting template.
+- Small non-user-facing literals such as log property values, parameter names, and similar low-value technical strings do not need catalog entries.
+
+# Unit Tests
+
+- This is a small project: a dedicated `SolarTracker.SoCInterface.Tests` project is added only when unit tests actually exist; until then, no test project is committed.
+- When tests are introduced, the approved stack is `xUnit`, `Moq`, and `Microsoft.NET.Test.Sdk`; do not introduce alternative frameworks.
+- A unit test must stay isolated: no real GPIO, no real HubConnection, no real filesystem; use the in-process fakes from `Infrastructure/Hardware/` or test doubles.
+- Tests follow Arrange/Act/Assert with the three blocks visually separated; one behavior per test.
+- For every non-trivial code change, explicitly evaluate whether a unit test must be added or updated. If the change is skipped, give a short concrete reason.

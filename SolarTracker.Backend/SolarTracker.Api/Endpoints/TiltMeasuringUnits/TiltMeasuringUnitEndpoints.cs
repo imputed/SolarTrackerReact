@@ -6,7 +6,7 @@ internal static class TiltMeasuringUnitEndpoints
 {
     internal static IEndpointRouteBuilder MapTiltMeasuringUnitEndpoints(this IEndpointRouteBuilder app)
     {
-        RouteGroupBuilder group = app.MapGroup("/api/tilt-measuring-units")
+        RouteGroupBuilder group = app.MapGroup("/api/v1/tilt-measuring-units")
             .WithTags("TiltMeasuringUnits");
 
         group.MapPost("/analyze", TiltMeasuringUnitHandlers.AnalyzeAsync)

@@ -6,7 +6,7 @@ internal static class SolarPanelOptimizationStateEndpoints
 {
     internal static IEndpointRouteBuilder MapSolarPanelOptimizationStateEndpoints(this IEndpointRouteBuilder app)
     {
-        RouteGroupBuilder group = app.MapGroup("/api/solar-panels/{solarPanelId:int}/optimization-state")
+        RouteGroupBuilder group = app.MapGroup("/api/v1/solar-panels/{solarPanelId:int}/optimization-state")
             .WithTags("SolarPanelOptimizationState");
 
         group.MapGet("/", SolarPanelOptimizationStateHandlers.GetAsync)

@@ -1,0 +1,30 @@
+---
+description: Enterprise-grade quality bar for production code
+alwaysApply: true
+---
+
+# Production Readiness
+
+- Code merged to `main` is treated as production code.
+- Do not leave TODO, FIXME, or placeholder implementations in production paths; either implement, remove, or convert into a tracked issue.
+- Do not commit mocks, stubs, or in-memory fakes into production code paths; test doubles belong in test projects only.
+- Do not leave commented-out code or dead branches in the codebase.
+- Do not commit ad-hoc debug output (`Console.WriteLine`, `console.log`, `Debug.WriteLine`) in production code.
+
+# Determinism and Reproducibility
+
+- Builds must be deterministic: pinned package versions, pinned base-image tags, no `latest`, no implicit network fetches at build time beyond the package manager step.
+- Backend uses central package management via `Directory.Packages.props`; do not declare versions inline in `*.csproj` files.
+- Frontend uses `package-lock.json` and `npm ci` for installs; do not run `npm install` in CI or container builds.
+
+# Performance Mindset
+
+- Prefer compile-time and source-generated mechanisms over reflection.
+- Prefer streaming and asynchronous IO over buffering large payloads.
+- Avoid premature abstraction; favour direct, measurable performance wins over speculative indirection.
+
+# Reviewability
+
+- Keep changes focused; do not mix unrelated refactors with feature work.
+- Favour clarity over cleverness; a reviewer should understand the change without running it.
+- Public contracts (API DTOs, exported TypeScript types, package exports) must be documented when their intent is not obvious from the name and shape.

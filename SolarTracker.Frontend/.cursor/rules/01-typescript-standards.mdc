@@ -1,0 +1,26 @@
+---
+description: TypeScript standards for the Frontend
+globs: **/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Strictness
+
+- TypeScript runs in strict mode; do not weaken `tsconfig` flags.
+- `any` is forbidden in production code; use `unknown` and narrow before use.
+- In `catch` clauses, type the error as `unknown` and narrow with `instanceof` or `Zod` validation.
+- Do not use non-null assertions (`!`) except in tests or to silence a known compiler limitation, and document the reason in a comment when used.
+
+# Imports and Exports
+
+- Use `import type { Foo } from "..."` for type-only imports (enforced by ESLint `@typescript-eslint/consistent-type-imports`).
+- Prefer named exports; default exports are only allowed for components used with `React.lazy(() => import(...))`.
+- Use the `@/` alias for absolute imports from `src/` (configured in `tsconfig.json`).
+- Do not use barrel files (`index.ts`) that re-export an entire feature; barrels harm tree-shaking and lazy-loading.
+
+# Types and Shapes
+
+- Derive types from Zod schemas with `z.infer<typeof schema>` when the data has a runtime contract.
+- Discriminated unions are preferred over optional-field state shapes (`{ status: "loading" } | { status: "error"; error: Error } | { status: "ok"; data: T }`).
+- Avoid `enum`; use string-literal unions or `as const` objects.
+- Avoid `interface` for closed object shapes; use `type` aliases. Use `interface` only when declaration merging is intentional.

@@ -1,0 +1,30 @@
+---
+description: State management split between TanStack Query and Zustand
+globs: **/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Server State
+
+- Server Components fetch their initial data via `backendFetch` from `src/lib/server-api.ts`; they do not use TanStack Query.
+- Client Components use TanStack Query for all interactive server state; the `QueryClient` is constructed per-request inside `app/providers.tsx` and must not be hoisted to a module-level singleton.
+- Query keys are hierarchical arrays organized per feature, for example `["installation-sites", { page, pageSize }]`.
+- Centralize query-key factories in `src/api/queryKeys.ts` and feature `api.ts` files to keep invalidation correct.
+- Set `staleTime` and `gcTime` per query as appropriate; the defaults in `app/providers.tsx` are baseline values.
+
+# Client State
+
+- Zustand stores hold global UI state only: theme, sidebar open/closed, current installation site selection, ephemeral notifications.
+- Form state is owned by React Hook Form, not Zustand.
+- Do not put server data in Zustand even temporarily; refetch via TanStack Query instead.
+
+# Forbidden
+
+- Do not introduce Redux, MobX, Recoil, Jotai, or another global state library.
+- Do not use `React.Context` for server state; use TanStack Query.
+- Use `React.Context` only for static configuration (theme provider, router, query client) that does not change frequently.
+
+# Invalidation
+
+- Mutations invalidate the smallest set of query keys that can be affected.
+- Prefer `queryClient.invalidateQueries({ queryKey: ["files"] })` over manual cache writes; manual `setQueryData` is allowed only for optimistic updates.

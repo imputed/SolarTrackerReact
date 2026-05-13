@@ -6,7 +6,7 @@ internal static class InstallationSiteEndpoints
 {
     internal static IEndpointRouteBuilder MapInstallationSiteEndpoints(this IEndpointRouteBuilder app)
     {
-        RouteGroupBuilder group = app.MapGroup("/api/installation-sites")
+        RouteGroupBuilder group = app.MapGroup("/api/v1/installation-sites")
             .WithTags("InstallationSites");
 
         group.MapPost("/analyze", InstallationSiteHandlers.AnalyzeAsync)

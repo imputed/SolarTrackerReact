@@ -1,0 +1,32 @@
+---
+description: SoCInterface native deployment, configuration, and secret handling
+alwaysApply: true
+---
+
+# Native Deployment
+
+- The SoC project is **not** containerized; it ships as a native self-contained build that runs as a systemd unit on the SoC hardware (typically a Raspberry Pi).
+- The supported publish command is `dotnet publish SolarTracker.SoCInterface/SolarTracker.SoCInterface.csproj -c Release -r linux-arm64 --self-contained true`.
+- The systemd unit file (`solartracker-soc.service`) lives in `SolarTracker.SoCInterface/deployment/` and is the single source of truth for service definition; the README only references it.
+- Do not introduce a `Dockerfile` or a Compose service for this project; if a containerized smoke run is needed, it must run in `Fake` mode against a mocked GPIO surface.
+
+# Runtime Configuration
+
+- Configuration is consumed via environment variables and the .NET configuration binder; no `appsettings.Production.json` is deployed.
+- The mandatory keys are documented in the project README:
+  - `SoCInterface__BackendUrl` — base URL of the backend (e.g. `http://solartracker-backend.local:8080`).
+  - `SoCInterface__DeviceToken` — bearer token issued by `POST /api/v1/soc-devices`.
+  - `SoCInterface__Mode` — `Real` for production, `Fake` for development.
+- Local development must use the .NET User Secrets store (`UserSecretsId` defined in the csproj) for the token; never commit a real token to the repository.
+
+# Hardening
+
+- The systemd unit must run the process as a dedicated, unprivileged user (for example `solartracker`); add the user to the `gpio` group only if `System.Device.Gpio` requires it.
+- Use `Restart=on-failure` with a sane `RestartSec` so a temporary backend outage is recovered without manual intervention.
+- Do not log secrets, full authorization headers, or the device token value at any log level.
+- Do not write log files to disk; the systemd journal captures stdout and stderr.
+
+# Build Determinism
+
+- Build artifacts are not committed; the publish output lives outside the repository.
+- The repository ships only the source, the systemd unit template, and a short deployment guide; the SoC operator follows the guide to deploy.

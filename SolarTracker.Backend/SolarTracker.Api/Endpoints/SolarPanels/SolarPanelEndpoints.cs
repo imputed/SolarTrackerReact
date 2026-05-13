@@ -6,7 +6,7 @@ internal static class SolarPanelEndpoints
 {
     internal static IEndpointRouteBuilder MapSolarPanelEndpoints(this IEndpointRouteBuilder app)
     {
-        RouteGroupBuilder group = app.MapGroup("/api/solar-panels")
+        RouteGroupBuilder group = app.MapGroup("/api/v1/solar-panels")
             .WithTags("SolarPanels");
 
         group.MapPost("/analyze", SolarPanelHandlers.AnalyzeAsync)

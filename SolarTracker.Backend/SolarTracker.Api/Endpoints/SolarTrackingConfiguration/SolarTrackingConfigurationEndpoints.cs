@@ -6,7 +6,7 @@ internal static class SolarTrackingConfigurationEndpoints
 {
     internal static IEndpointRouteBuilder MapSolarTrackingConfigurationEndpoints(this IEndpointRouteBuilder app)
     {
-        RouteGroupBuilder group = app.MapGroup("/api/solar-panels/{solarPanelId:int}/tracking-configuration")
+        RouteGroupBuilder group = app.MapGroup("/api/v1/solar-panels/{solarPanelId:int}/tracking-configuration")
             .WithTags("SolarTrackingConfiguration");
 
         group.MapGet("/", SolarTrackingConfigurationHandlers.GetAsync)

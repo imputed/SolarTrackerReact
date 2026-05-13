@@ -1,0 +1,30 @@
+---
+description: Realtime wire contract sharing between backend and SoC
+alwaysApply: true
+---
+
+# Single Source of Truth
+
+- The wire-level realtime contracts (`SteeringPinPair`, `TiltReadResponse`, the upcoming `MovePanelToTargetRequest`/`Response`, and `SoCInterfaceHubMethods`) live in `SolarTracker.Backend/SolarTracker.Application/Realtime/`.
+- The SoC project pulls them in as MSBuild compile links inside `SolarTracker.SoCInterface.csproj`, for example:
+  ```xml
+  <ItemGroup>
+    <Compile Include="..\..\SolarTracker.Backend\SolarTracker.Application\Realtime\SoCInterfaceHubMethods.cs"
+             LinkBase="External/SoCInterface" />
+    <Compile Include="..\..\SolarTracker.Backend\SolarTracker.Application\Realtime\Contracts\**\*.cs"
+             LinkBase="External/SoCInterface/Contracts" />
+  </ItemGroup>
+  ```
+- Do not duplicate or fork these types in the SoC project; if a contract change is needed, edit the backend file and recompile the SoC.
+- Do not introduce a third "Contracts" project; the compile-link approach keeps the contract owner (the backend) explicit and avoids an extra deployable.
+
+# Compile-Link Discipline
+
+- Linked sources keep their original namespace (`SolarTracker.Application.Realtime[.Contracts]`); the SoC `using` directives reference that namespace as-is.
+- The linked folder must remain a leaf of the SoC project tree and is not browsed for additional source files; only the explicit `<Compile Include="..." />` items are part of the SoC build.
+- When the backend wire contract grows, evaluate whether the new type is purely transport-shaped (linkable) or carries server-only behavior (not linkable). Server-only behavior must not be dragged into the SoC.
+
+# Method Names
+
+- Both sides reference invocation names exclusively through `SoCInterfaceHubMethods.Server.*` and `SoCInterfaceHubMethods.Client.*` constants.
+- Adding a new client- or server-invoked method requires updating the constants file in the backend first; the SoC picks the change up through the compile link.

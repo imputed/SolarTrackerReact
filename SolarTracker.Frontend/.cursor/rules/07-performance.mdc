@@ -1,0 +1,39 @@
+---
+description: Frontend performance expectations
+globs: **/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Server vs Client Boundary
+
+- Push as much rendering as possible into Server Components; Client Components ship JavaScript to the browser, Server Components do not.
+- Wrap interactive subtrees in the smallest Client Component that suffices; do not mark an entire layout `"use client"` just to use one hook.
+- For read-only data displayed once per page, use a Server Component with `backendFetch` and skip the TanStack Query overhead.
+
+# Code Splitting
+
+- Heavy, conditionally rendered Client Components (charts, editors, virtualized grids) are loaded with `next/dynamic({ ssr: false })` at the call site when the user must interact to reveal them.
+- Avoid barrel files in feature directories; they break tree-shaking and inflate route chunks.
+
+# Bundle Budgets
+
+- Each route's first-load JS targets less than 200 KB gzipped; review the Next.js build output when introducing a new heavy dependency.
+- Prefer per-feature imports over umbrella packages; for example, import individual icons from `lucide-react`, not the entire icon set.
+- Do not add a UI library that overlaps with the existing shadcn + Radix + Tailwind stack.
+
+# Rendering
+
+- Virtualize lists with more than 200 expected rows (use `@tanstack/react-virtual` when introduced).
+- Charts (Recharts) render on demand; do not mount a chart inside a closed accordion or hidden tab.
+- Memoize expensive selectors and derived values only after measuring; do not memoize defensively.
+
+# Network
+
+- Configure realistic `staleTime` values so the UI does not refetch on every mount of the same data.
+- Use Next.js fetch caching (`next: { revalidate }`) on Server Components when the data tolerates staleness; default to `no-store` for live data.
+- Co-locate prefetches with the route to overlap network and render time.
+
+# Assets
+
+- Use `next/image` for raster images that benefit from automatic optimization and lazy loading.
+- Prefer inline SVG icons (e.g. `lucide-react`); avoid bundling raster icon sprites.

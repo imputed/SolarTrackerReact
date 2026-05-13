@@ -1,0 +1,29 @@
+---
+description: docker-compose orchestration rules
+alwaysApply: true
+---
+
+# Composition
+
+- The repository root owns exactly one `docker-compose.yml` that orchestrates all services.
+- Every sub-project that has a `Dockerfile` must appear as a service in `docker-compose.yml`.
+- Do not declare a `version:` key; the modern Compose Specification is implied.
+
+# Service Wiring
+
+- Services communicate over an explicit user-defined network (for example `solartracker_net`).
+- Services reference each other by service name (`http://backend:8080`), never by `localhost` or container IP.
+- Every service declares a `healthcheck` that mirrors its `HEALTHCHECK` instruction.
+- Downstream services use `depends_on: { <service>: { condition: service_healthy } }` rather than plain `depends_on`.
+- Every long-running service declares `restart: unless-stopped`.
+
+# State and Configuration
+
+- Stateful data (SQLite database files, uploads) lives on named volumes, never on bind mounts in production.
+- Host ports are parameterized via the `.env` file; defaults belong in `.env.example`.
+- Runtime configuration such as `API_BASE_URL` is passed via `environment:` on the service; build-time arguments are only used for values that must be baked into the image (none currently required).
+- Do not enable `privileged: true`, do not mount the Docker socket, and do not mount host paths beyond what is explicitly required.
+
+# Profiles
+
+- Use Compose profiles for optional services (for example `dev`, `tools`); the default `up` must always bring up a working Backend + Frontend stack.

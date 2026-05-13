@@ -9,6 +9,7 @@ using SolarTracker.Application.Analysis.TiltMeasuringUnit;
 using SolarTracker.Application.Dtos.CurrentMeasuringUnit;
 using SolarTracker.Application.Dtos.InstallationSite;
 using SolarTracker.Application.Dtos.LinearMotor;
+using SolarTracker.Application.Dtos.SoCDevice;
 using SolarTracker.Application.Dtos.SolarOptimizationScheduleConfiguration;
 using SolarTracker.Application.Dtos.SolarPanel;
 using SolarTracker.Application.Dtos.SolarPanelOptimizationState;
@@ -80,4 +81,9 @@ namespace SolarTracker.Api.Serialization;
 [JsonSerializable(typeof(CurrentMeasuringUnitLeafPredicate))]
 [JsonSerializable(typeof(CurrentMeasuringUnitAnalyzeField))]
 [JsonSerializable(typeof(ScalarComparisonOperator))]
+[JsonSerializable(typeof(SoCDeviceDto))]
+[JsonSerializable(typeof(CreateSoCDeviceDto))]
+[JsonSerializable(typeof(SoCDeviceIssuanceDto))]
+[JsonSerializable(typeof(IReadOnlyList<SoCDeviceDto>))]
+[JsonSerializable(typeof(List<SoCDeviceDto>))]
 internal sealed partial class SolarTrackerJsonSerializerContext : JsonSerializerContext;

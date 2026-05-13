@@ -1,0 +1,28 @@
+---
+description: Form handling and validation conventions
+globs: **/*.tsx
+alwaysApply: false
+---
+
+# Stack
+
+- All non-trivial forms use React Hook Form with `@hookform/resolvers/zod`.
+- Zod schemas are defined in `src/lib/schemas.ts` (or a feature-local `schemas.ts` for feature-scoped shapes) and shared between form validation and HTTP response parsing where the shape matches.
+- Derive form value types with `z.infer<typeof schema>` rather than maintaining a parallel TypeScript type.
+
+# Patterns
+
+- Use `useForm({ resolver: zodResolver(schema), mode: "onBlur" })` by default; switch to `onChange` only for fields that require live validation feedback.
+- Use the shadcn `Form`, `FormField`, `FormItem`, `FormLabel`, `FormControl`, `FormMessage` primitives for consistent rendering.
+- Submit handlers are async and dispatch mutations via TanStack Query hooks; loading state comes from the mutation, not from a local `isSubmitting` flag.
+
+# Server Errors
+
+- On submission failure, map Backend `ProblemDetails.errors` (per-field validation errors) onto form fields using `setError(field, { message })`.
+- Top-level errors (non-field) surface through the shared error toast or banner component.
+- Do not duplicate Backend validation rules client-side beyond what the Zod schema needs for UX (length, required, format).
+
+# Forbidden
+
+- Do not roll custom form-state machinery with `useState` and manual `onChange` validation.
+- Do not mix uncontrolled inputs and controlled inputs in the same form without an explicit reason.

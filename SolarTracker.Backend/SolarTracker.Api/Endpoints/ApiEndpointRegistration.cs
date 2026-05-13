@@ -1,6 +1,7 @@
 using SolarTracker.Api.Endpoints.CurrentMeasuringUnits;
 using SolarTracker.Api.Endpoints.InstallationSites;
 using SolarTracker.Api.Endpoints.LinearMotors;
+using SolarTracker.Api.Endpoints.SoCDevices;
 using SolarTracker.Api.Endpoints.SolarOptimizationScheduleConfiguration;
 using SolarTracker.Api.Endpoints.SolarPanels;
 using SolarTracker.Api.Endpoints.SolarPanelOptimizationState;
@@ -21,6 +22,7 @@ internal static class ApiEndpointRegistration
         app.MapLinearMotorEndpoints();
         app.MapTiltMeasuringUnitEndpoints();
         app.MapCurrentMeasuringUnitEndpoints();
+        app.MapSoCDeviceEndpoints();
         return app;
     }
 }

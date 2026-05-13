@@ -9,6 +9,7 @@ internal static class ApiProblemCatalog
     internal const string LinearMotorEntityName = "linear motor";
     internal const string CurrentMeasuringUnitEntityName = "current measuring unit";
     internal const string TiltMeasuringUnitEntityName = "tilt measuring unit";
+    internal const string SoCDeviceEntityName = "soc device";
 
     private const string ValidationKeyId = "id";
     private const string RouteIdMustEqualBodyIdMessage = "Route id must equal body Id.";
@@ -30,6 +31,7 @@ internal static class ApiProblemCatalog
     private const string TiltMeasuringUnitPersistenceFailedDetailTemplate =
         "Tilt measuring unit {0} could not be loaded after creation.";
     private const string InstallationSiteMovementFailedTitle = "Installation site movement failed";
+    private const string SoCDeviceConflictTitle = "SoC device conflict";
 
     internal static Dictionary<string, string[]> RouteIdMustEqualBodyId() =>
         new()
@@ -76,4 +78,7 @@ internal static class ApiProblemCatalog
 
     internal static (string Title, string Detail) InstallationSiteMovementFailed(string detail) =>
         (InstallationSiteMovementFailedTitle, detail);
+
+    internal static (string Title, string Detail) SoCDeviceConflict(string detail) =>
+        (SoCDeviceConflictTitle, detail);
 }

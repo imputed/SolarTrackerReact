@@ -25,13 +25,11 @@ public sealed class InstallationSite
     public async Task<InstallationSiteOptimizationResult> OptimizeAsync(
         ISolarOptimalPositionCalculator calculator,
         DateTimeOffset timestamp,
-        ITiltMeasuringUnitPositionReader positionReader,
-        ISteeringCommandReceiver steeringCommandReceiver,
+        IPanelMovementExecutor panelMovementExecutor,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(calculator);
-        ArgumentNullException.ThrowIfNull(positionReader);
-        ArgumentNullException.ThrowIfNull(steeringCommandReceiver);
+        ArgumentNullException.ThrowIfNull(panelMovementExecutor);
 
         double targetPosition = GetOptimalPosition(calculator, timestamp);
         foreach (SolarPanel solarPanel in SolarPanels.OrderBy(x => x.Id))
@@ -46,11 +44,11 @@ public sealed class InstallationSite
                     DomainTextCatalog.InstallationSite.OptimizationRequiresSolarTrackingConfiguration(solarPanel.Id));
             }
 
-            SolarPanelMoveResult moveResult = await solarPanel.MoveToTargetPositionAsync(
+            SolarPanelMoveResult moveResult = await panelMovementExecutor.MoveToTargetAsync(
+                solarPanel,
+                Id,
                 targetPosition,
                 solarPanel.SolarTrackingConfiguration,
-                positionReader,
-                steeringCommandReceiver,
                 cancellationToken);
             if (!moveResult.IsSuccess)
                 return InstallationSiteOptimizationResult.SolarPanelMovementFailed(solarPanel.Id, moveResult);

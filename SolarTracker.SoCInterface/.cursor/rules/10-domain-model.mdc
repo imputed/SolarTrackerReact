@@ -1,0 +1,29 @@
+---
+description: SoC domain model and hardware invariants
+alwaysApply: true
+---
+
+# Domain Scope
+
+- The SoC domain models the physical hardware attached to one installation site: tilt sensors, current sensors, and the linear motors that drive a panel.
+- The SoC does not know about installation-site metadata, schedules, or persistence. Those are backend concerns.
+- The domain layer owns the ubiquitous language: `SteeringDirection`, `LinearMotorPinPair`, `TiltMeasurement`, `ClosedLoopMoveResult`, and any other vocabulary the SoC needs to talk about its own world.
+
+# Hardware Invariants
+
+- A `TiltMeasuringUnit` reads a single tilt value from one GPIO pin and returns a `TiltMeasurement` clamped to the `0`–`90` degree range.
+- A `LinearMotor` is driven by exactly two GPIO pins: one for move-up, one for move-down; only one of the two may be high at any moment.
+- A `Stop` command must drive both motor pins low; the domain enforces this even when the caller forgets it.
+- A `CurrentMeasuringUnit` reads a single value from one GPIO pin; the domain treats it as a read-only sensor.
+
+# Closed-Loop Semantics
+
+- The closed-loop move operation is a domain behavior: read tilt → compare to target → drive motors for one step → wait → stop → re-read tilt → repeat until within threshold or the iteration budget is exhausted.
+- Threshold, step duration, and maximum step count arrive as value objects (e.g. `ClosedLoopMoveBudget`) passed in from the application use case; the domain does not read configuration directly.
+- The closed-loop result is a value object that distinguishes between `Success`, `ThresholdNotMet`, `MovementFailed`, and `MovementRecoveryFailed`.
+
+# Forbidden Patterns
+
+- Domain types must not call GPIO APIs, time providers, loggers, or any infrastructure directly; they only receive collaborators through method parameters or constructor injection of pure-domain ports.
+- Domain types must not contain `Task.Delay`, `Thread.Sleep`, or `Stopwatch` calls. Time and waiting are infrastructure concerns delegated through ports (e.g. `IStepClock`).
+- Domain types must not depend on SignalR, Hosting, GPIO, or any other infrastructure namespace.

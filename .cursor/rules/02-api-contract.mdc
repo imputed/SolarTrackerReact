@@ -1,0 +1,30 @@
+---
+description: Backend and Frontend API contract synchronization
+alwaysApply: true
+---
+
+# Single Source of Truth
+
+- The HTTP API contract is owned by the Backend.
+- Request and response DTOs live in `SolarTracker.Backend/SolarTracker.Api` (and the supporting Application layer DTOs).
+- The Frontend mirrors these contracts in `SolarTracker.Frontend/src/lib/schemas.ts` using Zod, plus the typed wrappers in `SolarTracker.Frontend/src/api/` (browser) and `SolarTracker.Frontend/src/lib/server-api.ts` (Next.js server).
+
+# Breaking Changes
+
+- A breaking API change (renamed field, changed type, removed endpoint, changed status code semantics) must update Backend handlers, Backend DTOs, Frontend schemas, and Frontend callers in the same change set.
+- Additive changes (new optional field, new endpoint) must still update the Frontend schemas when the Frontend will consume them.
+- Update the OpenAPI metadata so the Scalar reference at `/scalar/v1` stays accurate.
+
+# Versioning and Paths
+
+- All API routes are versioned under `/api/v1/`.
+- The Frontend never reaches the Backend host directly from the browser:
+  - Server Components, Server Actions, and Route Handlers call the Backend via `${API_BASE_URL}/api/v1/...` using `backendFetch` (`src/lib/server-api.ts`). `API_BASE_URL` is server-only.
+  - Client Components hit the same-origin prefix `/api/v1/...`, which Next.js routes to the BFF (`app/api/v1/[...path]/route.ts`). The BFF is the single Browser->Backend trust boundary.
+- Do not introduce a second API version without removing or deprecating the old one in the same change set.
+
+# Error Shape
+
+- Error responses use RFC 7807 `application/problem+json` as produced by `AddProblemDetails()` and the centralized exception handler.
+- The Frontend maps `ProblemDetails.errors` onto form fields; validation messages are not hand-rolled on the client.
+- The BFF must forward Backend error responses unchanged (status code, `Content-Type`, body); it must not synthesize its own error shape.

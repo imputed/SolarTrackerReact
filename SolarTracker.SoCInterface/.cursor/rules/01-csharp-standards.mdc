@@ -1,0 +1,39 @@
+---
+description: C# implementation, AOT, and file-size standards for the SoC project
+globs: SolarTracker.SoCInterface/**/*.cs
+alwaysApply: false
+---
+
+# C# Patterns
+
+- Prefer Native AOT-friendly and trim-friendly patterns. The SoC ships as a self-contained `linux-arm64` build, so reflection-based libraries are off-limits unless wrapped behind a trimmer-safe shim.
+- Prefer source-generated mechanisms (`[LoggerMessage]`, `JsonSerializerContext`) over reflection.
+- Use file-scoped namespaces.
+- Namespaces must match the physical folder structure of the file.
+- Use exactly one top-level type per file; do not place an enum, interface, class, record, or struct beside another top-level type in the same file.
+- Group multiple files belonging to the same concept in a folder named after that concept (for example `Domain/Steering/`).
+
+# Construction and Contracts
+
+- Primary constructors are the default for injectable types and must be used unless a documented technical reason prevents them.
+- Explicit constructors are allowed only for framework behavior, serializer compatibility, inheritance constraints, compiler limitations, or materially better readability.
+- Do not use default values for `CancellationToken`; require the token explicitly on every async method that can be cancelled.
+- Use `ValueTask` for hot-path I/O contracts when it provides a measurable benefit (every GPIO read/write is on the hot path).
+- Write interface method declarations as one-liners when they fit, for example `ValueTask<TiltMeasurement> ReadAsync(int gpioPin, CancellationToken cancellationToken);`.
+- Keep function declarations inline when they have 5 or fewer parameters and the declaration remains readable.
+
+# Quality
+
+- Do not leave dead code, unused methods, or placeholder implementations.
+- Prefer the least possible visibility that still supports the required behavior; `internal` is the default and `public` only appears on types that need to be reachable from `Program.cs` or referenced types.
+- Prefer `readonly struct` or `readonly record struct` for tiny value-like types (roughly up to 16 bytes) when the type has value semantics.
+- Prefer short guard clauses and single-line `if` statements without braces when the body is a single short statement.
+- Do not use ternary operators for normal control flow when a simple `if`/`return` form is clearer.
+- For application outcomes that can fail in expected ways, prefer an explicit `Result` shape over nullable returns; for trivial GPIO reads, returning the measurement directly and letting exceptions propagate to the hosted service is acceptable.
+
+# File Size
+
+- Handwritten production C# source files should usually stay at or below 200 total lines.
+- If a change would push a file beyond 200 lines, extract a helper, mapper, options type, or hardware adapter into its own file.
+- Keep one clear responsibility per file; do not keep unrelated helpers together just to avoid creating a new file.
+- Test files may exceed this limit when keeping closely related scenarios together is clearer.

@@ -22,6 +22,8 @@ public sealed class SolarTrackerDbContext(DbContextOptions<SolarTrackerDbContext
 
     public DbSet<SolarPanelOptimizationStateDb> SolarPanelOptimizationStates => Set<SolarPanelOptimizationStateDb>();
 
+    public DbSet<SoCDeviceDb> SoCDevices => Set<SoCDeviceDb>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(SolarTrackerDbContext).Assembly);
 }

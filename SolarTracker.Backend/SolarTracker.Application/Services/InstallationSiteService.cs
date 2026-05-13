@@ -15,8 +15,7 @@ namespace SolarTracker.Application.Services;
 public sealed class InstallationSiteService(
     IInstallationSiteRepository repository,
     IInstallationSiteQueryHandler queryHandler,
-    ITiltMeasuringUnitPositionReader tiltMeasuringUnitPositionReader,
-    ISteeringCommandReceiver steeringCommandReceiver,
+    IPanelMovementExecutor panelMovementExecutor,
     ISolarOptimalPositionCalculator solarOptimalPositionCalculator,
     TimeProvider timeProvider,
     ILogger<InstallationSiteService> logger) : IInstallationSiteService
@@ -52,7 +51,7 @@ public sealed class InstallationSiteService(
             return Result.NotFound(error);
         }
 
-        var optimizationResult = await installationSite.OptimizeAsync(solarOptimalPositionCalculator, timeProvider.GetUtcNow(), tiltMeasuringUnitPositionReader, steeringCommandReceiver, cancellationToken);
+        var optimizationResult = await installationSite.OptimizeAsync(solarOptimalPositionCalculator, timeProvider.GetUtcNow(), panelMovementExecutor, cancellationToken);
         if (!optimizationResult.IsSuccess)
         {
             ResultError error = SolarTrackerErrorCatalog.InstallationSite.OptimizationFailure(optimizationResult);

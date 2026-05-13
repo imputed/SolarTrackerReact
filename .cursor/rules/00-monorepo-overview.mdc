@@ -1,0 +1,31 @@
+---
+description: SolarTracker monorepo overview and conventions
+alwaysApply: true
+---
+
+# Repository Layout
+
+- `SolarTracker.Backend/` contains the .NET 10 Minimal API and supporting libraries (Domain, Application, Infrastructure, IoC, Tests).
+- `SolarTracker.Frontend/` contains the Next.js 16 (App Router) + React 19 + TypeScript dashboard, served by `next start` on Node 24 LTS.
+- `SolarTracker.SoCInterface/` contains the .NET 10 worker that runs natively on the SoC hardware (Raspberry Pi class device) and talks to the Backend over SignalR (one project, folder-based DDD layout).
+- The repository root owns cross-cutting concerns: `.cursor/rules/`, `docker-compose.yml`, `.env.example`, and the top-level `README.md`.
+
+# Rule Hierarchy
+
+- Cross-cutting rules live in `/.cursor/rules/` and apply to the whole repository.
+- Backend-specific rules live in `SolarTracker.Backend/.cursor/rules/` and activate when working below that subtree.
+- Frontend-specific rules live in `SolarTracker.Frontend/.cursor/rules/` and activate when working below that subtree.
+- SoCInterface-specific rules live in `SolarTracker.SoCInterface/.cursor/rules/` and activate when working below that subtree.
+- Do not duplicate concerns across levels; place each rule at the most specific level that still covers all relevant files.
+
+# Conventions
+
+- Code, identifiers, and code comments are written in English.
+- User-facing documentation (`README.md`, end-user copy) may be written in German when explicitly authored that way.
+- Use Conventional Commits (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`, `test:`, `build:`, `ci:`).
+- Keep commits scoped: a Backend-only change should not modify Frontend files unless the API contract changes in the same change set.
+
+# Cross-Project Changes
+
+- Any change that crosses the API boundary must update both Backend DTOs and Frontend schemas in the same change set.
+- Any change that affects the build, runtime, or ports must update the corresponding Dockerfile, `docker-compose.yml`, `.env.example`, and the root `README.md` in the same change set.

@@ -1,0 +1,29 @@
+---
+description: Infrastructure layer rules for the SoC project (hardware adapters)
+globs: SolarTracker.SoCInterface/SolarTracker.SoCInterface/Infrastructure/**/*.cs
+alwaysApply: false
+---
+
+# Infrastructure Scope
+
+- The Infrastructure layer is the only place that may use `System.Device.Gpio` directly, talk to `/sys/class/...`, or open files under `/dev/`.
+- One concrete adapter per port: `GpioLinearMotorActuator`, `GpioTiltSensor`, etc.; one fake counterpart per port for development on a workstation: `FakeLinearMotorActuator`, `FakeTiltSensor`.
+- Adapters must remain stateless beyond what the underlying device demands; share a single `GpioController` only when the driver explicitly supports it.
+
+# Cancellation and Disposal
+
+- Every GPIO operation must accept and respect `CancellationToken`.
+- Owners of pin handles must implement `IDisposable` (or `IAsyncDisposable`) and release the pins on shutdown.
+- Long-running GPIO waits (edge detection, debouncing) must use the supplied cancellation token; do not write busy loops without an exit.
+
+# Fake / Real Switch
+
+- The selection between real GPIO adapters and fakes is driven exclusively by configuration (`SoCInterface:Mode = Real | Fake`); never decide based on `OperatingSystem.IsLinux()` or `RuntimeInformation.ProcessArchitecture` inside hardware adapters.
+- Fakes must produce deterministic, replayable output suitable for unit tests and Compose-based smoke runs; do not embed `DateTime.UtcNow` or `Random` in a fake without injecting a `TimeProvider` or seedable source.
+- Both real and fake adapters live in `Infrastructure/Hardware/`; do not introduce a parallel folder for fakes elsewhere.
+
+# Forbidden Patterns
+
+- Infrastructure adapters must not contain domain orchestration, closed-loop logic, or use-case branching; that belongs to `Domain` / `Application`.
+- Infrastructure must not call back into `Presentation` (no SignalR hub invocations from a GPIO adapter).
+- Do not log sensor noise at `Information` or above; routine reads belong at `Debug`.

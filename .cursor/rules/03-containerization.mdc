@@ -1,0 +1,31 @@
+---
+description: Containerization requirements for every sub-project
+alwaysApply: true
+---
+
+# Mandatory Artifacts
+
+- Each sub-project (`SolarTracker.Backend/`, `SolarTracker.Frontend/`) must maintain a valid, reproducibly building `Dockerfile` at its root.
+- Each `Dockerfile` must be accompanied by a `.dockerignore` next to it.
+- A change that breaks the container build is treated as a regression and blocks merge.
+
+# Required Properties
+
+- Multi-stage builds: a build stage with the full toolchain, a final runtime stage with only what is needed to run.
+- Pinned base-image tags by major and minor version (for example `mcr.microsoft.com/dotnet/aspnet:10.0-alpine`, `node:24-alpine`); never `latest`.
+- Run the container process as a non-root user.
+- Expose a documented `HEALTHCHECK` that maps to the in-application health probe (`/health` for the Backend, `/healthz` for the Frontend's Next.js route handler).
+- Order layers for maximum cache reuse: copy manifests and lockfiles first, restore/install, then copy sources.
+- For Next.js, build with `output: "standalone"` and ship only `public/`, `.next/standalone/`, and `.next/static/` into the runtime stage.
+- Do not bake secrets or credentials into the image; consume them via environment variables or mounted files at runtime.
+
+# Forbidden in Images
+
+- No build tooling in the final runtime stage.
+- No application source code beyond what the entrypoint needs.
+- No `*.user`, `bin/`, `obj/`, `node_modules/`, `dist/`, `.git/`, IDE folders, or local database files in the build context (enforce via `.dockerignore`).
+
+# Maintenance Trigger
+
+- A change to dependencies (`*.csproj`, `Directory.Packages.props`, `package.json`, `package-lock.json`) requires reviewing whether the `Dockerfile` layer-caching strategy still holds.
+- A change to runtime configuration (ports, env vars, entrypoint, healthcheck) requires updating the `Dockerfile`, the corresponding `docker-compose.yml` service, `.env.example`, and the root `README.md` together.

@@ -4,6 +4,7 @@ using FluentValidation;
 using Scalar.AspNetCore;
 using SolarTracker.Api.Endpoints;
 using SolarTracker.Api.Exceptions;
+using SolarTracker.Api.Realtime;
 using SolarTracker.Api.Serialization;
 using SolarTracker.Infrastructure.Persistence;
 using SolarTracker.IoC;
@@ -16,9 +17,14 @@ builder.Services.AddValidatorsFromAssembly(typeof(ApiEndpointRegistration).Assem
 builder.Services.ConfigureHttpJsonOptions(static options =>
     options.SerializerOptions.TypeInfoResolverChain.Insert(0, SolarTrackerJsonSerializerContext.Default));
 
+builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
 builder.Services.AddSolarApplication();
 builder.Services.AddSolarInfrastructure(builder.Configuration);
+builder.Services.AddSoCInterfaceAuthentication();
+builder.Services.AddAuthorization();
+builder.Services.AddSoCInterfaceRealtime(builder.Configuration);
+builder.Services.AddSoCInterfacePorts(builder.Configuration);
 
 var app = builder.Build();
 
@@ -37,7 +43,12 @@ if (app.Environment.IsDevelopment())
 app.UseExceptionHandler();
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapHealthChecks("/health");
 app.MapSolarTrackerApiEndpoints();
+app.MapSolarTrackerRealtimeEndpoints();
 
 app.Run();
 

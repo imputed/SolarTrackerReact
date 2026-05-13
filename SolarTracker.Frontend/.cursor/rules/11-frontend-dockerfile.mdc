@@ -1,0 +1,39 @@
+---
+description: Frontend Dockerfile and Next.js runtime requirements
+alwaysApply: true
+---
+
+# Build Stages
+
+- The `SolarTracker.Frontend/Dockerfile` must be multi-stage:
+  - `deps` stage on `node:24-alpine`: copy `package.json` and `package-lock.json`, run `npm ci --no-audit --no-fund` with an npm cache mount for fast incremental builds.
+  - `builder` stage on `node:24-alpine`: copy `node_modules` from `deps`, copy the source tree, set `NEXT_TELEMETRY_DISABLED=1` and `NODE_ENV=production`, and run `npm run build`.
+  - `runner` stage on `node:24-alpine`: copy `public/`, the `.next/standalone/` server bundle, and `.next/static/` into the final image.
+- Pin base image tags by major version (`node:24-alpine`); never `latest`.
+- Next.js must be configured with `output: "standalone"` in `next.config.ts` so the runner stage stays minimal.
+
+# Runtime
+
+- The container listens on port `8080` inside the container (`PORT=8080`, `HOSTNAME=0.0.0.0`).
+- The container runs as a non-root user `nextjs` (UID `1001`) in group `nodejs`; ownership of copied files is set with `--chown=nextjs:nodejs`.
+- The entrypoint is `CMD ["node", "server.js"]` against the standalone bundle.
+- `NEXT_TELEMETRY_DISABLED=1` is set at runtime.
+- The container exposes no Node-side cache writes outside the working directory; do not mount volumes into the image.
+
+# Configuration
+
+- `API_BASE_URL` is the only required runtime environment variable; it must point to the Backend's in-network URL (for Compose: `http://backend:8080`).
+- `API_BASE_URL` is server-only and must never be prefixed with `NEXT_PUBLIC_`; the browser never reads it.
+- Do not bake configuration into the image; consume everything via environment variables at container start.
+
+# Healthcheck
+
+- The application exposes `GET /healthz` via `app/healthz/route.ts` returning `200 OK`.
+- The Dockerfile declares `HEALTHCHECK CMD wget -q --spider http://127.0.0.1:8080/healthz || exit 1`. Use `127.0.0.1` (not `localhost`); the Next.js server binds IPv4-only and BusyBox `wget` resolves `localhost` to IPv6 first, which fails.
+- The Compose service mirrors this healthcheck.
+
+# Forbidden
+
+- No Nginx, no Apache, no static-only runtime; Next.js renders dynamically and must run as a Node process.
+- No source maps, no test files, and no `.env*` files (other than `.env.example`) in the production image; enforce via `.dockerignore`.
+- No `npm install` in the build stage; always `npm ci` against the committed `package-lock.json`.

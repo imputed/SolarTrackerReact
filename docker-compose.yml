@@ -1,0 +1,59 @@
+name: solartracker
+
+services:
+  backend:
+    build:
+      context: ./SolarTracker.Backend
+    image: solartracker/backend:local
+    container_name: solartracker-backend
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__SolarTracker: ${BACKEND_CONNECTION_STRING:-Data Source=/data/solartracker.db}
+      Logging__LogLevel__Default: ${BACKEND_LOG_LEVEL:-Information}
+      SoCInterface__Mode: ${SOC_INTERFACE_MODE:-Fake}
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    volumes:
+      - solartracker_data:/data
+    networks:
+      - solartracker_net
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
+
+  frontend:
+    build:
+      context: ./SolarTracker.Frontend
+    image: solartracker/frontend:local
+    container_name: solartracker-frontend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: "1"
+      API_BASE_URL: ${API_BASE_URL:-http://backend:8080}
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-3000}:8080"
+    networks:
+      - solartracker_net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+networks:
+  solartracker_net:
+    driver: bridge
+
+volumes:
+  solartracker_data:
+    driver: local

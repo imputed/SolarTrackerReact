@@ -7,7 +7,7 @@ internal static class SolarOptimizationScheduleConfigurationEndpoints
     internal static IEndpointRouteBuilder MapSolarOptimizationScheduleConfigurationEndpoints(
         this IEndpointRouteBuilder app)
     {
-        RouteGroupBuilder group = app.MapGroup("/api/solar-optimization-schedule")
+        RouteGroupBuilder group = app.MapGroup("/api/v1/solar-optimization-schedule")
             .WithTags("SolarOptimizationScheduleConfiguration");
 
         group.MapGet("/", SolarOptimizationScheduleConfigurationHandlers.GetAsync)

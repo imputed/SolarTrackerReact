@@ -1,0 +1,29 @@
+---
+description: Application layer rules for the SoC project
+globs: SolarTracker.SoCInterface/SolarTracker.SoCInterface/Application/**/*.cs
+alwaysApply: false
+---
+
+# Application Layer
+
+- The Application layer hosts use-case services that translate inbound hub invocations into domain operations.
+- Application services depend only on `Domain` types and on `Microsoft.Extensions.Logging` abstractions; they must not import `System.Device.Gpio`, `Microsoft.AspNetCore.SignalR.Client`, or any other infrastructure namespace.
+- One service file per use case is preferred (for example `MovePanelToTargetUseCase`, `ReadTiltUseCase`); resist the temptation to bundle unrelated calls into a single "facade" service.
+- Use cases must accept their inputs as domain value objects, not as primitive `int`/`string` parameters; map wire-level numbers to domain types at the application boundary.
+
+# Mapping
+
+- Map between wire-level realtime contracts (from `SolarTracker.Application.Realtime.Contracts`, linked in via `<Compile Include="..." LinkBase="..." />`) and SoC domain types in dedicated mapping classes under `Application/Mapping/`.
+- Mapping classes must remain pure: no I/O, no DI, no business rules.
+- Keep mapping methods symmetrical where appropriate (`ToDomain`, `ToWire`) and use explicit scalar copies.
+
+# Ports
+
+- The application layer declares the ports the SoC needs (for example `ILinearMotorActuator`, `ITiltSensor`, `IStepClock`).
+- Port interfaces live in `Application/Ports/` and are implemented in `Infrastructure/`.
+- Ports are designed for the SoC's needs first; do not reuse backend port shapes verbatim if a different signature serves the SoC better.
+
+# Result Shapes
+
+- For expected use-case outcomes that the hub must reply with, return an explicit `Result`-style record from `Application/Results/` rather than throwing.
+- Unexpected failures (broken sensor, missing GPIO chip) may propagate as exceptions; the realtime layer turns them into client-result errors at the boundary.

@@ -6,10 +6,11 @@ namespace SolarTracker.Tests.UnitTests.Domain.Entities;
 
 public sealed class LinearMotorUnitTests
 {
+    private const int InstallationSiteId = 4;
+
     [Fact]
-    public async Task MoveUpAsync_ShouldPassPinsToReceiver_WhenInvoked()
+    public async Task MoveUpAsync_ShouldPassPinsAndSiteToReceiver_WhenInvoked()
     {
-        // Arrange
         CancellationToken cancellationToken = new CancellationTokenSource().Token;
         LinearMotor linearMotor = new()
         {
@@ -20,17 +21,14 @@ public sealed class LinearMotorUnitTests
         };
         Mock<ISteeringCommandReceiver> receiver = new();
 
-        // Act
-        await linearMotor.MoveUpAsync(receiver.Object, cancellationToken);
+        await linearMotor.MoveUpAsync(receiver.Object, InstallationSiteId, cancellationToken);
 
-        // Assert
-        receiver.Verify(x => x.MoveUpAsync(17, 18, cancellationToken), Times.Once);
+        receiver.Verify(x => x.MoveUpAsync(InstallationSiteId, 17, 18, cancellationToken), Times.Once);
     }
 
     [Fact]
-    public async Task MoveDownAsync_ShouldPassPinsToReceiver_WhenInvoked()
+    public async Task MoveDownAsync_ShouldPassPinsAndSiteToReceiver_WhenInvoked()
     {
-        // Arrange
         CancellationToken cancellationToken = new CancellationTokenSource().Token;
         LinearMotor linearMotor = new()
         {
@@ -41,17 +39,14 @@ public sealed class LinearMotorUnitTests
         };
         Mock<ISteeringCommandReceiver> receiver = new();
 
-        // Act
-        await linearMotor.MoveDownAsync(receiver.Object, cancellationToken);
+        await linearMotor.MoveDownAsync(receiver.Object, InstallationSiteId, cancellationToken);
 
-        // Assert
-        receiver.Verify(x => x.MoveDownAsync(17, 18, cancellationToken), Times.Once);
+        receiver.Verify(x => x.MoveDownAsync(InstallationSiteId, 17, 18, cancellationToken), Times.Once);
     }
 
     [Fact]
-    public async Task StopAsync_ShouldPassPinsToReceiver_WhenInvoked()
+    public async Task StopAsync_ShouldPassPinsAndSiteToReceiver_WhenInvoked()
     {
-        // Arrange
         CancellationToken cancellationToken = new CancellationTokenSource().Token;
         LinearMotor linearMotor = new()
         {
@@ -62,10 +57,8 @@ public sealed class LinearMotorUnitTests
         };
         Mock<ISteeringCommandReceiver> receiver = new();
 
-        // Act
-        await linearMotor.StopAsync(receiver.Object, cancellationToken);
+        await linearMotor.StopAsync(receiver.Object, InstallationSiteId, cancellationToken);
 
-        // Assert
-        receiver.Verify(x => x.StopAsync(17, 18, cancellationToken), Times.Once);
+        receiver.Verify(x => x.StopAsync(InstallationSiteId, 17, 18, cancellationToken), Times.Once);
     }
 }

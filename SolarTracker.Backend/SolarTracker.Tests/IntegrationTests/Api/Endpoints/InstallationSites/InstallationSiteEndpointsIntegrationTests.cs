@@ -24,7 +24,7 @@ public sealed class InstallationSiteEndpointsIntegrationTests(SqliteApiIntegrati
         });
 
         // Act
-        HttpResponseMessage response = await fixture.Client.GetAsync($"/api/installation-sites/{siteId}");
+        HttpResponseMessage response = await fixture.Client.GetAsync($"/api/v1/installation-sites/{siteId}");
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -47,7 +47,7 @@ public sealed class InstallationSiteEndpointsIntegrationTests(SqliteApiIntegrati
         CreateInstallationSiteDto request = new("Created site", 49.5m, 8.1m);
 
         // Act
-        HttpResponseMessage response = await fixture.Client.PostAsJsonAsync("/api/installation-sites", request);
+        HttpResponseMessage response = await fixture.Client.PostAsJsonAsync("/api/v1/installation-sites", request);
 
         // Assert
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -59,7 +59,7 @@ public sealed class InstallationSiteEndpointsIntegrationTests(SqliteApiIntegrati
         Assert.Equal("Created site", payload.Name);
         Assert.Equal(49.5m, payload.Latitude);
         Assert.Equal(8.1m, payload.Longitude);
-        Assert.Equal($"/api/installation-sites/{payload.Id}", response.Headers.Location?.OriginalString);
+        Assert.Equal($"/api/v1/installation-sites/{payload.Id}", response.Headers.Location?.OriginalString);
 
         InstallationSiteDb persisted = await fixture.ExecuteDbContextAsync(async dbContext =>
             await dbContext.InstallationSites.SingleAsync(site => site.Id == payload.Id));
@@ -84,7 +84,7 @@ public sealed class InstallationSiteEndpointsIntegrationTests(SqliteApiIntegrati
         UpdateInstallationSiteDto request = new(siteId, "After update", 46.5m, 11.5m);
 
         // Act
-        HttpResponseMessage response = await fixture.Client.PutAsJsonAsync($"/api/installation-sites/{siteId}", request);
+        HttpResponseMessage response = await fixture.Client.PutAsJsonAsync($"/api/v1/installation-sites/{siteId}", request);
 
         // Assert
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
@@ -111,7 +111,7 @@ public sealed class InstallationSiteEndpointsIntegrationTests(SqliteApiIntegrati
         });
 
         // Act
-        HttpResponseMessage response = await fixture.Client.DeleteAsync($"/api/installation-sites/{siteId}");
+        HttpResponseMessage response = await fixture.Client.DeleteAsync($"/api/v1/installation-sites/{siteId}");
 
         // Assert
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);

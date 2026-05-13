@@ -1,0 +1,32 @@
+---
+description: Frontend Next.js App Router architecture
+alwaysApply: true
+---
+
+# Layout
+
+- `app/` contains the Next.js App Router tree: layouts, pages, route handlers, error boundaries, loading UI, and metadata.
+- `app/api/v1/[...path]/route.ts` is the BFF (Backend-for-Frontend) that proxies every browser-issued `/api/v1/*` request to the Backend service. The browser never reaches the Backend directly.
+- `app/healthz/route.ts` is the container health endpoint and must remain trivial and synchronous.
+- `src/views/` contains route-level view components (Client Components) imported by `app/*/page.tsx` wrappers. View files are named `<Feature>View.tsx`.
+- `src/features/<feature>/` is a feature slice and may contain `api.ts`, `hooks.ts`, components, and feature-local state.
+- `src/components/ui/` contains shadcn primitives; do not edit them ad hoc, wrap them in `components/shared/` or a feature folder instead.
+- `src/components/shared/` contains app-wide shared components (sidebar, page header, states); add `"use client"` only when the component uses React state, effects, or browser-only APIs.
+- `src/api/client.ts` owns the browser Axios instance and points at the relative same-origin path `/api/v1`.
+- `src/lib/server-api.ts` is `import "server-only"` and owns the server-side `fetch` wrapper that talks to `${API_BASE_URL}/api/v1/...` with Zod-validated responses.
+- `src/lib/` contains pure utilities and Zod schemas; no React state, no HTTP calls.
+- `src/store/` contains Zustand stores for global UI state only.
+
+# Layer Rules
+
+- Server Components (default in `app/`) may call `backendFetch` from `src/lib/server-api.ts` and import server-renderable components.
+- Client Components are explicitly marked with `"use client"` at the top of the file and use TanStack Query via `src/api/client.ts` against the same-origin `/api/v1` prefix.
+- A Client Component must not import from `src/lib/server-api.ts`; the `import "server-only"` guard fails the build if it does.
+- Views may import from features, components, lib, store; features may import from api, lib, components; components may import from lib only.
+- Do not cross feature boundaries: promote shared pieces into `lib/` or `components/shared/`.
+
+# Data Entry Points
+
+- Initial render data for Server Components flows through `backendFetch` against `${API_BASE_URL}/api/v1/...`; the URL never reaches the browser.
+- Interactive data flows through TanStack Query against the relative `/api/v1` prefix, which Next.js resolves to the BFF route handler. The BFF always runs server-side and is the only outbound HTTP path to the Backend from the browser-driven flow.
+- Mutations follow the same BFF path; introduce Server Actions only when a flow benefits from progressive enhancement and form revalidation.

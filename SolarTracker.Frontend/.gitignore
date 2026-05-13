@@ -9,8 +9,8 @@ node_modules
 .pnp.js
 
 # Build output
-dist
-dist-ssr
+.next/
+out/
 
 # Local env files
 .env

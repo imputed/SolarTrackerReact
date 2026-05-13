@@ -1,17 +1,16 @@
-using System.Runtime.InteropServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using SolarTracker.Domain.Abstractions;
 using SolarTracker.IoC.Configuration;
 using SolarTracker.Application.Interfaces.QueryHandlers;
 using SolarTracker.Application.Interfaces.Repositories;
+using SolarTracker.Domain.Abstractions;
 using SolarTracker.Infrastructure.Calculators;
-using SolarTracker.Infrastructure.Hardware;
 using SolarTracker.Infrastructure.Persistence;
 using SolarTracker.Infrastructure.QueryHandlers.CurrentMeasuringUnit;
 using SolarTracker.Infrastructure.QueryHandlers.InstallationSite;
 using SolarTracker.Infrastructure.QueryHandlers.LinearMotor;
+using SolarTracker.Infrastructure.QueryHandlers.SoCDevice;
 using SolarTracker.Infrastructure.QueryHandlers.SolarPanel;
 using SolarTracker.Infrastructure.QueryHandlers.TiltMeasuringUnit;
 using SolarTracker.Infrastructure.Repositories.Concrete;
@@ -45,28 +44,11 @@ public static class DependencyInjection
         services.AddScoped<ILinearMotorQueryHandler, LinearMotorQueryHandler>();
         services.AddScoped<ITiltMeasuringUnitQueryHandler, TiltMeasuringUnitQueryHandler>();
         services.AddScoped<ICurrentMeasuringUnitQueryHandler, CurrentMeasuringUnitQueryHandler>();
+        services.AddScoped<ISoCDeviceRepository, SoCDeviceRepository>();
+        services.AddScoped<ISoCDeviceQueryHandler, SoCDeviceQueryHandler>();
         services.AddSingleton<ISolarOptimalPositionCalculator, SolarOptimalPositionCalculator>();
         services.AddSingleton(TimeProvider.System);
         services.AddHostedService<SolarPanelOptimizationBackgroundService>();
-
-        bool? configuredUseFakeGpio = bool.TryParse(configuration["RaspberryPi:UseFakeGpio"], out bool parsedUseFakeGpio)
-            ? parsedUseFakeGpio
-            : null;
-        bool useFakeGpio = configuredUseFakeGpio
-            ?? !(OperatingSystem.IsLinux() &&
-                 (RuntimeInformation.ProcessArchitecture == Architecture.Arm ||
-                  RuntimeInformation.ProcessArchitecture == Architecture.Arm64));
-
-        if (useFakeGpio)
-        {
-            services.AddSingleton<ISteeringCommandReceiver, FakeLinearMotorActuator>();
-            services.AddSingleton<ITiltMeasuringUnitPositionReader, FakeTiltMeasuringUnitPositionReader>();
-        }
-        else
-        {
-            services.AddSingleton<ISteeringCommandReceiver, RaspberryPiLinearMotorActuator>();
-            services.AddSingleton<ITiltMeasuringUnitPositionReader, RaspberryPiTiltMeasuringUnitPositionReader>();
-        }
 
         return services;
     }

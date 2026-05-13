@@ -6,7 +6,7 @@ type ProblemDetails = {
   errors?: Record<string, string[]>;
 };
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim() || "/api";
+const apiBaseUrl = "/api/v1";
 
 function getErrorMessage(error: unknown): string {
   if (!axios.isAxiosError(error)) {
@@ -15,9 +15,7 @@ function getErrorMessage(error: unknown): string {
 
   const responseData = error.response?.data as ProblemDetails | undefined;
   const validationErrors = responseData?.errors
-    ? Object.values(responseData.errors)
-        .flat()
-        .join(" ")
+    ? Object.values(responseData.errors).flat().join(" ")
     : undefined;
 
   return (
@@ -45,7 +43,6 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     const message = getErrorMessage(error);
-    console.error("[API Error]", message);
     return Promise.reject(new Error(message));
-  }
+  },
 );

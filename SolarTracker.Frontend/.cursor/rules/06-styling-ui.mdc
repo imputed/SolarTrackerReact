@@ -1,0 +1,33 @@
+---
+description: Styling, Tailwind, and shadcn conventions
+globs: **/*.{tsx,css}
+alwaysApply: false
+---
+
+# Tailwind First
+
+- Tailwind is the primary styling mechanism; prefer utility classes over custom CSS.
+- Use the `cn()` helper from `src/lib/utils.ts` (built on `clsx` + `tailwind-merge`) to compose conditional classes.
+- Design tokens (colors, spacing scale, fonts, radii) come from `tailwind.config.ts`; do not hardcode hex colors or pixel values in components.
+
+# shadcn Primitives
+
+- Components in `src/components/ui/` are shadcn primitives generated from the CLI; do not edit them ad-hoc.
+- To extend a primitive, create a wrapper in `src/components/shared/` or in a feature folder; never fork the file in `components/ui/`.
+- Use `class-variance-authority` (`cva`) for variant APIs on custom components.
+
+# Inline Styles
+
+- Inline `style={{ ... }}` is allowed only for truly dynamic values (computed positions, transforms, chart-driven values).
+- Do not use inline styles for static layout or theming.
+
+# Global CSS
+
+- `app/globals.css` holds Tailwind directives and CSS variables for theme tokens; do not place component styles there.
+- Global CSS is imported exactly once, from `app/layout.tsx`.
+- Component-level CSS files are forbidden; encapsulate component styling in Tailwind classes.
+
+# Dark Mode and Theming
+
+- Respect the existing dark-mode strategy (CSS variables driven by a class on `html`).
+- New components must render correctly in both themes; verify visually before merging.

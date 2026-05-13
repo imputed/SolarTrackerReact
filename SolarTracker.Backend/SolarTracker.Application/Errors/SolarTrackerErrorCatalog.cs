@@ -138,6 +138,31 @@ public static class SolarTrackerErrorCatalog
                     status));
     }
 
+    public static class SoCDevice
+    {
+        private const string NotFoundCode = "soc-device-not-found";
+        private const string NotFoundTemplate = "SoC device {0} was not found.";
+        private const string InstallationSiteAlreadyHasDeviceCode = "installation-site-already-has-soc-device";
+        private const string InstallationSiteAlreadyHasDeviceTemplate =
+            "Installation site {0} already has a SoC device registered.";
+        private const string InstallationSiteMissingCode = "installation-site-missing-for-soc-device";
+        private const string InstallationSiteMissingTemplate =
+            "Installation site {0} does not exist; create it before registering a SoC device.";
+
+        public static ResultError NotFound(int deviceId) =>
+            new(NotFoundCode, string.Format(CultureInfo.InvariantCulture, NotFoundTemplate, deviceId));
+
+        public static ResultError InstallationSiteAlreadyHasDevice(int installationSiteId) =>
+            new(
+                InstallationSiteAlreadyHasDeviceCode,
+                string.Format(CultureInfo.InvariantCulture, InstallationSiteAlreadyHasDeviceTemplate, installationSiteId));
+
+        public static ResultError InstallationSiteMissing(int installationSiteId) =>
+            new(
+                InstallationSiteMissingCode,
+                string.Format(CultureInfo.InvariantCulture, InstallationSiteMissingTemplate, installationSiteId));
+    }
+
     public static class InstallationSite
     {
         private const string NotFoundCode = "installation-site-not-found";

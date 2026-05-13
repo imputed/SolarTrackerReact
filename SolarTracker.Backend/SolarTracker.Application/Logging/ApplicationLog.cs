@@ -101,4 +101,17 @@ internal static partial class ApplicationLog
         int installationSiteId,
         string code,
         string message);
+
+    [LoggerMessage(EventId = 1040, Level = LogLevel.Information, Message = "Issued SoC device {SoCDeviceId} for installation site {InstallationSiteId}.")]
+    internal static partial void IssuedSoCDevice(ILogger logger, int soCDeviceId, int installationSiteId);
+
+    [LoggerMessage(EventId = 1041, Level = LogLevel.Information, Message = "Deleted SoC device {SoCDeviceId}.")]
+    internal static partial void DeletedSoCDevice(ILogger logger, int soCDeviceId);
+
+    [LoggerMessage(EventId = 1042, Level = LogLevel.Warning, Message = "SoC device creation rejected for installation site {InstallationSiteId}. {Code}: {Message}")]
+    internal static partial void SoCDeviceCreationRejected(
+        ILogger logger,
+        int installationSiteId,
+        string code,
+        string message);
 }

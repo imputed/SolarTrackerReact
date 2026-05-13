@@ -1,0 +1,37 @@
+---
+description: React component and hook patterns for Next.js App Router
+globs: **/*.tsx
+alwaysApply: false
+---
+
+# Server vs Client Components
+
+- Files under `app/` are Server Components by default; add `"use client"` only when the component uses state, effects, refs, browser APIs, event handlers, or TanStack Query.
+- Files under `src/views/` are Client Components and always start with `"use client"`.
+- Server Components may import Client Components, but Client Components must not import Server-only modules (`import "server-only"`); the build enforces this.
+- Keep the client/server boundary thin: pass plain data props from Server to Client; do not pass functions or class instances across the boundary.
+- Hydration mismatches are bugs: do not branch render output on `typeof window` or non-deterministic values.
+
+# Components
+
+- Function components only; class components are forbidden.
+- One top-level component per file; the file name matches the component (`PascalCase.tsx`).
+- Components must be pure: no side effects in the render body, no mutation of props, no DOM access outside `useEffect`/refs (Client Components only).
+- Co-locate small helper components in the same file only when they are not exported and are tightly coupled to the parent.
+
+# Hooks
+
+- Follow the Rules of Hooks: top-level only, deterministic order, no conditional calls.
+- Hooks (including TanStack Query hooks) run only in Client Components.
+- Custom hooks start with `use`, return stable references when consumers rely on identity (memoize callbacks and objects).
+- Place stable `key` props on every list item; never use the array index as `key` for reorderable lists.
+
+# Boundaries
+
+- Use `app/<segment>/error.tsx` for route-level error boundaries (Client Component) and `app/<segment>/loading.tsx` for route-level Suspense fallbacks.
+- Do not throw promises from inside event handlers; suspense is for render-time data.
+
+# Memoization
+
+- Do not use `React.memo`, `useMemo`, or `useCallback` by default; add them only after profiling or when correctness depends on referential stability.
+- Avoid creating object/array literals in JSX props when the child component is `React.memo`-wrapped or expensive.

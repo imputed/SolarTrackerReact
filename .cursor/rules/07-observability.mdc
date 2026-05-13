@@ -1,0 +1,28 @@
+---
+description: Observability baseline for all services
+alwaysApply: true
+---
+
+# Health Probes
+
+- The Backend exposes `GET /health` returning `200 OK` when the process is ready to serve requests.
+- The Frontend container exposes `GET /healthz` via the Next.js route handler `app/healthz/route.ts` returning `200 OK`.
+- Container `HEALTHCHECK` instructions and Compose `healthcheck` blocks must target these endpoints.
+
+# Logging
+
+- All log output is structured and goes to stdout/stderr; do not write log files inside the container.
+- Backend logging follows the source-generated `[LoggerMessage]` pattern (see Backend logging rule).
+- Frontend Server Components, Route Handlers (including the BFF), and Server Actions log to stdout via `console.error`/`console.warn` for failures; do not log request bodies that may contain secrets.
+- Frontend Client Components must not contain `console.log` or `console.debug` calls outside of explicit telemetry hooks.
+- Log levels are honored via environment configuration (`Logging__LogLevel__Default` for the Backend; standard `NODE_ENV` for the Frontend).
+
+# Metrics and Tracing
+
+- When metrics or distributed tracing are introduced, they must be opt-in via environment variables and must not change default behavior.
+- Do not add observability dependencies that require always-on network egress to external services without an explicit configuration toggle.
+
+# Error Reporting
+
+- The Backend produces RFC 7807 `ProblemDetails` for all error responses via the centralized exception handler.
+- The Frontend surfaces user-visible errors through a single error-presentation component; raw error messages and stack traces never reach the end user.

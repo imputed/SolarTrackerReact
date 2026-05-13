@@ -8,6 +8,7 @@ public static class ApplicationDependencyInjection
 {
     public static IServiceCollection AddSolarApplication(this IServiceCollection services)
     {
+
         services.AddScoped<IInstallationSiteService, InstallationSiteService>();
         services.AddScoped<ISolarPanelService, SolarPanelService>();
         services.AddScoped<ISolarPanelOptimizationStateService, SolarPanelOptimizationStateService>();
@@ -16,6 +17,7 @@ public static class ApplicationDependencyInjection
         services.AddScoped<ILinearMotorService, LinearMotorService>();
         services.AddScoped<ITiltMeasuringUnitService, TiltMeasuringUnitService>();
         services.AddScoped<ICurrentMeasuringUnitService, CurrentMeasuringUnitService>();
+        services.AddScoped<ISoCDeviceService, SoCDeviceService>();
         return services;
     }
 }

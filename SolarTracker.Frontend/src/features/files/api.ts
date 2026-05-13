@@ -53,7 +53,7 @@ export const installationSitesApi = {
   },
 
   create: async (payload: CreateInstallationSiteFormValues): Promise<InstallationSite> => {
-    const { data } = await apiClient.post<InstallationSite>("/installation-sites/", payload);
+    const { data } = await apiClient.post<InstallationSite>("/installation-sites", payload);
     return data;
   },
 

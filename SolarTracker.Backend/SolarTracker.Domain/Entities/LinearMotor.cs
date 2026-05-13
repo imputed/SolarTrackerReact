@@ -16,25 +16,28 @@ public sealed class LinearMotor
 
     public async Task MoveUpAsync(
         ISteeringCommandReceiver receiver,
+        int installationSiteId,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(receiver);
-        await receiver.MoveUpAsync(MoveUpGpioPin, MoveDownGpioPin, cancellationToken);
+        await receiver.MoveUpAsync(installationSiteId, MoveUpGpioPin, MoveDownGpioPin, cancellationToken);
     }
 
     public async Task MoveDownAsync(
         ISteeringCommandReceiver receiver,
+        int installationSiteId,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(receiver);
-        await receiver.MoveDownAsync(MoveUpGpioPin, MoveDownGpioPin, cancellationToken);
+        await receiver.MoveDownAsync(installationSiteId, MoveUpGpioPin, MoveDownGpioPin, cancellationToken);
     }
 
     public async Task StopAsync(
         ISteeringCommandReceiver receiver,
+        int installationSiteId,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(receiver);
-        await receiver.StopAsync(MoveUpGpioPin, MoveDownGpioPin, cancellationToken);
+        await receiver.StopAsync(installationSiteId, MoveUpGpioPin, MoveDownGpioPin, cancellationToken);
     }
 }

@@ -1,19 +1,38 @@
-import { NavLink } from "react-router-dom";
-import { LayoutDashboard, MapPinned, SunMedium, Settings, Sun } from "lucide-react";
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { LayoutDashboard, MapPinned, Settings, Sun, SunMedium, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
 
-const navItems = [
-  { to: "/", icon: LayoutDashboard, label: "Dashboard", end: true },
-  { to: "/installation-sites", icon: MapPinned, label: "Installationsorte" },
-  { to: "/solar-panels", icon: SunMedium, label: "Solarpanels" },
-  { to: "/configuration", icon: Settings, label: "Konfiguration" },
+type NavItem = {
+  href: "/" | "/installation-sites" | "/solar-panels" | "/configuration";
+  icon: LucideIcon;
+  label: string;
+  exact: boolean;
+};
+
+const navItems: readonly NavItem[] = [
+  { href: "/", icon: LayoutDashboard, label: "Dashboard", exact: true },
+  { href: "/installation-sites", icon: MapPinned, label: "Installationsorte", exact: false },
+  { href: "/solar-panels", icon: SunMedium, label: "Solarpanels", exact: false },
+  { href: "/configuration", icon: Settings, label: "Konfiguration", exact: false },
 ];
 
+function isActive(pathname: string, href: string, exact: boolean): boolean {
+  if (exact) {
+    return pathname === href;
+  }
+
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function Sidebar() {
+  const pathname = usePathname();
+
   return (
     <aside className="flex h-screen w-60 flex-col border-r bg-card">
-      {/* Logo */}
       <div className="flex items-center gap-2 px-6 py-5">
         <Sun className="h-6 w-6 text-primary" />
         <span className="font-bold text-lg tracking-tight">SolarTracker</span>
@@ -21,31 +40,29 @@ export function Sidebar() {
 
       <Separator />
 
-      {/* Navigation */}
       <nav className="flex flex-col gap-1 p-3 flex-1">
-        {navItems.map(({ to, icon: Icon, label, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            className={({ isActive }) =>
-              cn(
+        {navItems.map(({ href, icon: Icon, label, exact }) => {
+          const active = isActive(pathname, href, exact);
+          return (
+            <Link
+              key={href}
+              href={href}
+              className={cn(
                 "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                isActive
+                active
                   ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-              )
-            }
-          >
-            <Icon className="h-4 w-4 shrink-0" />
-            {label}
-          </NavLink>
-        ))}
+                  : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+              )}
+            >
+              <Icon className="h-4 w-4 shrink-0" />
+              {label}
+            </Link>
+          );
+        })}
       </nav>
 
-      {/* Footer */}
       <div className="p-4 text-xs text-muted-foreground">
-        <p>© {new Date().getFullYear()} SolarTracker</p>
+        <p>(c) {new Date().getFullYear()} SolarTracker</p>
       </div>
     </aside>
   );

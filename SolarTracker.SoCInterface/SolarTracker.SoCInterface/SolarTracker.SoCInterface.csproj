@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <UserSecretsId>solartracker-socinterface</UserSecretsId>
+    <RootNamespace>SolarTracker.SoCInterface</RootNamespace>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SolarTracker.SoCInterface.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
+    <PackageReference Include="System.Device.Gpio" />
+  </ItemGroup>
+
+  <!--
+    Realtime wire contracts are owned by the Backend's Application layer and shared
+    as MSBuild compile links so both sides agree on a single source of truth
+    without a deployable Contracts project. See SolarTracker.SoCInterface/.cursor/rules/20-realtime-contracts.mdc.
+  -->
+  <ItemGroup>
+    <Compile Include="..\..\SolarTracker.Backend\SolarTracker.Application\Realtime\SoCInterfaceHubMethods.cs"
+             LinkBase="External\Realtime" />
+    <Compile Include="..\..\SolarTracker.Backend\SolarTracker.Application\Realtime\Contracts\*.cs"
+             LinkBase="External\Realtime\Contracts" />
+  </ItemGroup>
+
+</Project>

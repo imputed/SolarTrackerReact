@@ -6,7 +6,7 @@ internal static class CurrentMeasuringUnitEndpoints
 {
     internal static IEndpointRouteBuilder MapCurrentMeasuringUnitEndpoints(this IEndpointRouteBuilder app)
     {
-        RouteGroupBuilder group = app.MapGroup("/api/current-measuring-units")
+        RouteGroupBuilder group = app.MapGroup("/api/v1/current-measuring-units")
             .WithTags("CurrentMeasuringUnits");
 
         group.MapPost("/analyze", CurrentMeasuringUnitHandlers.AnalyzeAsync)

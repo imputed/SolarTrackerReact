@@ -1,0 +1,18 @@
+---
+description: Keep handwritten Frontend files small and focused
+globs: **/*.{ts,tsx}
+alwaysApply: false
+---
+
+# File Size Limit
+
+- Handwritten production `.ts` and `.tsx` source files should stay at or below 200 total lines.
+- If a change would push a file beyond 200 lines, extract:
+  - sub-components into their own files,
+  - hooks into `hooks.ts` or a `hooks/` folder,
+  - utilities into `lib/` or a feature-local `utils.ts`,
+  - schemas into `schemas.ts`,
+  - constants into `constants.ts`.
+- Test files may exceed this limit when keeping closely related scenarios together is clearer, but they should still be reviewed for extractable helpers once they grow substantially.
+- Keep one clear responsibility per file; do not lump unrelated helpers together to avoid creating a new file.
+- Generated files (build artifacts under `.next/`, type declarations under `node_modules/`) are excluded.
