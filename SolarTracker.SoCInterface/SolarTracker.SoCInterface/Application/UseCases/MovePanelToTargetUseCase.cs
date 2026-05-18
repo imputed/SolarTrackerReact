@@ -5,7 +5,8 @@ using SolarTracker.SoCInterface.Domain.Abstractions;
 using SolarTracker.SoCInterface.Domain.Sensing;
 using SolarTracker.SoCInterface.Domain.Steering;
 using SolarTracker.SoCInterface.Logging;
-using SolarTracker.SoCContracts.Realtime.Contracts;
+using SolarTracker.SoCContracts.Realtime.Contracts.Requests;
+using SolarTracker.SoCContracts.Realtime.Contracts.Responses;
 
 namespace SolarTracker.SoCInterface.Application.UseCases;
 

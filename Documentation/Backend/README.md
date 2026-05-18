@@ -178,8 +178,7 @@ Pairing state lives in an in-memory `ISoCDevicePairingStore` (`InMemorySoCDevice
 | `ReadPanelInstrumentation` | Request/response                       | `ReadPanelInstrumentationRequest` -> `ReadPanelInstrumentationResponse` (`PanelInstrumentationSampleStatus`) | Background instrumentation capture.                                                    |
 | `MovePanelToTarget`       | Request/response                       | `MovePanelToTargetRequest` -> `MovePanelToTargetResponse` (`PanelMoveOutcome`) | Closed-loop autonomous optimization. Returns the final tilt or a failure diagnostic.   |
 
-`SoCInterfaceHubMethods.Server.*` is intentionally empty; the SoC does not
-invoke any server-side hub method today.
+The SoC does not invoke any server-side hub method today.
 
 ## Hardware Ports
 

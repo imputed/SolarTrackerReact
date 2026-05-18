@@ -5,7 +5,7 @@ using SolarTracker.Application.Interfaces.Realtime;
 using SolarTracker.Application.Realtime;
 using SolarTracker.Domain.Abstractions;
 using SolarTracker.SoCContracts.Realtime;
-using SolarTracker.SoCContracts.Realtime.Contracts;
+using SolarTracker.SoCContracts.Realtime.Contracts.Requests;
 
 namespace SolarTracker.Api.Realtime.Adapters;
 

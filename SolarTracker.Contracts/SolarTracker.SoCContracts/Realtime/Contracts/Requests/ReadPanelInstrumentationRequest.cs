@@ -1,4 +1,4 @@
-namespace SolarTracker.SoCContracts.Realtime.Contracts;
+namespace SolarTracker.SoCContracts.Realtime.Contracts.Requests;
 
 public readonly record struct ReadPanelInstrumentationRequest(
     int InstallationSiteId,

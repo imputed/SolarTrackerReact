@@ -9,7 +9,9 @@ using SolarTracker.Application.Realtime;
 using SolarTracker.Domain.Entities;
 using SolarTracker.Domain.ValueObjects;
 using SolarTracker.SoCContracts.Realtime;
-using SolarTracker.SoCContracts.Realtime.Contracts;
+using SolarTracker.SoCContracts.Realtime.Contracts.Enums;
+using SolarTracker.SoCContracts.Realtime.Contracts.Requests;
+using SolarTracker.SoCContracts.Realtime.Contracts.Responses;
 
 namespace SolarTracker.Tests.UnitTests.Api.Realtime.Adapters;
 

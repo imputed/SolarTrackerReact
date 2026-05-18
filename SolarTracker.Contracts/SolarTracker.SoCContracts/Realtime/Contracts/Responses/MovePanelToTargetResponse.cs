@@ -1,4 +1,6 @@
-namespace SolarTracker.SoCContracts.Realtime.Contracts;
+using SolarTracker.SoCContracts.Realtime.Contracts.Enums;
+
+namespace SolarTracker.SoCContracts.Realtime.Contracts.Responses;
 
 public sealed record MovePanelToTargetResponse(
     PanelMoveOutcome Outcome,

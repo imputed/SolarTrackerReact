@@ -1,5 +1,5 @@
 using System.Globalization;
-using SolarTracker.SoCContracts.Realtime.Contracts;
+using SolarTracker.SoCContracts.Realtime.Contracts.Enums;
 
 namespace SolarTracker.Api.Realtime.Adapters;
 

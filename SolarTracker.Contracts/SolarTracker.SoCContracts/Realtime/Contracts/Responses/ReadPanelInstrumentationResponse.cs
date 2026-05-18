@@ -1,6 +1,6 @@
 using SolarTracker.SoCContracts.Realtime.Contracts.Enums;
 
-namespace SolarTracker.SoCContracts.Realtime.Contracts;
+namespace SolarTracker.SoCContracts.Realtime.Contracts.Responses;
 
 public readonly record struct ReadPanelInstrumentationResponse(
     PanelInstrumentationSampleStatus Status,

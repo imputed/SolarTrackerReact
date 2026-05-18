@@ -33,6 +33,6 @@ alwaysApply: true
 # Realtime Hub Contract
 
 - The SoC interface hub is reachable at `/hubs/soc-interface`. SoC devices authenticate with the per-device bearer token issued by `POST /api/v1/soc-devices`.
-- Adding, renaming, or removing a hub method requires updating `SoCInterfaceHubMethods` (Backend), the matching wire DTO in `Realtime/Contracts/`, the Backend adapter in `SolarTracker.Api/Realtime/Adapters/`, and the SoC handler in `SolarTracker.SoCInterface/Presentation/Realtime/SoCHubMethodBindings.cs` in a single change set.
+- Adding, renaming, or removing a Backend-invoked SoC hub method requires updating `SoCInterfaceHubMethods` in `SolarTracker.SoCContracts`, the matching wire DTO in `Realtime/Contracts/`, the Backend adapter in `SolarTracker.Api/Realtime/Adapters/`, and the SoC handler in `SolarTracker.SoCInterface/Presentation/Realtime/SoCHubMethodBindings.cs` in a single change set.
 - Example client-invoked flows today: fine-grained motor/tilt hooks (`MoveUp`, `MoveDown`, `Stop`, `ReadTilt`), closed-loop `MovePanelToTarget`, and paired instrumentation `ReadPanelInstrumentation` (`ReadPanelInstrumentationRequest` / `ReadPanelInstrumentationResponse` with `PanelInstrumentationSampleStatus`).
-- Hub-method names are referenced exclusively through the `SoCInterfaceHubMethods.Client.*` / `SoCInterfaceHubMethods.Server.*` constants on both sides; never via literal strings.
+- Backend-invoked SoC hub method names are referenced exclusively through the `SoCInterfaceHubMethods.Client.*` constants on both sides; never via literal strings.

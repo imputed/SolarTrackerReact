@@ -1,4 +1,4 @@
-namespace SolarTracker.SoCContracts.Realtime.Contracts;
+namespace SolarTracker.SoCContracts.Realtime.Contracts.Requests;
 
 public sealed record MovePanelToTargetRequest(
     int SolarPanelId,

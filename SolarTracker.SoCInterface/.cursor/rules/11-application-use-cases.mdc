@@ -13,7 +13,7 @@ alwaysApply: false
 
 # Mapping
 
-- Map between wire-level realtime contracts from `SolarTracker.SoCContracts.Realtime.Contracts` and SoC domain types in dedicated mapping classes under `Application/Mapping/`.
+- Map between wire-level realtime contracts from `SolarTracker.SoCContracts.Realtime.Contracts.Requests`, `SolarTracker.SoCContracts.Realtime.Contracts.Responses`, and `SolarTracker.SoCContracts.Realtime.Contracts.Enums` and SoC domain types in dedicated mapping classes under `Application/Mapping/`.
 - Mapping classes must remain pure: no I/O, no DI, no business rules.
 - Keep mapping methods symmetrical where appropriate (`ToDomain`, `ToWire`) and use explicit scalar copies.
 

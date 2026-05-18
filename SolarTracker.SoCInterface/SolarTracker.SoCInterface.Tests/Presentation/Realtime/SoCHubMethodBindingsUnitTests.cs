@@ -10,7 +10,9 @@ using SolarTracker.SoCInterface.Domain.Sensing;
 using SolarTracker.SoCInterface.Domain.Steering;
 using SolarTracker.SoCInterface.Presentation.Configuration;
 using SolarTracker.SoCInterface.Presentation.Realtime;
-using SolarTracker.SoCContracts.Realtime.Contracts;
+using SolarTracker.SoCContracts.Realtime.Contracts.Enums;
+using SolarTracker.SoCContracts.Realtime.Contracts.Requests;
+using SolarTracker.SoCContracts.Realtime.Contracts.Responses;
 
 namespace SolarTracker.SoCInterface.Tests.Presentation.Realtime;
 

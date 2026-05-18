@@ -2,10 +2,6 @@ namespace SolarTracker.SoCContracts.Realtime;
 
 public static class SoCInterfaceHubMethods
 {
-    public static class Server
-    {
-    }
-
     public static class Client
     {
         public const string MoveUp = nameof(MoveUp);

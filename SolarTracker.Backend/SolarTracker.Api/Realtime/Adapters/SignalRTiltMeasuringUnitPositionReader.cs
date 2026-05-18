@@ -7,7 +7,8 @@ using SolarTracker.Domain.Abstractions;
 using SolarTracker.Domain.Entities;
 using SolarTracker.Domain.ValueObjects;
 using SolarTracker.SoCContracts.Realtime;
-using SolarTracker.SoCContracts.Realtime.Contracts;
+using SolarTracker.SoCContracts.Realtime.Contracts.Requests;
+using SolarTracker.SoCContracts.Realtime.Contracts.Responses;
 
 namespace SolarTracker.Api.Realtime.Adapters;
 

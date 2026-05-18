@@ -102,8 +102,7 @@ SoCInterface both reference that project; no types are duplicated and the
 SoC project does not use MSBuild source links into Backend projects.
 
 Hub-method names are referenced exclusively through
-`SoCInterfaceHubMethods.Client.*` and (currently empty)
-`SoCInterfaceHubMethods.Server.*` constants from the contracts project on both
+`SoCInterfaceHubMethods.Client.*` constants from the contracts project on both
 sides.
 
 ## Hub Method Bindings

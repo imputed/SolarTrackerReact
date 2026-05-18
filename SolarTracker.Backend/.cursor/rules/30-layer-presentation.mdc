@@ -26,7 +26,7 @@ alwaysApply: false
 # Hub Authorization
 
 - `SoCInterfaceHub` requires `[Authorize]` with the `SoCDevice` scheme.
-- Server-invoked hub methods (anything declared in `SoCInterfaceHubMethods.Server.*`) must read `installationSiteId` / `deviceId` from `Context.User` via `SoCDevicePrincipalExtensions`. Never trust these identifiers when they come from method parameters.
+- If SoC-invoked Backend hub methods are introduced, they must read `installationSiteId` / `deviceId` from `Context.User` via `SoCDevicePrincipalExtensions`. Never trust these identifiers when they come from method parameters.
 - `ISoCConnectionRegistry.Register` is authoritative for the device/site/connection mapping. When it reports a displaced connection or a reassigned installation site, log a Warning via `ApiLog.SoCDeviceConnectionDisplaced` / `ApiLog.SoCDeviceInstallationSiteReassigned`.
 
 # Request and SignalR Limits

@@ -1,4 +1,4 @@
-namespace SolarTracker.SoCContracts.Realtime.Contracts;
+namespace SolarTracker.SoCContracts.Realtime.Contracts.Enums;
 
 public enum PanelMoveOutcome
 {

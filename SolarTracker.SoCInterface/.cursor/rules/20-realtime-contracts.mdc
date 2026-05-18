@@ -17,7 +17,16 @@ alwaysApply: true
 - When the Backend-to-SoC contract grows, evaluate whether the new type is purely transport-shaped. Server-only behavior must stay in Backend Application or Api projects and must not move into contracts.
 - Frontend-only API DTOs and analyze contracts stay in the Backend Application layer and are mirrored in the Frontend schemas, not in the SoC contracts project.
 
+# Realtime Contract Layout
+
+- Realtime contracts are separated by transport role under `SolarTracker.Contracts/SolarTracker.SoCContracts/Realtime/Contracts/`.
+- Request payloads live under `Realtime/Contracts/Requests/` with namespace `SolarTracker.SoCContracts.Realtime.Contracts.Requests`.
+- Response payloads live under `Realtime/Contracts/Responses/` with namespace `SolarTracker.SoCContracts.Realtime.Contracts.Responses`.
+- Transport enums live under `Realtime/Contracts/Enums/` with namespace `SolarTracker.SoCContracts.Realtime.Contracts.Enums`.
+- Do not add new request, response, or enum contracts directly under `Realtime/Contracts/`; place them in the matching role folder.
+- `SoCInterfaceHubMethods` stays under `Realtime/` because it is the method-name catalog, not a request, response, or enum contract.
+
 # Method Names
 
-- Both sides reference invocation names exclusively through `SoCInterfaceHubMethods.Server.*` and `SoCInterfaceHubMethods.Client.*` constants from `SolarTracker.SoCContracts.Realtime`.
-- Adding a new client- or server-invoked method requires updating the constants file in the contracts project first.
+- Both sides reference Backend-invoked SoC method names exclusively through `SoCInterfaceHubMethods.Client.*` constants from `SolarTracker.SoCContracts.Realtime`.
+- Adding a new Backend-invoked SoC method requires updating the constants file in the contracts project first.

@@ -1,6 +1,6 @@
 using SolarTracker.SoCInterface.Application.Mapping;
 using SolarTracker.SoCInterface.Domain.Sensing;
-using SolarTracker.SoCContracts.Realtime.Contracts;
+using SolarTracker.SoCContracts.Realtime.Contracts.Responses;
 
 namespace SolarTracker.SoCInterface.Tests.Application.Mapping;
 
