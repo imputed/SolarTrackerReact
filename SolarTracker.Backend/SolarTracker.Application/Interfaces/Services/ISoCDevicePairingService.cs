@@ -5,7 +5,7 @@ namespace SolarTracker.Application.Interfaces.Services;
 
 public interface ISoCDevicePairingService
 {
-    ValueTask<PairingStartResponseDto> StartAsync(CancellationToken cancellationToken);
+    ValueTask<PairingStartResponseDto> StartAsync(PairingStartRequestDto dto, CancellationToken cancellationToken);
 
     ValueTask<PairingPollResultDto> PollAsync(string deviceCode, CancellationToken cancellationToken);
 

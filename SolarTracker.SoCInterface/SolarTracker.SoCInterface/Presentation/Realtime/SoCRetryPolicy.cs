@@ -2,12 +2,10 @@ using Microsoft.AspNetCore.SignalR.Client;
 
 namespace SolarTracker.SoCInterface.Presentation.Realtime;
 
-internal sealed class SoCRetryPolicy(IReadOnlyList<TimeSpan> delays) : IRetryPolicy
+internal sealed class SoCRetryPolicy : IRetryPolicy
 {
-    private static readonly TimeSpan CappedDelay = TimeSpan.FromSeconds(30);
-
     public TimeSpan? NextRetryDelay(RetryContext retryContext) =>
-        retryContext.PreviousRetryCount < delays.Count
-            ? delays[(int)retryContext.PreviousRetryCount]
-            : CappedDelay;
+        retryContext.PreviousRetryCount < SoCHubConnectionConstants.MaxRetryAttempts
+            ? SoCHubConnectionConstants.GetRetryDelay((int)retryContext.PreviousRetryCount)
+            : null;
 }

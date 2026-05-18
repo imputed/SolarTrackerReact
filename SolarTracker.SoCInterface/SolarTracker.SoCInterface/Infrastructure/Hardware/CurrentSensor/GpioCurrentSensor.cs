@@ -6,7 +6,7 @@ using SolarTracker.SoCInterface.Domain.Sensing;
 using SolarTracker.SoCInterface.Logging;
 using SolarTracker.SoCInterface.Presentation.Configuration;
 
-namespace SolarTracker.SoCInterface.Infrastructure.Hardware;
+namespace SolarTracker.SoCInterface.Infrastructure.Hardware.CurrentSensor;
 
 internal sealed class GpioCurrentSensor(
     TimeProvider timeProvider,

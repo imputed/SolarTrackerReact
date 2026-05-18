@@ -17,27 +17,30 @@ public sealed class LinearMotor
     public async Task MoveUpAsync(
         ISteeringCommandReceiver receiver,
         int installationSiteId,
+        Guid solarModuleGuid,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(receiver);
-        await receiver.MoveUpAsync(installationSiteId, SolarPanelId, Id, cancellationToken);
+        await receiver.MoveUpAsync(installationSiteId, SolarPanelId, solarModuleGuid, Id, cancellationToken);
     }
 
     public async Task MoveDownAsync(
         ISteeringCommandReceiver receiver,
         int installationSiteId,
+        Guid solarModuleGuid,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(receiver);
-        await receiver.MoveDownAsync(installationSiteId, SolarPanelId, Id, cancellationToken);
+        await receiver.MoveDownAsync(installationSiteId, SolarPanelId, solarModuleGuid, Id, cancellationToken);
     }
 
     public async Task StopAsync(
         ISteeringCommandReceiver receiver,
         int installationSiteId,
+        Guid solarModuleGuid,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(receiver);
-        await receiver.StopAsync(installationSiteId, SolarPanelId, Id, cancellationToken);
+        await receiver.StopAsync(installationSiteId, SolarPanelId, solarModuleGuid, Id, cancellationToken);
     }
 }

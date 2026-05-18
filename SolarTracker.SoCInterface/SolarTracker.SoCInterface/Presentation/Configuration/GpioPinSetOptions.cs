@@ -4,8 +4,7 @@ namespace SolarTracker.SoCInterface.Presentation.Configuration;
 
 public sealed class GpioPinSetOptions
 {
-    [Range(1, int.MaxValue)]
-    public int SolarPanelId { get; set; }
+    public Guid SolarModuleGuid { get; set; }
 
     [Required]
     public I2cSensorOptions TiltSensor { get; set; } = new()

@@ -9,14 +9,16 @@ it is **not** containerized: reproducibility comes from a self-contained
 ## Runtime Model
 
 - One worker process per installation site, one installation site per SoC.
-- One configured GPIO pin set per solar module/panel attached to that SoC.
+- One configured pin set per solar module attached to that SoC. Each pin set
+  has a stable `SolarModuleGuid`; the whole config has a stable
+  `HardwareConfigurationGuid`.
 - Outbound-only: no listening ports, no public address. The worker dials out
   to the Backend's `/hubs/soc-interface` over a WebSocket and authenticates
   with a bearer token obtained through the interactive pairing flow at
   `POST /api/v1/soc-pairings/start` plus polling `POST /api/v1/soc-pairings/token`.
 - Closed-loop motor control runs **on-device**. The Backend hands the worker
-  a target tilt; the worker reads the tilt, drives motors, waits, stops, and
-  reports the final outcome.
+  a target tilt plus the paired module GUID; the worker reads the tilt, drives
+  motors, waits, stops, and reports the final outcome.
 - Hosted as a systemd unit (`solartracker-soc.service`). Configuration files
   live in `/etc/solartracker-soc.env` and never under version control.
 
@@ -137,12 +139,18 @@ status is `Complete`; partial and unsupported reads are logged and dropped.
 `SoCHubConnectionFactory` builds the `HubConnection` with:
 
 - WebSocket transport.
-- Automatic reconnect enabled with a documented backoff (`0s, 2s, 5s, 10s,
-  30s, capped at 30s`).
+- Automatic reconnect enabled with a bounded exponential backoff:
+  `1s, 2s, 4s, 8s, 16s, 30s, 30s, 30s, 30s, 30s`.
 - `AccessTokenProvider` callback that supplies the device token. The token
   value is **never** logged.
 - Source-generated log messages for `Reconnecting`, `Reconnected`, and
   `Closed`. Exceptions are not swallowed.
+
+Initial hub connection failures use the same 10-attempt backoff policy. When
+the tenth initial attempt fails, or when SignalR automatic reconnect raises
+`Closed` after exhausting all retry delays, the worker calls
+`IHostApplicationLifetime.StopApplication()` and exits cleanly. The systemd
+unit can then restart it via `Restart=on-failure`.
 
 The `Stop` command on shutdown drives all motor pins low; the domain enforces
 that invariant even when the caller forgets.
@@ -171,12 +179,13 @@ directly.
 | `SoCInterface__DeviceTokenStorePath`           | yes      | Absolute path where the paired bearer token is persisted. Production default: `/var/lib/solartracker-soc/device-token`. |
 | `SoCInterface__DeviceToken`                    | no       | Optional override. When set, short-circuits the pairing flow and is used as-is. Useful for tests and migrations.       |
 | `SoCInterface__Mode`                           | no       | `Real` (GPIO) or `Fake` (default, in-process simulator).                                                                |
+| `SoCInterface__HardwareConfigurationGuid`      | yes      | Stable GUID for this complete SoC hardware configuration. Reusing it during pairing preserves existing Backend hardware row values. |
 | `SoCInterface__Capabilities__TiltEnabled`      | no       | Disable tilt readings (`true` default).                                                                                 |
 | `SoCInterface__Capabilities__CurrentEnabled`   | no       | Disable current readings (`true` default).                                                                              |
 | `SoCInterface__I2c__BusId`                     | yes      | Raspberry Pi I2C bus id. Bus `1` uses SDA on physical pin 3 and SCL on physical pin 5.                                  |
 | `SoCInterface__I2c__Multiplexer__Type`         | yes      | I2C multiplexer type. Current hardware uses `TCA9548A`.                                                                  |
 | `SoCInterface__I2c__Multiplexer__Address`      | yes      | TCA9548A I2C address as decimal (`112` = `0x70`).                                                                        |
-| `SoCInterface__PinSets__{n}__SolarPanelId`     | yes      | Backend solar panel id for the local module represented by pin set index `{n}`.                                          |
+| `SoCInterface__PinSets__{n}__SolarModuleGuid`  | yes      | Stable GUID for the local solar module represented by pin set index `{n}`. The Backend links this to its integer `SolarPanel.Id` during pairing. |
 | `SoCInterface__PinSets__{n}__TiltSensor__Type` | yes      | Tilt sensor type. Current hardware uses `MPU6050`.                                                                       |
 | `SoCInterface__PinSets__{n}__TiltSensor__MultiplexerChannel` | yes | TCA9548A channel for the MPU-6050 (`0` for SD0/SC0).                                                       |
 | `SoCInterface__PinSets__{n}__TiltSensor__DeviceAddress` | yes | MPU-6050 I2C address as decimal (`104` = `0x68`).                                                             |
@@ -184,7 +193,7 @@ directly.
 | `SoCInterface__PinSets__{n}__CurrentSensor__MultiplexerChannel` | yes | TCA9548A channel for the INA219 (`1` for SD1/SC1).                                                       |
 | `SoCInterface__PinSets__{n}__CurrentSensor__DeviceAddress` | yes | INA219 I2C address as decimal (`64` = `0x40`).                                                                 |
 | `SoCInterface__PinSets__{n}__LinearMotors__{m}__Type` | yes | Linear motor driver type. Current hardware uses `L298N`.                                                       |
-| `SoCInterface__PinSets__{n}__LinearMotors__{m}__LinearMotorId` | yes | Backend linear motor id for the local motor represented by motor index `{m}`.                                 |
+| `SoCInterface__PinSets__{n}__LinearMotors__{m}__LinearMotorId` | yes | Local motor id within the module config. The Backend may continue to send its integer ids, but module routing is owned by `SolarModuleGuid`. |
 | `SoCInterface__PinSets__{n}__LinearMotors__{m}__MoveUpPin`   | yes | Local GPIO pin that drives linear motor `{m}` upward.                                                        |
 | `SoCInterface__PinSets__{n}__LinearMotors__{m}__MoveDownPin` | yes | Local GPIO pin that drives linear motor `{m}` downward.                                                      |
 
@@ -195,17 +204,19 @@ checkout boots straight into pairing) or, for headless test setups, on
 `dotnet user-secrets` keyed by the project's `UserSecretsId`.
 
 Each pin set is complete: one MPU-6050 endpoint, one INA219 endpoint, and one
-or more L298N motor pin pairs. `SolarPanelId` must match the solar
-panel/module under the installation site selected during pairing.
-`LinearMotorId` keeps manual steering targeted to one motor while the physical
-pins and I2C channels stay local to the SoC. The Backend sends these logical
-ids over SignalR; the SoCInterface resolves hardware wiring locally from the
-configured pin set.
+or more L298N motor pin pairs. `SolarModuleGuid` is the stable hardware
+identity submitted during pairing. The Backend stores that GUID on the
+`SolarPanel` row and keeps using the database integer `SolarPanel.Id` for the
+Frontend. Realtime payloads carry both the Backend id and the module GUID so
+existing command flows keep their integer id while the SoC resolves hardware
+wiring locally from the GUID-backed pin set.
 
 During interactive pairing, the worker reads `GET /api/v1/soc/hardware-types` from
 the Backend and verifies that every configured hardware `Type` key exists in
-that catalog. Missing keys stop pairing on the SoC side before a user code is
-shown, so operators see configuration drift before the device is approved.
+that catalog. It then submits the full hardware manifest to
+`POST /api/v1/soc-pairings/start`. Missing keys stop pairing on the SoC side
+before a user code is shown, so operators see configuration drift before the
+device is approved.
 
 The reference wiring is:
 

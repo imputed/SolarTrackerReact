@@ -50,6 +50,7 @@ public sealed class HardwareTypeCatalogValidatorUnitTests
 
     private static SoCInterfaceClientOptions BuildOptions() => new()
     {
+        HardwareConfigurationGuid = Guid.Parse("11111111-1111-1111-1111-111111111111"),
         I2c = new I2cBusOptions
         {
             BusId = 1,
@@ -59,7 +60,7 @@ public sealed class HardwareTypeCatalogValidatorUnitTests
         [
             new GpioPinSetOptions
             {
-                SolarPanelId = 1,
+                SolarModuleGuid = Guid.Parse("22222222-2222-2222-2222-222222222222"),
                 TiltSensor = new I2cSensorOptions { Type = "MPU6050", MultiplexerChannel = 0, DeviceAddress = 104 },
                 CurrentSensor = new I2cSensorOptions { Type = "INA219", MultiplexerChannel = 1, DeviceAddress = 64 },
                 LinearMotors = [new LinearMotorPinOptions { Type = "L298N", LinearMotorId = 1, MoveUpPin = 17, MoveDownPin = 27 }],

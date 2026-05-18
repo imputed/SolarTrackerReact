@@ -10,6 +10,7 @@ using SolarTracker.Application.Dtos.CurrentMeasuringUnit;
 using SolarTracker.Application.Dtos.HardwareType;
 using SolarTracker.Application.Dtos.InstallationSite;
 using SolarTracker.Application.Dtos.LinearMotor;
+using SolarTracker.Application.Dtos.PanelInstrumentation;
 using SolarTracker.Application.Dtos.SoCDevice;
 using SolarTracker.Application.Dtos.SolarOptimizationScheduleConfiguration;
 using SolarTracker.Application.Dtos.SolarPanel;
@@ -35,6 +36,7 @@ namespace SolarTracker.Api.Serialization;
 [JsonSerializable(typeof(SolarPanelDto))]
 [JsonSerializable(typeof(CreateSolarPanelDto))]
 [JsonSerializable(typeof(UpdateSolarPanelDto))]
+[JsonSerializable(typeof(LivePanelInstrumentationDto))]
 [JsonSerializable(typeof(IReadOnlyList<SolarPanelDto>))]
 [JsonSerializable(typeof(List<SolarPanelDto>))]
 [JsonSerializable(typeof(SolarOptimizationScheduleConfigurationDto))]
@@ -90,6 +92,11 @@ namespace SolarTracker.Api.Serialization;
 [JsonSerializable(typeof(SoCDeviceDto))]
 [JsonSerializable(typeof(IReadOnlyList<SoCDeviceDto>))]
 [JsonSerializable(typeof(List<SoCDeviceDto>))]
+[JsonSerializable(typeof(PairingStartRequestDto))]
+[JsonSerializable(typeof(PairingSolarModuleManifestDto))]
+[JsonSerializable(typeof(PairingSensorManifestDto))]
+[JsonSerializable(typeof(PairingLinearMotorManifestDto))]
+[JsonSerializable(typeof(PairingSolarModuleAssignmentDto))]
 [JsonSerializable(typeof(PairingStartResponseDto))]
 [JsonSerializable(typeof(PairingTokenRequestDto))]
 [JsonSerializable(typeof(PairingPollResultDto))]

@@ -259,6 +259,9 @@ namespace SolarTracker.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<Guid>("HardwareConfigurationGuid")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("InstallationSiteId")
                         .HasColumnType("INTEGER");
 
@@ -266,9 +269,14 @@ namespace SolarTracker.Infrastructure.Migrations
                         .HasMaxLength(128)
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid>("SolarModuleGuid")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("InstallationSiteId");
+
+                    b.HasIndex("SolarModuleGuid");
 
                     b.ToTable("SolarPanels", (string)null);
                 });

@@ -17,6 +17,7 @@ public sealed class SignalRSteeringCommandReceiverUnitTests
     private const int SolarPanelId = 10;
     private const int LinearMotorId = 30;
     private const string ConnectionId = "conn-soc-1";
+    private static readonly Guid SolarModuleGuid = Guid.Parse("4be2072f-bdbd-44a5-b674-3df06040085d");
 
     [Fact]
     public async Task MoveUpAsync_ShouldThrow_WhenInstallationSiteHasNoConnectedDevice()
@@ -32,7 +33,12 @@ public sealed class SignalRSteeringCommandReceiverUnitTests
             NullLogger<SignalRSteeringCommandReceiver>.Instance);
 
         SoCDeviceNotConnectedException exception = await Assert.ThrowsAsync<SoCDeviceNotConnectedException>(
-            () => sut.MoveUpAsync(InstallationSiteId, SolarPanelId, LinearMotorId, CancellationToken.None).AsTask());
+            () => sut.MoveUpAsync(
+                InstallationSiteId,
+                SolarPanelId,
+                SolarModuleGuid,
+                LinearMotorId,
+                CancellationToken.None).AsTask());
 
         Assert.Equal(InstallationSiteId, exception.InstallationSiteId);
     }
@@ -63,19 +69,34 @@ public sealed class SignalRSteeringCommandReceiverUnitTests
         switch (direction)
         {
             case "up":
-                await sut.MoveUpAsync(InstallationSiteId, SolarPanelId, LinearMotorId, cancellationToken);
+                await sut.MoveUpAsync(
+                    InstallationSiteId,
+                    SolarPanelId,
+                    SolarModuleGuid,
+                    LinearMotorId,
+                    cancellationToken);
                 break;
             case "down":
-                await sut.MoveDownAsync(InstallationSiteId, SolarPanelId, LinearMotorId, cancellationToken);
+                await sut.MoveDownAsync(
+                    InstallationSiteId,
+                    SolarPanelId,
+                    SolarModuleGuid,
+                    LinearMotorId,
+                    cancellationToken);
                 break;
             case "stop":
-                await sut.StopAsync(InstallationSiteId, SolarPanelId, LinearMotorId, cancellationToken);
+                await sut.StopAsync(
+                    InstallationSiteId,
+                    SolarPanelId,
+                    SolarModuleGuid,
+                    LinearMotorId,
+                    cancellationToken);
                 break;
         }
 
         proxy.Verify(x => x.SendCoreAsync(
                 expectedMethod,
-                It.Is<object?[]>(args => MatchesLinearMotorRequest(args, SolarPanelId, LinearMotorId)),
+                It.Is<object?[]>(args => MatchesLinearMotorRequest(args, SolarPanelId, SolarModuleGuid, LinearMotorId)),
                 cancellationToken),
             Times.Once);
 
@@ -88,11 +109,16 @@ public sealed class SignalRSteeringCommandReceiverUnitTests
             Times.Once);
     }
 
-    private static bool MatchesLinearMotorRequest(object?[] args, int expectedSolarPanelId, int expectedLinearMotorId)
+    private static bool MatchesLinearMotorRequest(
+        object?[] args,
+        int expectedSolarPanelId,
+        Guid expectedSolarModuleGuid,
+        int expectedLinearMotorId)
     {
         return args.Length == 1
             && args[0] is LinearMotorHardwareRequest request
             && request.SolarPanelId == expectedSolarPanelId
+            && request.SolarModuleGuid == expectedSolarModuleGuid
             && request.LinearMotorId == expectedLinearMotorId;
     }
 }

@@ -2,9 +2,9 @@ namespace SolarTracker.SoCInterface.Application.Configuration;
 
 internal interface IGpioPinSetProvider
 {
-    ConfiguredGpioPinSet GetRequired(int solarPanelId);
+    ConfiguredGpioPinSet GetRequired(Guid solarModuleGuid);
 
-    ConfiguredLinearMotorPinSet GetRequiredLinearMotor(int solarPanelId, int linearMotorId);
+    ConfiguredLinearMotorPinSet GetRequiredLinearMotor(Guid solarModuleGuid, int linearMotorId);
 
     IReadOnlyList<ConfiguredLinearMotorPinSet> ListLinearMotors();
 }

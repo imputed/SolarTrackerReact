@@ -1,7 +1,9 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using SolarTracker.SoCInterface.Application.Authentication;
 using SolarTracker.SoCInterface.Application.HardwareTypes;
 using SolarTracker.SoCInterface.Logging;
+using SolarTracker.SoCInterface.Presentation.Configuration;
 using SolarTracker.SoCContracts.Pairing;
 
 namespace SolarTracker.SoCInterface.Application.Pairing;
@@ -9,10 +11,11 @@ namespace SolarTracker.SoCInterface.Application.Pairing;
 public sealed class PairingFlow(
     ISoCPairingClient client,
     IHardwareTypeCatalogValidator hardwareTypeCatalogValidator,
+    IOptions<SoCInterfaceClientOptions> options,
     IDeviceTokenStore store,
     DeviceTokenHolder holder,
     TimeProvider timeProvider,
-    ILogger<PairingFlow> logger)
+    ILogger<PairingFlow> logger) : ISoCPairingFlow
 {
     private const int MaxConsecutiveTransportFailures = 5;
 
@@ -79,7 +82,8 @@ public sealed class PairingFlow(
     {
         await hardwareTypeCatalogValidator.ValidateAsync(cancellationToken).ConfigureAwait(false);
 
-        PairingStartResponseDto start = await client.StartAsync(cancellationToken).ConfigureAwait(false);
+        PairingStartRequestDto manifest = BuildManifest();
+        PairingStartResponseDto start = await client.StartAsync(manifest, cancellationToken).ConfigureAwait(false);
         SoCInterfaceLog.Application.PairingFlowAwaitingApproval(
             logger,
             start.FormattedUserCode,
@@ -120,5 +124,27 @@ public sealed class PairingFlow(
         cancellationToken.ThrowIfCancellationRequested();
         SoCInterfaceLog.Application.PairingFlowExpired(logger, start.FormattedUserCode);
         return PairingAttemptOutcome.Expired;
+    }
+
+    private PairingStartRequestDto BuildManifest()
+    {
+        SoCInterfaceClientOptions value = options.Value;
+        return new PairingStartRequestDto(
+            value.HardwareConfigurationGuid,
+            value.PinSets.Select(static pinSet => new PairingSolarModuleManifestDto(
+                pinSet.SolarModuleGuid,
+                new PairingSensorManifestDto(
+                    pinSet.TiltSensor.Type,
+                    pinSet.TiltSensor.MultiplexerChannel,
+                    pinSet.TiltSensor.DeviceAddress),
+                new PairingSensorManifestDto(
+                    pinSet.CurrentSensor.Type,
+                    pinSet.CurrentSensor.MultiplexerChannel,
+                    pinSet.CurrentSensor.DeviceAddress),
+                pinSet.LinearMotors.Select(static motor => new PairingLinearMotorManifestDto(
+                    motor.LinearMotorId,
+                    motor.Type,
+                    motor.MoveUpPin,
+                    motor.MoveDownPin)).ToList())).ToList());
     }
 }

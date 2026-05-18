@@ -4,7 +4,7 @@ using SolarTracker.SoCInterface.Domain.Steering;
 namespace SolarTracker.SoCInterface.Application.Configuration;
 
 internal sealed record ConfiguredGpioPinSet(
-    int SolarPanelId,
+    Guid SolarModuleGuid,
     I2cSensorEndpoint TiltSensor,
     I2cSensorEndpoint CurrentSensor,
     IReadOnlyList<LinearMotorPinPair> MotorPinPairs,

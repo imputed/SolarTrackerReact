@@ -16,6 +16,8 @@ public sealed class SoCInterfaceClientOptions
 
     public SoCInterfaceMode Mode { get; set; } = SoCInterfaceMode.Fake;
 
+    public Guid HardwareConfigurationGuid { get; set; }
+
     public PanelSensorCapabilitiesOptions Capabilities { get; set; } = new();
 
     public I2cBusOptions I2c { get; set; } = new();

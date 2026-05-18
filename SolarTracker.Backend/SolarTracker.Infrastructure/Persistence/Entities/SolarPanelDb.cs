@@ -10,6 +10,10 @@ public sealed class SolarPanelDb
 
     public string? SerialNumber { get; set; }
 
+    public Guid SolarModuleGuid { get; set; }
+
+    public Guid HardwareConfigurationGuid { get; set; }
+
     public SolarTrackingConfigurationDb? SolarTrackingConfiguration { get; set; }
 
     public TiltMeasuringUnitDb? TiltMeasuringUnit { get; set; }

@@ -2,4 +2,5 @@ namespace SolarTracker.SoCContracts.Pairing;
 
 public sealed record PairingPollResultDto(
     PairingTokenStatus Status,
-    string? Token);
+    string? Token,
+    IReadOnlyList<PairingSolarModuleAssignmentDto> SolarModules);

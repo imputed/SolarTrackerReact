@@ -19,6 +19,7 @@ public sealed class SignalRTiltMeasuringUnitPositionReaderUnitTests
     private const int InstallationSiteId = 4;
     private const int SolarPanelId = 10;
     private const string ConnectionId = "conn-soc-1";
+    private static readonly Guid SolarModuleGuid = Guid.Parse("22222222-2222-2222-2222-222222222222");
 
     [Fact]
     public async Task GetCurrentPositionAsync_ShouldThrow_WhenInstallationSiteHasNoConnectedDevice()
@@ -35,7 +36,7 @@ public sealed class SignalRTiltMeasuringUnitPositionReaderUnitTests
         TiltMeasuringUnit unit = new() { Id = 3, SolarPanelId = SolarPanelId, GpioPin = 17 };
 
         SoCDeviceNotConnectedException exception = await Assert.ThrowsAsync<SoCDeviceNotConnectedException>(
-            () => sut.GetCurrentPositionAsync(unit, InstallationSiteId, CancellationToken.None).AsTask());
+            () => sut.GetCurrentPositionAsync(unit, InstallationSiteId, SolarModuleGuid, CancellationToken.None).AsTask());
 
         Assert.Equal(InstallationSiteId, exception.InstallationSiteId);
     }
@@ -66,7 +67,11 @@ public sealed class SignalRTiltMeasuringUnitPositionReaderUnitTests
         SignalRTiltMeasuringUnitPositionReader sut = new(hubContext.Object, registry.Object, loggerMock.Object);
         TiltMeasuringUnit unit = new() { Id = 3, SolarPanelId = SolarPanelId, GpioPin = 17 };
 
-        TiltMeasurement measurement = await sut.GetCurrentPositionAsync(unit, InstallationSiteId, CancellationToken.None);
+        TiltMeasurement measurement = await sut.GetCurrentPositionAsync(
+            unit,
+            InstallationSiteId,
+            SolarModuleGuid,
+            CancellationToken.None);
 
         Assert.Equal(37.5d, measurement.Degrees);
         Assert.Equal(sampledAt, measurement.Timestamp);

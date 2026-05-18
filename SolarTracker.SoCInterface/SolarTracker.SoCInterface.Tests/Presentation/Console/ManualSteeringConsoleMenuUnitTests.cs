@@ -59,18 +59,19 @@ public sealed class ManualSteeringConsoleMenuUnitTests
 
     private sealed class TestGpioPinSetProvider : IGpioPinSetProvider
     {
+        private static readonly Guid SolarModuleGuid = Guid.Parse("22222222-2222-2222-2222-222222222222");
         private static readonly ConfiguredLinearMotorPinSet Motor =
-            new(1, 30, new LinearMotorPinPair(17, 27));
+            new(SolarModuleGuid, 30, new LinearMotorPinPair(17, 27));
 
-        public ConfiguredGpioPinSet GetRequired(int solarPanelId) =>
+        public ConfiguredGpioPinSet GetRequired(Guid solarModuleGuid) =>
             new(
-                solarPanelId,
+                solarModuleGuid,
                 new I2cSensorEndpoint("MPU6050", 0, 104),
                 new I2cSensorEndpoint("INA219", 1, 64),
                 [Motor.Pins],
                 [new LinearMotor(Motor.LinearMotorId, Motor.Pins)]);
 
-        public ConfiguredLinearMotorPinSet GetRequiredLinearMotor(int solarPanelId, int linearMotorId) =>
+        public ConfiguredLinearMotorPinSet GetRequiredLinearMotor(Guid solarModuleGuid, int linearMotorId) =>
             Motor;
 
         public IReadOnlyList<ConfiguredLinearMotorPinSet> ListLinearMotors() =>

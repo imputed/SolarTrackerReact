@@ -12,6 +12,8 @@ public static class SoCDevicePairingMapping
             pairing.UserCode,
             SoCPairingUserCode.Format(pairing.UserCode),
             pairing.CreatedAt,
-            pairing.ExpiresAt);
+            pairing.ExpiresAt,
+            pairing.Manifest.HardwareConfigurationGuid,
+            pairing.Manifest.SolarModules.Count);
     }
 }

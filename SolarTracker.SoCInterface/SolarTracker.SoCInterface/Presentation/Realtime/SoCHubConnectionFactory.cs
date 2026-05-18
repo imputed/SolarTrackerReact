@@ -9,23 +9,25 @@ namespace SolarTracker.SoCInterface.Presentation.Realtime;
 internal sealed class SoCHubConnectionFactory(
     IOptions<SoCInterfaceClientOptions> options,
     DeviceTokenHolder tokenHolder,
-    ILoggerFactory loggerFactory)
+    ILoggerFactory loggerFactory) : ISoCHubConnectionFactory
 {
-    internal HubConnection Create()
+    public ISoCHubConnection Create()
     {
         SoCInterfaceClientOptions value = options.Value;
         string hubUrl = $"{value.BackendUrl.TrimEnd('/')}{SoCApiRouteCatalog.SoCInterfaceHubPath}";
 
-        return new HubConnectionBuilder()
+        HubConnection connection = new HubConnectionBuilder()
             .WithUrl(hubUrl, httpOptions =>
             {
                 httpOptions.AccessTokenProvider = () => Task.FromResult<string?>(tokenHolder.Current);
             })
-            .WithAutomaticReconnect(new SoCRetryPolicy(SoCHubConnectionConstants.ReconnectDelays))
+            .WithAutomaticReconnect(new SoCRetryPolicy())
             .ConfigureLogging(builder =>
             {
                 builder.AddProvider(new PassThroughLoggerProvider(loggerFactory));
             })
             .Build();
+
+        return new SignalRSoCHubConnection(connection);
     }
 }

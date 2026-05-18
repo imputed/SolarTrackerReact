@@ -7,7 +7,7 @@ using SolarTracker.SoCInterface.Domain.Sensing;
 using SolarTracker.SoCInterface.Logging;
 using TiltMeasurement = SolarTracker.SoCInterface.Domain.Sensing.TiltMeasurement;
 
-namespace SolarTracker.SoCInterface.Infrastructure.Hardware;
+namespace SolarTracker.SoCInterface.Infrastructure.Hardware.TiltSensor;
 
 internal sealed class GpioTiltSensor(
     TimeProvider timeProvider,

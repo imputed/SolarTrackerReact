@@ -1,3 +1,4 @@
+using SolarTracker.Application.Dtos.PanelInstrumentation;
 using SolarTracker.Application.Dtos.SolarPanel;
 
 namespace SolarTracker.Api.Endpoints.SolarPanels;
@@ -22,6 +23,13 @@ internal static class SolarPanelEndpoints
         group.MapPost("/{id:int}/move-to-optimum", SolarPanelHandlers.MoveToOptimumAsync)
             .WithName("MoveSolarPanelToOptimum")
             .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status404NotFound);
+
+        group.MapPost("/{id:int}/live-instrumentation", SolarPanelHandlers.ReadLiveInstrumentationAsync)
+            .WithName("ReadSolarPanelLiveInstrumentation")
+            .Produces<LivePanelInstrumentationDto>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .Produces(StatusCodes.Status404NotFound);
 

@@ -19,22 +19,31 @@ internal static class LinearMotorEndpoints
             .Produces<LinearMotorDto>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound);
 
-        group.MapPost("/", LinearMotorHandlers.CreateAsync)
-            .WithName("CreateLinearMotor")
-            .Produces<LinearMotorDto>(StatusCodes.Status201Created)
-            .ProducesProblem(StatusCodes.Status500InternalServerError)
-            .ProducesValidationProblem(StatusCodes.Status400BadRequest);
+        group.MapPost("/{id:int}/move-up", LinearMotorSteeringHandlers.MoveUpAsync)
+            .WithName("MoveLinearMotorUp")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status404NotFound);
+
+        group.MapPost("/{id:int}/move-down", LinearMotorSteeringHandlers.MoveDownAsync)
+            .WithName("MoveLinearMotorDown")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status404NotFound);
+
+        group.MapPost("/{id:int}/stop", LinearMotorSteeringHandlers.StopAsync)
+            .WithName("StopLinearMotor")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status404NotFound);
 
         group.MapPut("/{id:int}", LinearMotorHandlers.PutAsync)
             .WithName("UpdateLinearMotor")
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status404NotFound)
             .ProducesValidationProblem(StatusCodes.Status400BadRequest);
-
-        group.MapDelete("/{id:int}", LinearMotorHandlers.DeleteAsync)
-            .WithName("DeleteLinearMotor")
-            .Produces(StatusCodes.Status204NoContent)
-            .Produces(StatusCodes.Status404NotFound);
 
         return app;
     }

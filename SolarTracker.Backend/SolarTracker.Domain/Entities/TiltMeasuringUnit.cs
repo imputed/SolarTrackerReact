@@ -16,9 +16,10 @@ public sealed class TiltMeasuringUnit
     public ValueTask<TiltMeasurement> GetCurrentPosition(
         ITiltMeasuringUnitPositionReader positionReader,
         int installationSiteId,
+        Guid solarModuleGuid,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(positionReader);
-        return positionReader.GetCurrentPositionAsync(this, installationSiteId, cancellationToken);
+        return positionReader.GetCurrentPositionAsync(this, installationSiteId, solarModuleGuid, cancellationToken);
     }
 }

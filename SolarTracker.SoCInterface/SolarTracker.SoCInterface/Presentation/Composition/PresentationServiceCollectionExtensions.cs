@@ -22,7 +22,7 @@ internal static class PresentationServiceCollectionExtensions
         services.AddSingleton<IConsoleIO, SystemConsoleIO>();
         services.AddSingleton<StartupConsoleMenu>();
         services.AddSingleton<ManualSteeringConsoleMenu>();
-        services.AddSingleton<SoCHubConnectionFactory>();
+        services.AddSingleton<ISoCHubConnectionFactory, SoCHubConnectionFactory>();
         services.AddSingleton<SoCHubMethodBindings>();
         services.AddHostedService<SoCInterfaceWorker>();
 

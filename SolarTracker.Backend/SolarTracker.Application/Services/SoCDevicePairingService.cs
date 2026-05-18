@@ -16,6 +16,7 @@ namespace SolarTracker.Application.Services;
 public sealed class SoCDevicePairingService(
     ISoCDevicePairingStore store,
     ISoCDeviceRepository deviceRepository,
+    IHardwarePairingRepository hardwarePairingRepository,
     ISoCDeviceQueryHandler deviceQueryHandler,
     IInstallationSiteQueryHandler installationSiteQueryHandler,
     ISoCConnectionRegistry connectionRegistry,
@@ -31,8 +32,10 @@ public sealed class SoCDevicePairingService(
     private const string UnsupportedPairingStatusTemplate =
         "Unsupported SoC device pairing status '{0}'.";
 
-    public ValueTask<PairingStartResponseDto> StartAsync(CancellationToken cancellationToken)
+    public ValueTask<PairingStartResponseDto> StartAsync(PairingStartRequestDto dto, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(dto);
+
         DateTimeOffset now = timeProvider.GetUtcNow();
         SweepExpired(now);
 
@@ -46,6 +49,7 @@ public sealed class SoCDevicePairingService(
             UserCode = userCode,
             CreatedAt = now,
             ExpiresAt = expiresAt,
+            Manifest = dto,
         };
         store.Add(pairing);
 
@@ -66,18 +70,18 @@ public sealed class SoCDevicePairingService(
 
         SoCDevicePairing? pairing = store.FindByDeviceCode(deviceCode);
         if (pairing is null)
-            return ValueTask.FromResult(new PairingPollResultDto(PairingTokenStatus.Expired, null));
+            return ValueTask.FromResult(new PairingPollResultDto(PairingTokenStatus.Expired, null, []));
 
         if (pairing.IsExpired(now))
         {
             store.Remove(pairing.DeviceCode);
-            return ValueTask.FromResult(new PairingPollResultDto(PairingTokenStatus.Expired, null));
+            return ValueTask.FromResult(new PairingPollResultDto(PairingTokenStatus.Expired, null, []));
         }
 
         return pairing.Status switch
         {
             SoCDevicePairingStatus.Pending =>
-                ValueTask.FromResult(new PairingPollResultDto(PairingTokenStatus.Pending, null)),
+                ValueTask.FromResult(new PairingPollResultDto(PairingTokenStatus.Pending, null, [])),
             SoCDevicePairingStatus.Denied =>
                 ConsumeDenied(pairing),
             SoCDevicePairingStatus.Approved =>
@@ -175,10 +179,13 @@ public sealed class SoCDevicePairingService(
             IsActive = true,
         };
         await deviceRepository.AddAsync(device, cancellationToken);
+        IReadOnlyList<PairingSolarModuleAssignmentDto> solarModules =
+            await hardwarePairingRepository.ApplyAsync(dto.InstallationSiteId, pairing.Manifest, cancellationToken);
 
         pairing.Status = SoCDevicePairingStatus.Approved;
         pairing.IssuedPlaintextToken = plaintextToken;
         pairing.IssuedDeviceId = device.Id;
+        pairing.IssuedSolarModules = solarModules;
 
         ApplicationLog.SoCDevicePairingApproved(logger, userCode, dto.InstallationSiteId, device.Id);
         return Result.Success();
@@ -225,13 +232,16 @@ public sealed class SoCDevicePairingService(
         store.Remove(pairing.DeviceCode);
         if (pairing.IssuedDeviceId.HasValue)
             ApplicationLog.SoCDevicePairingTokenConsumed(logger, pairing.IssuedDeviceId.Value);
-        return ValueTask.FromResult(new PairingPollResultDto(PairingTokenStatus.Approved, token));
+        return ValueTask.FromResult(new PairingPollResultDto(
+            PairingTokenStatus.Approved,
+            token,
+            pairing.IssuedSolarModules));
     }
 
     private ValueTask<PairingPollResultDto> ConsumeDenied(SoCDevicePairing pairing)
     {
         store.Remove(pairing.DeviceCode);
-        return ValueTask.FromResult(new PairingPollResultDto(PairingTokenStatus.Denied, null));
+        return ValueTask.FromResult(new PairingPollResultDto(PairingTokenStatus.Denied, null, []));
     }
 
     private string AllocateUniqueUserCode()

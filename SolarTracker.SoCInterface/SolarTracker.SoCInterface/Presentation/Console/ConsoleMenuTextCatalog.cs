@@ -30,7 +30,7 @@ internal static class ConsoleMenuTextCatalog
     private const string MotorMoveExecutedTemplate = "Motor Move{0} executed for {1}";
     private const string PeriodTemplate = "{0:0.###} {1}";
     private const string LinearMotorOptionTemplate =
-        "({0}) SolarPanelId {1}, LinearMotorId {2}, up pin {3}, down pin {4}";
+        "({0}) SolarModuleGuid {1}, LinearMotorId {2}, up pin {3}, down pin {4}";
 
     internal static readonly string PairingSelection =
         StartupPairingOptionNumber.ToString(CultureInfo.InvariantCulture);
@@ -103,7 +103,7 @@ internal static class ConsoleMenuTextCatalog
             CultureInfo.InvariantCulture,
             LinearMotorOptionTemplate,
             optionNumber,
-            motor.SolarPanelId,
+            motor.SolarModuleGuid,
             motor.LinearMotorId,
             motor.Pins.MoveUpPin,
             motor.Pins.MoveDownPin);

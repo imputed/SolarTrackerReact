@@ -20,7 +20,7 @@ alwaysApply: false
 - The hub-method name passed to the logger must come from a `SoCInterfaceHubMethods.Client.*` constant, never a string literal.
 - The level is `Information` by default. Downgrade individual events to `Debug` only by changing the `[LoggerMessage]` `Level` on `RealtimeLog`, never via runtime filters scattered across the bindings file.
 - The payload parameter is the wire DTO. `{@Payload}` destructures the public members; payloads must remain free of secrets and credential-bearing fields.
-- `EventId` range `5100-5199` is reserved for inbound/outbound hub traffic. Connect/reconnect lifecycle keeps the existing `5001-5007` range.
+- `EventId` range `5100-5199` is reserved for inbound/outbound hub traffic. Connect/reconnect lifecycle uses the `5001-5009` range.
 
 # Centralised Runtime Strings
 

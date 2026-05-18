@@ -11,7 +11,10 @@ internal sealed class SolarPanelDbConfiguration : IEntityTypeConfiguration<Solar
         entity.ToTable("SolarPanels");
         entity.HasKey(e => e.Id);
         entity.HasIndex(e => e.InstallationSiteId);
+        entity.HasIndex(e => e.SolarModuleGuid);
         entity.Property(e => e.SerialNumber).HasMaxLength(128);
+        entity.Property(e => e.SolarModuleGuid).IsRequired();
+        entity.Property(e => e.HardwareConfigurationGuid).IsRequired();
 
         entity.HasOne(e => e.InstallationSite)
             .WithMany(e => e.SolarPanels)

@@ -13,6 +13,7 @@ public sealed class FakeTiltMeasuringUnitPositionReader(
     public ValueTask<TiltMeasurement> GetCurrentPositionAsync(
         TiltMeasuringUnit unit,
         int installationSiteId,
+        Guid solarModuleGuid,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(unit);

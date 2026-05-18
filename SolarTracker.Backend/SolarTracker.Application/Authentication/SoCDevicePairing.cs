@@ -1,3 +1,5 @@
+using SolarTracker.SoCContracts.Pairing;
+
 namespace SolarTracker.Application.Authentication;
 
 public sealed class SoCDevicePairing
@@ -10,11 +12,15 @@ public sealed class SoCDevicePairing
 
     public required DateTimeOffset ExpiresAt { get; init; }
 
+    public required PairingStartRequestDto Manifest { get; init; }
+
     public SoCDevicePairingStatus Status { get; set; } = SoCDevicePairingStatus.Pending;
 
     public string? IssuedPlaintextToken { get; set; }
 
     public int? IssuedDeviceId { get; set; }
+
+    public IReadOnlyList<PairingSolarModuleAssignmentDto> IssuedSolarModules { get; set; } = [];
 
     public bool IsExpired(DateTimeOffset now) => now >= ExpiresAt;
 }

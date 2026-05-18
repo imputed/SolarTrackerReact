@@ -4,4 +4,6 @@ public sealed record PairingPendingDto(
     string UserCode,
     string FormattedUserCode,
     DateTimeOffset CreatedAt,
-    DateTimeOffset ExpiresAt);
+    DateTimeOffset ExpiresAt,
+    Guid HardwareConfigurationGuid,
+    int SolarModuleCount);

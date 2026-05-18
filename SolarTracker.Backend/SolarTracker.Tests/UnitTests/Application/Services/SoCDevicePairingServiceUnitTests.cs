@@ -21,7 +21,7 @@ public sealed class SoCDevicePairingServiceUnitTests
     {
         SoCDevicePairingServiceFixture fixture = new();
 
-        PairingStartResponseDto response = await fixture.Service.StartAsync(CancellationToken.None);
+        PairingStartResponseDto response = await fixture.StartAsync();
 
         Assert.False(string.IsNullOrWhiteSpace(response.DeviceCode));
         Assert.False(string.IsNullOrWhiteSpace(response.UserCode));
@@ -41,7 +41,7 @@ public sealed class SoCDevicePairingServiceUnitTests
     public async Task PollAsync_ShouldReturnPending_WhenPairingIsStillPending()
     {
         SoCDevicePairingServiceFixture fixture = new();
-        PairingStartResponseDto start = await fixture.Service.StartAsync(CancellationToken.None);
+        PairingStartResponseDto start = await fixture.StartAsync();
 
         PairingPollResultDto result = await fixture.Service.PollAsync(start.DeviceCode, CancellationToken.None);
 
@@ -64,7 +64,7 @@ public sealed class SoCDevicePairingServiceUnitTests
     public async Task PollAsync_ShouldReturnExpiredAndRemovePairing_WhenPairingHasExpired()
     {
         SoCDevicePairingServiceFixture fixture = new();
-        PairingStartResponseDto start = await fixture.Service.StartAsync(CancellationToken.None);
+        PairingStartResponseDto start = await fixture.StartAsync();
 
         fixture.TimeProvider.Advance(TimeSpan.FromSeconds(start.ExpiresInSeconds + 1));
 
@@ -78,7 +78,7 @@ public sealed class SoCDevicePairingServiceUnitTests
     public async Task ApproveAsync_ShouldPersistDeviceAndMarkPairingApproved_WhenPendingAndSiteFree()
     {
         SoCDevicePairingServiceFixture fixture = new();
-        PairingStartResponseDto start = await fixture.Service.StartAsync(CancellationToken.None);
+        PairingStartResponseDto start = await fixture.StartAsync();
         fixture.SetupInstallationSite(7);
         fixture.SetupNoExistingDevice(7);
         fixture.CaptureAddedDeviceId(42);
@@ -118,7 +118,7 @@ public sealed class SoCDevicePairingServiceUnitTests
     public async Task ApproveAsync_ShouldReturnNotFound_WhenInstallationSiteIsMissing()
     {
         SoCDevicePairingServiceFixture fixture = new();
-        PairingStartResponseDto start = await fixture.Service.StartAsync(CancellationToken.None);
+        PairingStartResponseDto start = await fixture.StartAsync();
         fixture.SetupMissingInstallationSite(99);
 
         Result result = await fixture.Service.ApproveAsync(
@@ -136,7 +136,7 @@ public sealed class SoCDevicePairingServiceUnitTests
     public async Task ApproveAsync_ShouldFail_WhenInstallationSiteHasConnectedDevice()
     {
         SoCDevicePairingServiceFixture fixture = new();
-        PairingStartResponseDto start = await fixture.Service.StartAsync(CancellationToken.None);
+        PairingStartResponseDto start = await fixture.StartAsync();
         fixture.SetupInstallationSite(7);
         fixture.SetupExistingDevice(7, existingDeviceId: 13, isConnected: true);
 
@@ -159,7 +159,7 @@ public sealed class SoCDevicePairingServiceUnitTests
     public async Task ApproveAsync_ShouldReplaceStaleDevice_WhenInstallationSiteHasDisconnectedDevice()
     {
         SoCDevicePairingServiceFixture fixture = new();
-        PairingStartResponseDto start = await fixture.Service.StartAsync(CancellationToken.None);
+        PairingStartResponseDto start = await fixture.StartAsync();
         fixture.SetupInstallationSite(7);
         fixture.SetupExistingDevice(7, existingDeviceId: 13, isConnected: false);
         fixture.CaptureAddedDeviceId(42);
@@ -187,7 +187,7 @@ public sealed class SoCDevicePairingServiceUnitTests
     public async Task ApproveAsync_ShouldFail_WhenPairingIsAlreadyResolved()
     {
         SoCDevicePairingServiceFixture fixture = new();
-        PairingStartResponseDto start = await fixture.Service.StartAsync(CancellationToken.None);
+        PairingStartResponseDto start = await fixture.StartAsync();
         fixture.Store.FindByUserCode(start.UserCode)!.Status = SoCDevicePairingStatus.Denied;
 
         Result result = await fixture.Service.ApproveAsync(
@@ -203,7 +203,7 @@ public sealed class SoCDevicePairingServiceUnitTests
     public async Task PollAsync_ShouldReturnApprovedAndConsumeToken_WhenPairingWasApproved()
     {
         SoCDevicePairingServiceFixture fixture = new();
-        PairingStartResponseDto start = await fixture.Service.StartAsync(CancellationToken.None);
+        PairingStartResponseDto start = await fixture.StartAsync();
         fixture.SetupInstallationSite(7);
         fixture.SetupNoExistingDevice(7);
         fixture.CaptureAddedDeviceId(42);
@@ -223,7 +223,7 @@ public sealed class SoCDevicePairingServiceUnitTests
     public async Task DenyAsync_ShouldMarkPairingDenied_WhenPending()
     {
         SoCDevicePairingServiceFixture fixture = new();
-        PairingStartResponseDto start = await fixture.Service.StartAsync(CancellationToken.None);
+        PairingStartResponseDto start = await fixture.StartAsync();
 
         Result result = await fixture.Service.DenyAsync(start.UserCode, CancellationToken.None);
 
@@ -235,7 +235,7 @@ public sealed class SoCDevicePairingServiceUnitTests
     public async Task PollAsync_ShouldReturnDeniedAndRemovePairing_WhenPairingWasDenied()
     {
         SoCDevicePairingServiceFixture fixture = new();
-        PairingStartResponseDto start = await fixture.Service.StartAsync(CancellationToken.None);
+        PairingStartResponseDto start = await fixture.StartAsync();
         await fixture.Service.DenyAsync(start.UserCode, CancellationToken.None);
 
         PairingPollResultDto result = await fixture.Service.PollAsync(start.DeviceCode, CancellationToken.None);
@@ -259,9 +259,9 @@ public sealed class SoCDevicePairingServiceUnitTests
     public async Task ListPendingAsync_ShouldOnlyReturnPendingAndNotExpired()
     {
         SoCDevicePairingServiceFixture fixture = new();
-        PairingStartResponseDto pending = await fixture.Service.StartAsync(CancellationToken.None);
+        PairingStartResponseDto pending = await fixture.StartAsync();
 
-        PairingStartResponseDto deniedStart = await fixture.Service.StartAsync(CancellationToken.None);
+        PairingStartResponseDto deniedStart = await fixture.StartAsync();
         await fixture.Service.DenyAsync(deniedStart.UserCode, CancellationToken.None);
 
         IReadOnlyList<PairingPendingDto> result = await fixture.Service.ListPendingAsync(CancellationToken.None);
@@ -274,7 +274,7 @@ public sealed class SoCDevicePairingServiceUnitTests
     public async Task ListPendingAsync_ShouldSweepExpiredPairings()
     {
         SoCDevicePairingServiceFixture fixture = new();
-        PairingStartResponseDto start = await fixture.Service.StartAsync(CancellationToken.None);
+        PairingStartResponseDto start = await fixture.StartAsync();
 
         fixture.TimeProvider.Advance(TimeSpan.FromSeconds(start.ExpiresInSeconds + 1));
 
@@ -292,6 +292,8 @@ public sealed class SoCDevicePairingServiceUnitTests
 
         public Mock<ISoCDeviceRepository> DeviceRepository { get; } = new();
 
+        public Mock<IHardwarePairingRepository> HardwarePairingRepository { get; } = new();
+
         public Mock<ISoCDeviceQueryHandler> DeviceQueryHandler { get; } = new();
 
         public Mock<IInstallationSiteQueryHandler> InstallationSiteQueryHandler { get; } = new();
@@ -305,12 +307,16 @@ public sealed class SoCDevicePairingServiceUnitTests
             Service = new SoCDevicePairingService(
                 Store,
                 DeviceRepository.Object,
+                HardwarePairingRepository.Object,
                 DeviceQueryHandler.Object,
                 InstallationSiteQueryHandler.Object,
                 ConnectionRegistry.Object,
                 TimeProvider,
                 NullLogger<SoCDevicePairingService>.Instance);
         }
+
+        public ValueTask<PairingStartResponseDto> StartAsync() =>
+            Service.StartAsync(BuildManifest(), CancellationToken.None);
 
         public void SetupInstallationSite(int id)
         {
@@ -361,7 +367,24 @@ public sealed class SoCDevicePairingServiceUnitTests
                 .Setup(x => x.AddAsync(It.IsAny<SoCDevice>(), It.IsAny<CancellationToken>()))
                 .Callback<SoCDevice, CancellationToken>((device, _) => device.Id = assignedId)
                 .Returns(ValueTask.CompletedTask);
+            HardwarePairingRepository
+                .Setup(x => x.ApplyAsync(It.IsAny<int>(), It.IsAny<PairingStartRequestDto>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync([new PairingSolarModuleAssignmentDto(10, BuildSolarModuleGuid())]);
         }
+
+        private static PairingStartRequestDto BuildManifest() =>
+            new(
+                Guid.Parse("11111111-1111-1111-1111-111111111111"),
+                [
+                    new PairingSolarModuleManifestDto(
+                        BuildSolarModuleGuid(),
+                        new PairingSensorManifestDto("MPU6050", 0, 104),
+                        new PairingSensorManifestDto("INA219", 1, 64),
+                        [new PairingLinearMotorManifestDto(1, "L298N", 17, 27)]),
+                ]);
+
+        private static Guid BuildSolarModuleGuid() =>
+            Guid.Parse("22222222-2222-2222-2222-222222222222");
     }
 
     private sealed class AdvanceableTimeProvider(DateTimeOffset start) : TimeProvider

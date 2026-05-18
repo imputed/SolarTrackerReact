@@ -1,10 +1,12 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
 using SolarTracker.SoCInterface.Application.Authentication;
 using SolarTracker.SoCInterface.Application.HardwareTypes;
 using SolarTracker.SoCInterface.Application.Pairing;
+using SolarTracker.SoCInterface.Presentation.Configuration;
 using SolarTracker.SoCContracts.Pairing;
 
 namespace SolarTracker.SoCInterface.Tests.Application.Pairing;
@@ -22,11 +24,11 @@ public sealed class PairingFlowUnitTests
         FakeTimeProvider timeProvider = new(new DateTimeOffset(2026, 5, 13, 12, 0, 0, TimeSpan.Zero));
         Mock<ISoCPairingClient> client = new();
         client
-            .Setup(c => c.StartAsync(It.IsAny<CancellationToken>()))
+            .Setup(c => c.StartAsync(It.IsAny<PairingStartRequestDto>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(BuildStartResponse());
         client
             .Setup(c => c.PollAsync("device-code", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new PairingPollResultDto(PairingTokenStatus.Approved, "issued-token"));
+            .ReturnsAsync(new PairingPollResultDto(PairingTokenStatus.Approved, "issued-token", []));
 
         Mock<IDeviceTokenStore> store = new();
         store
@@ -37,6 +39,7 @@ public sealed class PairingFlowUnitTests
         PairingFlow flow = new(
             client.Object,
             BuildPassingHardwareTypeCatalogValidator().Object,
+            BuildOptions(),
             store.Object,
             holder,
             timeProvider,
@@ -55,15 +58,15 @@ public sealed class PairingFlowUnitTests
         FakeTimeProvider timeProvider = new(new DateTimeOffset(2026, 5, 13, 12, 0, 0, TimeSpan.Zero));
         Mock<ISoCPairingClient> client = new();
         client
-            .SetupSequence(c => c.StartAsync(It.IsAny<CancellationToken>()))
+            .SetupSequence(c => c.StartAsync(It.IsAny<PairingStartRequestDto>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(BuildStartResponse("device-1", "USERCODE"))
             .ReturnsAsync(BuildStartResponse("device-2", "USERCODE2"));
         client
             .Setup(c => c.PollAsync("device-1", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new PairingPollResultDto(PairingTokenStatus.Denied, null));
+            .ReturnsAsync(new PairingPollResultDto(PairingTokenStatus.Denied, null, []));
         client
             .Setup(c => c.PollAsync("device-2", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new PairingPollResultDto(PairingTokenStatus.Approved, "issued-token"));
+            .ReturnsAsync(new PairingPollResultDto(PairingTokenStatus.Approved, "issued-token", []));
 
         Mock<IDeviceTokenStore> store = new();
         store
@@ -74,6 +77,7 @@ public sealed class PairingFlowUnitTests
         PairingFlow flow = new(
             client.Object,
             BuildPassingHardwareTypeCatalogValidator().Object,
+            BuildOptions(),
             store.Object,
             holder,
             timeProvider,
@@ -83,7 +87,9 @@ public sealed class PairingFlowUnitTests
         await DriveUntilCompleted(run, timeProvider);
 
         Assert.Equal("issued-token", holder.Current);
-        client.Verify(c => c.StartAsync(It.IsAny<CancellationToken>()), Times.Exactly(2));
+        client.Verify(
+            c => c.StartAsync(It.IsAny<PairingStartRequestDto>(), It.IsAny<CancellationToken>()),
+            Times.Exactly(2));
     }
 
     [Fact]
@@ -92,12 +98,12 @@ public sealed class PairingFlowUnitTests
         FakeTimeProvider timeProvider = new(new DateTimeOffset(2026, 5, 13, 12, 0, 0, TimeSpan.Zero));
         Mock<ISoCPairingClient> client = new();
         client
-            .SetupSequence(c => c.StartAsync(It.IsAny<CancellationToken>()))
+            .SetupSequence(c => c.StartAsync(It.IsAny<PairingStartRequestDto>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new HttpRequestException("Connection refused"))
             .ReturnsAsync(BuildStartResponse());
         client
             .Setup(c => c.PollAsync("device-code", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new PairingPollResultDto(PairingTokenStatus.Approved, "issued-token"));
+            .ReturnsAsync(new PairingPollResultDto(PairingTokenStatus.Approved, "issued-token", []));
 
         Mock<IDeviceTokenStore> store = new();
         store
@@ -111,6 +117,7 @@ public sealed class PairingFlowUnitTests
         PairingFlow flow = new(
             client.Object,
             BuildPassingHardwareTypeCatalogValidator().Object,
+            BuildOptions(),
             store.Object,
             holder,
             timeProvider,
@@ -120,7 +127,9 @@ public sealed class PairingFlowUnitTests
         await DriveUntilCompleted(run, timeProvider);
 
         Assert.Equal("issued-token", holder.Current);
-        client.Verify(c => c.StartAsync(It.IsAny<CancellationToken>()), Times.Exactly(2));
+        client.Verify(
+            c => c.StartAsync(It.IsAny<PairingStartRequestDto>(), It.IsAny<CancellationToken>()),
+            Times.Exactly(2));
         VerifyLogged(logger, LogLevel.Error, expectedEventId: 3049, Times.Once());
     }
 
@@ -130,12 +139,12 @@ public sealed class PairingFlowUnitTests
         FakeTimeProvider timeProvider = new(new DateTimeOffset(2026, 5, 13, 12, 0, 0, TimeSpan.Zero));
         Mock<ISoCPairingClient> client = new();
         client
-            .SetupSequence(c => c.StartAsync(It.IsAny<CancellationToken>()))
+            .SetupSequence(c => c.StartAsync(It.IsAny<PairingStartRequestDto>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new TaskCanceledException("HTTP timeout"))
             .ReturnsAsync(BuildStartResponse());
         client
             .Setup(c => c.PollAsync("device-code", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new PairingPollResultDto(PairingTokenStatus.Approved, "issued-token"));
+            .ReturnsAsync(new PairingPollResultDto(PairingTokenStatus.Approved, "issued-token", []));
 
         Mock<IDeviceTokenStore> store = new();
         store
@@ -149,6 +158,7 @@ public sealed class PairingFlowUnitTests
         PairingFlow flow = new(
             client.Object,
             BuildPassingHardwareTypeCatalogValidator().Object,
+            BuildOptions(),
             store.Object,
             holder,
             timeProvider,
@@ -167,7 +177,7 @@ public sealed class PairingFlowUnitTests
         FakeTimeProvider timeProvider = new(new DateTimeOffset(2026, 5, 13, 12, 0, 0, TimeSpan.Zero));
         Mock<ISoCPairingClient> client = new();
         client
-            .Setup(c => c.StartAsync(It.IsAny<CancellationToken>()))
+            .Setup(c => c.StartAsync(It.IsAny<PairingStartRequestDto>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new HttpRequestException("Connection refused"));
 
         Mock<IDeviceTokenStore> store = new();
@@ -179,6 +189,7 @@ public sealed class PairingFlowUnitTests
         PairingFlow flow = new(
             client.Object,
             BuildPassingHardwareTypeCatalogValidator().Object,
+            BuildOptions(),
             store.Object,
             holder,
             timeProvider,
@@ -190,7 +201,7 @@ public sealed class PairingFlowUnitTests
 
         Assert.Equal(MaxConsecutiveTransportFailures, ex.Attempts);
         client.Verify(
-            c => c.StartAsync(It.IsAny<CancellationToken>()),
+            c => c.StartAsync(It.IsAny<PairingStartRequestDto>(), It.IsAny<CancellationToken>()),
             Times.Exactly(MaxConsecutiveTransportFailures));
         VerifyLogged(logger, LogLevel.Error, expectedEventId: 3049, Times.Exactly(MaxConsecutiveTransportFailures - 1));
         VerifyLogged(logger, LogLevel.Critical, expectedEventId: 3050, Times.Once());
@@ -215,6 +226,7 @@ public sealed class PairingFlowUnitTests
         PairingFlow flow = new(
             client.Object,
             hardwareTypeCatalogValidator.Object,
+            BuildOptions(),
             store.Object,
             holder,
             timeProvider,
@@ -223,7 +235,9 @@ public sealed class PairingFlowUnitTests
         Task run = flow.RunAsync(CancellationToken.None);
 
         await Assert.ThrowsAsync<HardwareTypeCatalogValidationException>(() => run);
-        client.Verify(c => c.StartAsync(It.IsAny<CancellationToken>()), Times.Never);
+        client.Verify(
+            c => c.StartAsync(It.IsAny<PairingStartRequestDto>(), It.IsAny<CancellationToken>()),
+            Times.Never);
         store.Verify(s => s.SaveAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         VerifyLogged(logger, LogLevel.Critical, expectedEventId: 3051, Times.Once());
     }
@@ -247,6 +261,22 @@ public sealed class PairingFlowUnitTests
             .Returns(ValueTask.CompletedTask);
         return validator;
     }
+
+    private static IOptions<SoCInterfaceClientOptions> BuildOptions() =>
+        Options.Create(new SoCInterfaceClientOptions
+        {
+            HardwareConfigurationGuid = Guid.Parse("11111111-1111-1111-1111-111111111111"),
+            PinSets =
+            [
+                new GpioPinSetOptions
+                {
+                    SolarModuleGuid = Guid.Parse("22222222-2222-2222-2222-222222222222"),
+                    TiltSensor = new I2cSensorOptions { Type = "MPU6050", MultiplexerChannel = 0, DeviceAddress = 104 },
+                    CurrentSensor = new I2cSensorOptions { Type = "INA219", MultiplexerChannel = 1, DeviceAddress = 64 },
+                    LinearMotors = [new LinearMotorPinOptions { Type = "L298N", LinearMotorId = 1, MoveUpPin = 17, MoveDownPin = 27 }],
+                },
+            ],
+        });
 
     private static async Task DriveUntilCompleted(Task task, FakeTimeProvider timeProvider)
     {

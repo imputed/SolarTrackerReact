@@ -19,7 +19,7 @@ internal static class ApplicationServiceCollectionExtensions
         services.AddSingleton<IGpioPinSetProvider, ConfiguredGpioPinSetProvider>();
         services.AddSingleton<IHardwareTypeCatalogValidator, HardwareTypeCatalogValidator>();
         services.AddSingleton<DeviceTokenHolder>();
-        services.AddSingleton<PairingFlow>();
+        services.AddSingleton<ISoCPairingFlow, PairingFlow>();
         return services;
     }
 }

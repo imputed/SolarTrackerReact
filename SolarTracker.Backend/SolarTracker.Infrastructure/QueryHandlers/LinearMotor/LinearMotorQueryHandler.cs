@@ -6,6 +6,7 @@ using SolarTracker.Infrastructure.Persistence;
 using SolarTracker.Infrastructure.Persistence.Entities;
 using SolarTracker.Infrastructure.Persistence.Mapping;
 using LinearMotorEntity = SolarTracker.Domain.Entities.LinearMotor;
+using SolarPanelEntity = SolarTracker.Domain.Entities.SolarPanel;
 
 namespace SolarTracker.Infrastructure.QueryHandlers.LinearMotor;
 
@@ -18,6 +19,17 @@ public sealed class LinearMotorQueryHandler(SolarTrackerDbContext dbContext) : I
             .FirstOrDefaultAsync(motor => motor.Id == id, cancellationToken);
 
         return row?.ToDomain();
+    }
+
+    public async ValueTask<SolarPanelEntity?> GetOwningSolarPanelAsync(int id, CancellationToken cancellationToken)
+    {
+        var row = await dbContext.SolarPanels
+            .AsNoTracking()
+            .Include(panel => panel.LinearMotors)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(panel => panel.LinearMotors.Any(motor => motor.Id == id), cancellationToken);
+
+        return row?.ToDomain(loadChildren: true);
     }
 
     public async ValueTask<IReadOnlyList<LinearMotorEntity>> AnalyzeAsync(

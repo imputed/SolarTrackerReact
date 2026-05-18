@@ -20,6 +20,7 @@ internal sealed class SignalRTiltMeasuringUnitPositionReader(
     public async ValueTask<TiltMeasurement> GetCurrentPositionAsync(
         TiltMeasuringUnit unit,
         int installationSiteId,
+        Guid solarModuleGuid,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(unit);
@@ -27,7 +28,7 @@ internal sealed class SignalRTiltMeasuringUnitPositionReader(
         string connectionId = registry.GetConnectionIdByInstallationSite(installationSiteId)
             ?? throw new SoCDeviceNotConnectedException(installationSiteId);
 
-        SolarPanelHardwareRequest request = new(unit.SolarPanelId);
+        SolarPanelHardwareRequest request = new(unit.SolarPanelId, solarModuleGuid);
 
         RealtimeLog.BackendQueryInvoked(
             logger,

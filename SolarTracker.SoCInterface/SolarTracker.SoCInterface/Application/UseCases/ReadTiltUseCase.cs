@@ -11,9 +11,9 @@ internal sealed class ReadTiltUseCase(
     IGpioPinSetProvider pinSetProvider,
     ILogger<ReadTiltUseCase> logger)
 {
-    internal async ValueTask<TiltMeasurement> ExecuteAsync(int solarPanelId, CancellationToken cancellationToken)
+    internal async ValueTask<TiltMeasurement> ExecuteAsync(Guid solarModuleGuid, CancellationToken cancellationToken)
     {
-        I2cSensorEndpoint endpoint = pinSetProvider.GetRequired(solarPanelId).TiltSensor;
+        I2cSensorEndpoint endpoint = pinSetProvider.GetRequired(solarModuleGuid).TiltSensor;
         TiltMeasurement measurement = await sensor.ReadAsync(endpoint, cancellationToken).ConfigureAwait(false);
         SoCInterfaceLog.Application.ReadTilt(logger, measurement.Degrees, endpoint.MultiplexerChannel);
         return measurement;

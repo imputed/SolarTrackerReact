@@ -31,6 +31,14 @@ internal static class ApiProblemCatalog
     private const string TiltMeasuringUnitPersistenceFailedDetailTemplate =
         "Tilt measuring unit {0} could not be loaded after creation.";
     private const string SolarPanelMovementFailedTitle = "Solar panel movement failed";
+    private const string SolarPanelLiveInstrumentationFailedTitle = "Live panel instrumentation failed";
+    private const string SolarPanelLiveInstrumentationRateLimitedTitle = "Live panel instrumentation rate limited";
+    private const string SolarPanelLiveInstrumentationRateLimitedDetailTemplate =
+        "Please wait {0} second before requesting another live measurement for this panel.";
+    private const string LinearMotorCommandFailedTitle = "Linear motor command failed";
+    private const string LinearMotorCommandRateLimitedTitle = "Linear motor command rate limited";
+    private const string LinearMotorCommandRateLimitedDetailTemplate =
+        "Please wait {0} second before sending another move command to this linear motor.";
     private const string SoCDevicePairingConflictTitle = "SoC device pairing conflict";
 
     internal static Dictionary<string, string[]> RouteIdMustEqualBodyId() =>
@@ -78,6 +86,30 @@ internal static class ApiProblemCatalog
 
     internal static (string Title, string Detail) SolarPanelMovementFailed(string detail) =>
         (SolarPanelMovementFailedTitle, detail);
+
+    internal static (string Title, string Detail) SolarPanelLiveInstrumentationFailed(string detail) =>
+        (SolarPanelLiveInstrumentationFailedTitle, detail);
+
+    internal static (string Title, string Detail) SolarPanelLiveInstrumentationRateLimited(int retryAfterSeconds) =>
+        (
+            SolarPanelLiveInstrumentationRateLimitedTitle,
+            string.Format(
+                CultureInfo.InvariantCulture,
+                SolarPanelLiveInstrumentationRateLimitedDetailTemplate,
+                retryAfterSeconds)
+        );
+
+    internal static (string Title, string Detail) LinearMotorCommandFailed(string detail) =>
+        (LinearMotorCommandFailedTitle, detail);
+
+    internal static (string Title, string Detail) LinearMotorCommandRateLimited(int retryAfterSeconds) =>
+        (
+            LinearMotorCommandRateLimitedTitle,
+            string.Format(
+                CultureInfo.InvariantCulture,
+                LinearMotorCommandRateLimitedDetailTemplate,
+                retryAfterSeconds)
+        );
 
     internal static (string Title, string Detail) SoCDevicePairingConflict(string detail) =>
         (SoCDevicePairingConflictTitle, detail);

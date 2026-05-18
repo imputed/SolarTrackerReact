@@ -11,10 +11,11 @@ namespace SolarTracker.SoCInterface.Tests.Application.UseCases;
 
 public sealed class StopSteeringUseCaseUnitTests
 {
+    private static readonly Guid SolarModuleGuid = Guid.Parse("22222222-2222-2222-2222-222222222222");
+
     [Fact]
     public async Task ExecuteAsync_DelegatesToActuatorStop()
     {
-        const int solarPanelId = 10;
         const int linearMotorId = 30;
         Mock<ILinearMotorActuator> actuator = new(MockBehavior.Strict);
         LinearMotorPinPair pins = new(moveUpPin: 17, moveDownPin: 27);
@@ -24,10 +25,10 @@ public sealed class StopSteeringUseCaseUnitTests
 
         StopSteeringUseCase useCase = new(
             actuator.Object,
-            BuildPinSetProvider(solarPanelId),
+            BuildPinSetProvider(),
             NullLogger<StopSteeringUseCase>.Instance);
 
-        await useCase.ExecuteAsync(solarPanelId, linearMotorId, CancellationToken.None);
+        await useCase.ExecuteAsync(SolarModuleGuid, linearMotorId, CancellationToken.None);
 
         actuator.Verify(
             a => a.StopAsync(pins, It.IsAny<CancellationToken>()),
@@ -35,7 +36,7 @@ public sealed class StopSteeringUseCaseUnitTests
         actuator.VerifyNoOtherCalls();
     }
 
-    private static IGpioPinSetProvider BuildPinSetProvider(int solarPanelId)
+    private static IGpioPinSetProvider BuildPinSetProvider()
     {
         SoCInterfaceClientOptions options = new()
         {
@@ -43,7 +44,7 @@ public sealed class StopSteeringUseCaseUnitTests
             [
                 new GpioPinSetOptions
                 {
-                    SolarPanelId = solarPanelId,
+                    SolarModuleGuid = SolarModuleGuid,
                     TiltSensor = new I2cSensorOptions { Type = "MPU6050", MultiplexerChannel = 0, DeviceAddress = 104 },
                     CurrentSensor = new I2cSensorOptions { Type = "INA219", MultiplexerChannel = 1, DeviceAddress = 64 },
                     LinearMotors = [new LinearMotorPinOptions { LinearMotorId = 30, MoveUpPin = 17, MoveDownPin = 27 }],

@@ -65,7 +65,7 @@ internal sealed class ManualSteeringConsoleMenu(
             if (input == ConsoleMenuTextCatalog.StopSelection)
             {
                 await stopSteering
-                    .ExecuteAsync(selectedMotor.SolarPanelId, selectedMotor.LinearMotorId, cancellationToken)
+                    .ExecuteAsync(selectedMotor.SolarModuleGuid, selectedMotor.LinearMotorId, cancellationToken)
                     .ConfigureAwait(false);
                 console.WriteLine(ConsoleMenuTextCatalog.StopApplied);
                 continue;
@@ -86,7 +86,7 @@ internal sealed class ManualSteeringConsoleMenu(
             if (input == ConsoleMenuTextCatalog.ExitSelection)
             {
                 await stopSteering
-                    .ExecuteAsync(selectedMotor.SolarPanelId, selectedMotor.LinearMotorId, cancellationToken)
+                    .ExecuteAsync(selectedMotor.SolarModuleGuid, selectedMotor.LinearMotorId, cancellationToken)
                     .ConfigureAwait(false);
                 console.WriteLine(ConsoleMenuTextCatalog.ExitingManualSteering);
                 return;
@@ -103,11 +103,11 @@ internal sealed class ManualSteeringConsoleMenu(
         CancellationToken cancellationToken)
     {
         await applySteering
-            .ExecuteAsync(selectedMotor.SolarPanelId, selectedMotor.LinearMotorId, direction, cancellationToken)
+            .ExecuteAsync(selectedMotor.SolarModuleGuid, selectedMotor.LinearMotorId, direction, cancellationToken)
             .ConfigureAwait(false);
         await Task.Delay(executionPeriod, timeProvider, cancellationToken).ConfigureAwait(false);
         await stopSteering
-            .ExecuteAsync(selectedMotor.SolarPanelId, selectedMotor.LinearMotorId, cancellationToken)
+            .ExecuteAsync(selectedMotor.SolarModuleGuid, selectedMotor.LinearMotorId, cancellationToken)
             .ConfigureAwait(false);
         console.WriteLine(ConsoleMenuTextCatalog.MotorMoveExecuted(direction, executionPeriod));
     }

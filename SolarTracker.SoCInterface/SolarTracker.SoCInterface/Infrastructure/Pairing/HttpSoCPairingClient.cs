@@ -8,10 +8,12 @@ namespace SolarTracker.SoCInterface.Infrastructure.Pairing;
 
 public sealed class HttpSoCPairingClient(HttpClient httpClient) : ISoCPairingClient
 {
-    public async ValueTask<PairingStartResponseDto> StartAsync(CancellationToken cancellationToken)
+    public async ValueTask<PairingStartResponseDto> StartAsync(
+        PairingStartRequestDto request,
+        CancellationToken cancellationToken)
     {
         using HttpResponseMessage response = await httpClient
-            .PostAsync(SoCApiRouteCatalog.SoCPairingStartPath, content: null, cancellationToken)
+            .PostAsJsonAsync(SoCApiRouteCatalog.SoCPairingStartPath, request, cancellationToken)
             .ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
 

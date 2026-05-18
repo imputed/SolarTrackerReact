@@ -11,6 +11,7 @@ public sealed class MovePanelToTargetMappingUnitTests
 {
     private static MovePanelToTargetRequest BuildRequest() => new(
         SolarPanelId: 10,
+        SolarModuleGuid: Guid.Parse("22222222-2222-2222-2222-222222222222"),
         TargetDegrees: 45d,
         ThresholdDegrees: 0.5d,
         StepDurationMs: 250,

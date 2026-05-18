@@ -27,7 +27,8 @@ internal sealed class SignalRPanelInstrumentationReader(
 
         var request = new ReadPanelInstrumentationRequest(
             panel.InstallationSiteId,
-            panel.Id);
+            panel.Id,
+            panel.SolarModuleGuid);
 
         RealtimeLog.BackendQueryInvoked(
             logger,

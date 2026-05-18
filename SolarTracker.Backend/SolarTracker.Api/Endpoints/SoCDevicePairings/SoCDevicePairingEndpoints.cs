@@ -12,7 +12,8 @@ internal static class SoCDevicePairingEndpoints
 
         group.MapPost("/start", SoCDevicePairingHandlers.StartAsync)
             .WithName("StartSoCDevicePairing")
-            .Produces<PairingStartResponseDto>(StatusCodes.Status200OK);
+            .Produces<PairingStartResponseDto>(StatusCodes.Status200OK)
+            .ProducesValidationProblem(StatusCodes.Status400BadRequest);
 
         group.MapPost("/token", SoCDevicePairingHandlers.PollAsync)
             .WithName("PollSoCDevicePairingToken")

@@ -20,6 +20,7 @@ public sealed class SoCHubMethodBindingsUnitTests
 {
     private const int SolarPanelId = 10;
     private const int LinearMotorId = 30;
+    private static readonly Guid SolarModuleGuid = Guid.Parse("22222222-2222-2222-2222-222222222222");
 
     [Fact]
     public async Task HandleMoveUpAsync_DrivesActuatorAndLogsCommandReceived()
@@ -32,7 +33,9 @@ public sealed class SoCHubMethodBindingsUnitTests
         Mock<ILogger<SoCHubMethodBindings>> bindingsLogger = new();
         SoCHubMethodBindings sut = BuildBindings(bindingsLogger, actuator: actuator.Object);
 
-        await sut.HandleMoveUpAsync(new LinearMotorHardwareRequest(SolarPanelId, LinearMotorId), CancellationToken.None);
+        await sut.HandleMoveUpAsync(
+            new LinearMotorHardwareRequest(SolarPanelId, SolarModuleGuid, LinearMotorId),
+            CancellationToken.None);
 
         actuator.Verify(
             a => a.DriveAsync(It.IsAny<LinearMotorPinPair>(), SteeringDirection.Up, It.IsAny<CancellationToken>()),
@@ -56,7 +59,7 @@ public sealed class SoCHubMethodBindingsUnitTests
         SoCHubMethodBindings sut = BuildBindings(bindingsLogger, tiltSensor: sensor.Object);
 
         TiltReadResponse response = await sut.HandleReadTiltAsync(
-            new SolarPanelHardwareRequest(SolarPanelId),
+            new SolarPanelHardwareRequest(SolarPanelId, SolarModuleGuid),
             CancellationToken.None);
 
         Assert.Equal(42.5d, response.Degrees);
@@ -90,7 +93,10 @@ public sealed class SoCHubMethodBindingsUnitTests
             timeProvider: new FakeTimeProvider(sampledAt));
 
         ReadPanelInstrumentationResponse response = await sut.HandleReadPanelInstrumentationAsync(
-            new ReadPanelInstrumentationRequest(InstallationSiteId: 4, SolarPanelId: SolarPanelId),
+            new ReadPanelInstrumentationRequest(
+                InstallationSiteId: 4,
+                SolarPanelId: SolarPanelId,
+                SolarModuleGuid: SolarModuleGuid),
             CancellationToken.None);
 
         Assert.Equal(PanelInstrumentationSampleStatus.Complete, response.Status);
@@ -152,7 +158,7 @@ public sealed class SoCHubMethodBindingsUnitTests
             [
                 new GpioPinSetOptions
                 {
-                    SolarPanelId = SolarPanelId,
+                    SolarModuleGuid = SolarModuleGuid,
                     TiltSensor = new I2cSensorOptions { Type = "MPU6050", MultiplexerChannel = 0, DeviceAddress = 104 },
                     CurrentSensor = new I2cSensorOptions { Type = "INA219", MultiplexerChannel = 1, DeviceAddress = 64 },
                     LinearMotors = [new LinearMotorPinOptions { LinearMotorId = LinearMotorId, MoveUpPin = 22, MoveDownPin = 23 }],

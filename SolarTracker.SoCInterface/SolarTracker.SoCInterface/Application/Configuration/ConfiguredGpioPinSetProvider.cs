@@ -7,11 +7,11 @@ namespace SolarTracker.SoCInterface.Application.Configuration;
 
 internal sealed class ConfiguredGpioPinSetProvider(IOptions<SoCInterfaceClientOptions> options) : IGpioPinSetProvider
 {
-    public ConfiguredGpioPinSet GetRequired(int solarPanelId)
+    public ConfiguredGpioPinSet GetRequired(Guid solarModuleGuid)
     {
-        GpioPinSetOptions pinSet = options.Value.PinSets.FirstOrDefault(p => p.SolarPanelId == solarPanelId)
+        GpioPinSetOptions pinSet = options.Value.PinSets.FirstOrDefault(p => p.SolarModuleGuid == solarModuleGuid)
             ?? throw new InvalidOperationException(
-                SoCInterfaceConfigurationTextCatalog.PinSetNotFound(solarPanelId));
+                SoCInterfaceConfigurationTextCatalog.PinSetNotFound(solarModuleGuid));
 
         LinearMotorPinPair[] motorPinPairs = [.. pinSet.LinearMotors
             .Select(static motor => new LinearMotorPinPair(motor.MoveUpPin, motor.MoveDownPin))];
@@ -21,25 +21,25 @@ internal sealed class ConfiguredGpioPinSetProvider(IOptions<SoCInterfaceClientOp
                 new LinearMotorPinPair(motor.MoveUpPin, motor.MoveDownPin)))];
 
         return new ConfiguredGpioPinSet(
-            pinSet.SolarPanelId,
+            pinSet.SolarModuleGuid,
             ToDomain(pinSet.TiltSensor),
             ToDomain(pinSet.CurrentSensor),
             motorPinPairs,
             linearMotors);
     }
 
-    public ConfiguredLinearMotorPinSet GetRequiredLinearMotor(int solarPanelId, int linearMotorId)
+    public ConfiguredLinearMotorPinSet GetRequiredLinearMotor(Guid solarModuleGuid, int linearMotorId)
     {
-        GpioPinSetOptions pinSet = options.Value.PinSets.FirstOrDefault(p => p.SolarPanelId == solarPanelId)
+        GpioPinSetOptions pinSet = options.Value.PinSets.FirstOrDefault(p => p.SolarModuleGuid == solarModuleGuid)
             ?? throw new InvalidOperationException(
-                SoCInterfaceConfigurationTextCatalog.PinSetNotFound(solarPanelId));
+                SoCInterfaceConfigurationTextCatalog.PinSetNotFound(solarModuleGuid));
 
         LinearMotorPinOptions motor = pinSet.LinearMotors.FirstOrDefault(m => m.LinearMotorId == linearMotorId)
             ?? throw new InvalidOperationException(
-                SoCInterfaceConfigurationTextCatalog.LinearMotorPinSetNotFound(solarPanelId, linearMotorId));
+                SoCInterfaceConfigurationTextCatalog.LinearMotorPinSetNotFound(solarModuleGuid, linearMotorId));
 
         return new ConfiguredLinearMotorPinSet(
-            pinSet.SolarPanelId,
+            pinSet.SolarModuleGuid,
             motor.LinearMotorId,
             new LinearMotorPinPair(motor.MoveUpPin, motor.MoveDownPin));
     }
@@ -52,14 +52,14 @@ internal sealed class ConfiguredGpioPinSetProvider(IOptions<SoCInterfaceClientOp
             foreach (LinearMotorPinOptions motor in pinSet.LinearMotors)
             {
                 linearMotors.Add(new ConfiguredLinearMotorPinSet(
-                    pinSet.SolarPanelId,
+                    pinSet.SolarModuleGuid,
                     motor.LinearMotorId,
                     new LinearMotorPinPair(motor.MoveUpPin, motor.MoveDownPin)));
             }
         }
 
         return linearMotors
-            .OrderBy(motor => motor.SolarPanelId)
+            .OrderBy(motor => motor.SolarModuleGuid)
             .ThenBy(motor => motor.LinearMotorId)
             .ToList();
     }

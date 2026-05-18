@@ -48,21 +48,29 @@ internal sealed class SoCHubMethodBindings(
     {
         SoCInterfaceLog.Realtime.CommandReceived(logger, SoCInterfaceHubMethods.Client.MoveUp, request);
         return RunAsync(SoCInterfaceHubMethods.Client.MoveUp, () =>
-            applySteering.ExecuteAsync(request.SolarPanelId, request.LinearMotorId, SteeringDirection.Up, cancellationToken).AsTask());
+            applySteering.ExecuteAsync(
+                request.SolarModuleGuid,
+                request.LinearMotorId,
+                SteeringDirection.Up,
+                cancellationToken).AsTask());
     }
 
     internal Task HandleMoveDownAsync(LinearMotorHardwareRequest request, CancellationToken cancellationToken)
     {
         SoCInterfaceLog.Realtime.CommandReceived(logger, SoCInterfaceHubMethods.Client.MoveDown, request);
         return RunAsync(SoCInterfaceHubMethods.Client.MoveDown, () =>
-            applySteering.ExecuteAsync(request.SolarPanelId, request.LinearMotorId, SteeringDirection.Down, cancellationToken).AsTask());
+            applySteering.ExecuteAsync(
+                request.SolarModuleGuid,
+                request.LinearMotorId,
+                SteeringDirection.Down,
+                cancellationToken).AsTask());
     }
 
     internal Task HandleStopAsync(LinearMotorHardwareRequest request, CancellationToken cancellationToken)
     {
         SoCInterfaceLog.Realtime.CommandReceived(logger, SoCInterfaceHubMethods.Client.Stop, request);
         return RunAsync(SoCInterfaceHubMethods.Client.Stop, () =>
-            stopSteering.ExecuteAsync(request.SolarPanelId, request.LinearMotorId, cancellationToken).AsTask());
+            stopSteering.ExecuteAsync(request.SolarModuleGuid, request.LinearMotorId, cancellationToken).AsTask());
     }
 
     internal async Task<TiltReadResponse> HandleReadTiltAsync(
@@ -71,7 +79,7 @@ internal sealed class SoCHubMethodBindings(
     {
         SoCInterfaceLog.Realtime.QueryReceived(logger, SoCInterfaceHubMethods.Client.ReadTilt, request);
         TiltMeasurement measurement = await readTilt
-            .ExecuteAsync(request.SolarPanelId, cancellationToken)
+            .ExecuteAsync(request.SolarModuleGuid, cancellationToken)
             .ConfigureAwait(false);
         TiltReadResponse response = measurement.ToWire();
         SoCInterfaceLog.Realtime.QueryResponseReturned(logger, SoCInterfaceHubMethods.Client.ReadTilt, response);

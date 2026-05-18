@@ -33,6 +33,7 @@ internal sealed class SignalRPanelMovementExecutor(
 
         var request = new MovePanelToTargetRequest(
             SolarPanelId: panel.Id,
+            SolarModuleGuid: panel.SolarModuleGuid,
             TargetDegrees: targetDegrees,
             ThresholdDegrees: panel.SolarTrackingConfiguration.PositionThresholdDegrees,
             StepDurationMs: panel.SolarTrackingConfiguration.StepDurationMs,

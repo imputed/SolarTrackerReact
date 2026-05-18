@@ -10,6 +10,8 @@ public static class SolarPanelMapping
             entity.Id,
             entity.InstallationSiteId,
             entity.SerialNumber,
+            entity.SolarModuleGuid,
+            entity.HardwareConfigurationGuid,
             entity.TiltMeasuringUnit?.ToDto(),
             entity.CurrentMeasuringUnit?.ToDto(),
             entity.LinearMotors.Select(static motor => motor.ToDto()).ToList());
@@ -19,6 +21,8 @@ public static class SolarPanelMapping
         {
             InstallationSiteId = dto.InstallationSiteId,
             SerialNumber = dto.SerialNumber,
+            SolarModuleGuid = Guid.Empty,
+            HardwareConfigurationGuid = Guid.Empty,
             SolarTrackingConfiguration = null,
             TiltMeasuringUnit = null,
             CurrentMeasuringUnit = null,
@@ -31,6 +35,8 @@ public static class SolarPanelMapping
             Id = dto.Id,
             InstallationSiteId = dto.InstallationSiteId,
             SerialNumber = dto.SerialNumber,
+            SolarModuleGuid = Guid.Empty,
+            HardwareConfigurationGuid = Guid.Empty,
             SolarTrackingConfiguration = null,
             TiltMeasuringUnit = null,
             CurrentMeasuringUnit = null,

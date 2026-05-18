@@ -40,7 +40,8 @@ is not allowed anywhere; physical hardware lives in the SoC project.
 
 - `InstallationSite` (root location): name plus WGS84 coordinates, owns a
   collection of `SolarPanel`.
-- `SolarPanel`: belongs to one `InstallationSite`, optionally carries
+- `SolarPanel`: belongs to one `InstallationSite`, stores the paired SoC
+  `SolarModuleGuid` plus the `HardwareConfigurationGuid`, and optionally carries
   - a `TiltMeasuringUnit` (one GPIO pin, reads `TiltMeasurement` in `0..90` deg),
   - a `CurrentMeasuringUnit` (one GPIO pin, reads milliamperes),
   - a collection of `LinearMotor` (two GPIO pins each, move-up + move-down).
@@ -106,16 +107,27 @@ Standard analyze + CRUD plus:
 | Method | Path                              | Purpose                                                                                                            |
 | ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `POST` | `/{id}/move-to-optimum`           | Triggers one optimisation pass for the panel. `204` on success, `404` if unknown, `409 Conflict` on validation/movement failure or when tracking is disabled. |
+| `POST` | `/{id}/live-instrumentation`      | Triggers a fresh SoC measurement for the panel via `ReadPanelInstrumentation` and returns nullable tilt/current values plus `timestampUtc`; it does not read or persist `PanelInstrumentationSample` rows. Limited to one request per panel per second and returns `429 Too Many Requests` with `Retry-After` when exceeded. |
 | `GET`  | `/{solarPanelId}/tracking-configuration` | Read the per-panel tracking configuration (threshold, step duration, max steps, `enabled`).                |
 | `PUT`  | `/{solarPanelId}/tracking-configuration` | Upsert the per-panel tracking configuration. The `enabled` flag controls automatic optimisation per panel.  |
 
 ### Hardware Components
 
-Standard analyze + CRUD for each:
+Hardware rows are created by SoC pairing. The public API keeps analyze, `GET`,
+and `PUT` for display/edit workflows, but no longer exposes create or delete
+routes for these component types:
 
 - `/api/v1/linear-motors`
 - `/api/v1/tilt-measuring-units`
 - `/api/v1/current-measuring-units`
+
+Linear motors additionally expose manual steering commands:
+
+| Method | Path                       | Purpose |
+| ------ | -------------------------- | ------- |
+| `POST` | `/api/v1/linear-motors/{id}/move-up` | Sends `MoveUp` to the SoC for the motor's owning panel. `204` on success, `404` when the motor or panel is missing, `409` when no SoC is connected, and `429` with `Retry-After` when the one-command-per-second motor limit is exceeded. |
+| `POST` | `/api/v1/linear-motors/{id}/move-down` | Sends `MoveDown` with the same response semantics and per-motor one-second rate limit. |
+| `POST` | `/api/v1/linear-motors/{id}/stop` | Sends `Stop` for the motor. It is never rate-limited so safety stops can pass through during a cooldown. |
 
 ### Schedules and Samples
 
@@ -143,13 +155,13 @@ OAuth 2.0 Device Authorization Grant (RFC 8628) style flow. The SoC initiates pa
 
 | Method | Path                       | Auth      | Purpose                                                                                                          |
 | ------ | -------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------- |
-| `POST` | `/start`                   | anonymous | SoC requests a new pairing. Returns `deviceCode` (43-char Base64Url secret), `userCode` (8-char), `formattedUserCode`, `verificationUri` (`/pairings`), `intervalSeconds` (5), `expiresInSeconds` (600). |
-| `POST` | `/token`                   | anonymous | SoC polls with `{deviceCode}`. Response is always `200 OK` with a `PairingPollResultDto` carrying `status` (`Pending` / `Approved` / `Expired` / `Denied`) plus the plaintext `token` on `Approved`. The backend consumes the approved pairing on first read. |
-| `GET`  | `/pending`                 | anonymous | Frontend lists currently pending pairings (`userCode`, `formattedUserCode`, `createdAt`, `expiresAt`). Approved/denied pairings are not listed. |
-| `POST` | `/{userCode}/approve`      | anonymous | Frontend approves a pending pairing with `{installationSiteId, name}`. Creates the `SoCDevice`, hashes the freshly generated token, attaches the plaintext to the in-memory pairing entry so the SoC's next `/token` poll returns it. |
+| `POST` | `/start`                   | anonymous | SoC requests a new pairing with a hardware manifest (`hardwareConfigurationGuid`, one `solarModuleGuid` per module, sensor type/channel/address values, and motor pin values). Returns `deviceCode`, `userCode`, `formattedUserCode`, `verificationUri` (`/pairings`), `intervalSeconds` (5), `expiresInSeconds` (600). |
+| `POST` | `/token`                   | anonymous | SoC polls with `{deviceCode}`. Response is always `200 OK` with `status` (`Pending` / `Approved` / `Expired` / `Denied`), the plaintext `token` on `Approved`, and the assigned `{solarPanelId, solarModuleGuid}` mappings. The backend consumes the approved pairing on first read. |
+| `GET`  | `/pending`                 | anonymous | Frontend lists currently pending pairings (`userCode`, `formattedUserCode`, `createdAt`, `expiresAt`, `hardwareConfigurationGuid`, `solarModuleCount`). Approved/denied pairings are not listed. |
+| `POST` | `/{userCode}/approve`      | anonymous | Frontend approves a pending pairing with `{installationSiteId, name}`. Creates the `SoCDevice`, creates or links `SolarPanel` rows by module GUID, applies hardware rows from the manifest, hashes the freshly generated token, and attaches the plaintext to the in-memory pairing entry so the SoC's next `/token` poll returns it. |
 | `POST` | `/{userCode}/deny`         | anonymous | Frontend denies a pending pairing. The SoC's next `/token` poll returns `status = Denied` and the SoC restarts the flow. |
 
-Pairing state lives in an in-memory `ISoCDevicePairingStore` (`InMemorySoCDevicePairingStore`). Pairings expire after 10 minutes regardless of status. Approved pairings whose token is never polled disappear with the TTL; the underlying `SoCDevice` then becomes orphaned and must be revoked by an operator. The pairing endpoints are intentionally anonymous today; tightening them is a tracked follow-up.
+Pairing state lives in an in-memory `ISoCDevicePairingStore` (`InMemorySoCDevicePairingStore`) and retains the submitted manifest until approval. Pairings expire after 10 minutes regardless of status. When approving a request for a site that already has the same `HardwareConfigurationGuid`, existing motor/sensor row values are preserved for matching module GUIDs. If the configuration GUID differs, existing hardware entries under that site are replaced from the submitted SoC config. Sensor persistence intentionally stays on the minimal current schema; I2C bus/channel/address details remain in the SoC config and manifest validation rather than new database columns. Approved pairings whose token is never polled disappear with the TTL; the underlying `SoCDevice` then becomes orphaned and must be revoked by an operator. The pairing endpoints are intentionally anonymous today; tightening them is a tracked follow-up.
 
 ## Realtime Hub
 
@@ -171,11 +183,11 @@ Pairing state lives in an in-memory `ISoCDevicePairingStore` (`InMemorySoCDevice
 
 | Method                    | Direction                              | Payload                                                          | Used by                                                                                |
 | ------------------------- | -------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `MoveUp`                  | Fire-and-forget (`SendAsync`)          | `SteeringPinPair`                                                | Manual UI steering (reserved).                                                         |
-| `MoveDown`                | Fire-and-forget                        | `SteeringPinPair`                                                | Manual UI steering (reserved).                                                         |
-| `Stop`                    | Fire-and-forget                        | `SteeringPinPair`                                                | Manual UI steering (reserved).                                                         |
-| `ReadTilt`                | Request/response (`InvokeAsync`)       | `int gpioPin` -> `TiltReadResponse`                              | Read-only tilt aggregation.                                                            |
-| `ReadPanelInstrumentation` | Request/response                       | `ReadPanelInstrumentationRequest` -> `ReadPanelInstrumentationResponse` (`PanelInstrumentationSampleStatus`) | Background instrumentation capture.                                                    |
+| `MoveUp`                  | Fire-and-forget (`SendAsync`)          | `LinearMotorHardwareRequest` with backend panel id, module GUID, and motor id | Manual UI steering.                                                                    |
+| `MoveDown`                | Fire-and-forget                        | `LinearMotorHardwareRequest`                                     | Manual UI steering.                                                                    |
+| `Stop`                    | Fire-and-forget                        | `LinearMotorHardwareRequest`                                     | Manual UI steering and automatic safety stop.                                          |
+| `ReadTilt`                | Request/response (`InvokeAsync`)       | `SolarPanelHardwareRequest` with backend panel id and module GUID -> `TiltReadResponse` | Read-only tilt aggregation.                                                            |
+| `ReadPanelInstrumentation` | Request/response                       | `ReadPanelInstrumentationRequest` -> `ReadPanelInstrumentationResponse` (`PanelInstrumentationSampleStatus`) | Background instrumentation capture and manual live measurement from the Frontend.       |
 | `MovePanelToTarget`       | Request/response                       | `MovePanelToTargetRequest` -> `MovePanelToTargetResponse` (`PanelMoveOutcome`) | Closed-loop autonomous optimization. Returns the final tilt or a failure diagnostic.   |
 
 The SoC does not invoke any server-side hub method today.
@@ -186,7 +198,7 @@ The Application layer talks to hardware exclusively through
 `SolarTracker.Domain.Abstractions`:
 
 - `IPanelMovementExecutor.MoveToTargetAsync(SolarPanel, targetDegrees, ...)`
-- `ISteeringCommandReceiver.MoveUpAsync / MoveDownAsync / StopAsync(installationSiteId, ...)`
+- `ISteeringCommandReceiver.MoveUpAsync / MoveDownAsync / StopAsync(installationSiteId, solarPanelId, solarModuleGuid, linearMotorId, ...)`
 - `ITiltMeasuringUnitPositionReader.GetCurrentPositionAsync(installationSiteId, TiltMeasuringUnit, ...)`
 - `IPanelInstrumentationReader.ReadAsync(SolarPanel, ...)`
 
@@ -322,6 +334,10 @@ dotnet run   --project SolarTracker.Backend/SolarTracker.Api
 dotnet test  SolarTracker.Backend/SolarTracker.Tests/SolarTracker.Tests.csproj -c Debug
 docker compose build backend
 ```
+
+Standalone `dotnet run` uses
+`SolarTracker.Api/Properties/launchSettings.json` and binds the HTTP profile to
+`http://localhost:8080`, matching the local Frontend `dev:standalone` script.
 
 The Docker build uses the repository root as context so the restore and publish
 stages can include both `SolarTracker.Backend/` and the shared

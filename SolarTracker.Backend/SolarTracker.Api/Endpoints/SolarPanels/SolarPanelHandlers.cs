@@ -1,15 +1,20 @@
+using System.Globalization;
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Logging;
 using SolarTracker.Application.Interfaces.QueryHandlers;
 using SolarTracker.Application.Interfaces.Services;
+using SolarTracker.Application.Realtime;
 using SolarTracker.Application.Mapping;
 using SolarTracker.Application.Results;
+using SolarTracker.Domain.Abstractions;
+using SolarTracker.Domain.ValueObjects;
 using SolarTracker.Api.Errors;
 using SolarTracker.Api.Infrastructure;
 using SolarTracker.Api.Logging;
 using SolarTracker.Api.Routing;
 using SolarTracker.Domain.Entities;
+using SolarTracker.Application.Dtos.PanelInstrumentation;
 using SolarTracker.Application.Dtos.SolarPanel;
 using SolarTracker.Application.Analysis.SolarPanel;
 
@@ -62,6 +67,49 @@ internal static class SolarPanelHandlers
     {
         SolarPanel? entity = await queryHandler.GetByIdAsync(id, cancellationToken);
         return entity is null ? TypedResults.NotFound() : TypedResults.Ok(entity.ToDto());
+    }
+
+    internal static async Task<Results<Ok<LivePanelInstrumentationDto>, NotFound, ProblemHttpResult>> ReadLiveInstrumentationAsync(
+        int id,
+        ISolarPanelQueryHandler queryHandler,
+        IPanelInstrumentationReader reader,
+        ILivePanelInstrumentationRateLimiter rateLimiter,
+        ILoggerFactory loggerFactory,
+        HttpContext httpContext,
+        CancellationToken cancellationToken)
+    {
+        SolarPanel? panel = await queryHandler.GetByIdAsync(id, cancellationToken);
+        if (panel is null)
+            return TypedResults.NotFound();
+
+        LivePanelInstrumentationRateLimitLease lease = rateLimiter.TryAcquire(panel.Id);
+        if (!lease.IsAcquired)
+        {
+            int retryAfterSeconds = Math.Max(1, (int)Math.Ceiling(lease.RetryAfter.TotalSeconds));
+            httpContext.Response.Headers.RetryAfter =
+                retryAfterSeconds.ToString(CultureInfo.InvariantCulture);
+            var problem = ApiProblemCatalog.SolarPanelLiveInstrumentationRateLimited(retryAfterSeconds);
+            return TypedResults.Problem(
+                title: problem.Title,
+                detail: problem.Detail,
+                statusCode: StatusCodes.Status429TooManyRequests);
+        }
+
+        try
+        {
+            PanelInstrumentationReadResult result = await reader.ReadAsync(panel, cancellationToken);
+            return TypedResults.Ok(result.ToDto(panel.Id));
+        }
+        catch (SoCDeviceNotConnectedException ex)
+        {
+            ILogger logger = loggerFactory.CreateLogger(typeof(SolarPanelHandlers).FullName!);
+            ApiLog.SolarPanelLiveInstrumentationConflict(logger, id, ex.Message);
+            var problem = ApiProblemCatalog.SolarPanelLiveInstrumentationFailed(ex.Message);
+            return TypedResults.Problem(
+                title: problem.Title,
+                detail: problem.Detail,
+                statusCode: StatusCodes.Status409Conflict);
+        }
     }
 
     internal static async Task<Results<Created<SolarPanelDto>, ValidationProblem, ProblemHttpResult>> CreateAsync(

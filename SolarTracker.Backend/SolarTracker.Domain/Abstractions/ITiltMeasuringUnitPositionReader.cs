@@ -8,5 +8,6 @@ public interface ITiltMeasuringUnitPositionReader
     ValueTask<TiltMeasurement> GetCurrentPositionAsync(
         TiltMeasuringUnit unit,
         int installationSiteId,
+        Guid solarModuleGuid,
         CancellationToken cancellationToken);
 }

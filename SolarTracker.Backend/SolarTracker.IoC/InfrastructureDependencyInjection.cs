@@ -38,6 +38,7 @@ public static class DependencyInjection
 
         services.AddScoped<IInstallationSiteRepository, InstallationSiteRepository>();
         services.AddScoped<ISolarPanelRepository, SolarPanelRepository>();
+        services.AddScoped<IHardwarePairingRepository, HardwarePairingRepository>();
         services.AddScoped<ILinearMotorRepository, LinearMotorRepository>();
         services.AddScoped<ITiltMeasuringUnitRepository, TiltMeasuringUnitRepository>();
         services.AddScoped<ICurrentMeasuringUnitRepository, CurrentMeasuringUnitRepository>();

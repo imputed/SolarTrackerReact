@@ -1,9 +1,8 @@
-using Microsoft.Extensions.Logging;
 using SolarTracker.SoCInterface.Domain.Abstractions;
 using SolarTracker.SoCInterface.Domain.Steering;
 using SolarTracker.SoCInterface.Logging;
 
-namespace SolarTracker.SoCInterface.Infrastructure.Hardware;
+namespace SolarTracker.SoCInterface.Infrastructure.Hardware.Actuator;
 
 internal sealed class FakeLinearMotorActuator(ILogger<FakeLinearMotorActuator> logger) : ILinearMotorActuator
 {

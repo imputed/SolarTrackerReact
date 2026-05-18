@@ -4,7 +4,7 @@ using SolarTracker.SoCInterface.Domain.Abstractions;
 using SolarTracker.SoCInterface.Domain.Steering;
 using SolarTracker.SoCInterface.Logging;
 
-namespace SolarTracker.SoCInterface.Infrastructure.Hardware;
+namespace SolarTracker.SoCInterface.Infrastructure.Hardware.Actuator;
 
 internal sealed class GpioLinearMotorActuator(ILogger<GpioLinearMotorActuator> logger) : ILinearMotorActuator
 {

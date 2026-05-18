@@ -10,11 +10,17 @@ namespace SolarTracker.Api.Endpoints.SoCDevicePairings;
 
 internal static class SoCDevicePairingHandlers
 {
-    internal static async Task<Ok<PairingStartResponseDto>> StartAsync(
+    internal static async Task<Results<Ok<PairingStartResponseDto>, ValidationProblem>> StartAsync(
+        PairingStartRequestDto dto,
+        IValidator<PairingStartRequestDto> validator,
         ISoCDevicePairingService service,
         CancellationToken cancellationToken)
     {
-        PairingStartResponseDto response = await service.StartAsync(cancellationToken);
+        FluentValidation.Results.ValidationResult validation = await validator.ValidateAsync(dto, cancellationToken);
+        if (!validation.IsValid)
+            return validation.ToValidationProblem();
+
+        PairingStartResponseDto response = await service.StartAsync(dto, cancellationToken);
         return TypedResults.Ok(response);
     }
 

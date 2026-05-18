@@ -8,6 +8,8 @@ internal sealed class SoCInterfaceClientOptionsValidator : IValidateOptions<SoCI
     {
         List<string> failures = [];
         AddI2cFailures(options.I2c, failures);
+        if (options.HardwareConfigurationGuid == Guid.Empty)
+            failures.Add(SoCInterfaceConfigurationTextCatalog.HardwareConfigurationGuidRequired());
 
         if (options.PinSets.Count == 0)
         {
@@ -15,20 +17,20 @@ internal sealed class SoCInterfaceClientOptionsValidator : IValidateOptions<SoCI
             return ValidateOptionsResult.Fail(failures);
         }
 
-        HashSet<int> solarPanelIds = [];
+        HashSet<Guid> solarModuleGuids = [];
         foreach (GpioPinSetOptions pinSet in options.PinSets)
         {
-            if (pinSet.SolarPanelId <= 0)
-                failures.Add(SoCInterfaceConfigurationTextCatalog.InvalidSolarPanelId(pinSet.SolarPanelId));
+            if (pinSet.SolarModuleGuid == Guid.Empty)
+                failures.Add(SoCInterfaceConfigurationTextCatalog.InvalidSolarModuleGuid(pinSet.SolarModuleGuid));
 
-            if (!solarPanelIds.Add(pinSet.SolarPanelId))
-                failures.Add(SoCInterfaceConfigurationTextCatalog.DuplicateSolarPanelPinSet(pinSet.SolarPanelId));
+            if (!solarModuleGuids.Add(pinSet.SolarModuleGuid))
+                failures.Add(SoCInterfaceConfigurationTextCatalog.DuplicateSolarModulePinSet(pinSet.SolarModuleGuid));
 
             if (pinSet.LinearMotors.Count == 0)
-                failures.Add(SoCInterfaceConfigurationTextCatalog.PinSetLinearMotorRequired(pinSet.SolarPanelId));
+                failures.Add(SoCInterfaceConfigurationTextCatalog.PinSetLinearMotorRequired(pinSet.SolarModuleGuid));
 
-            AddSensorFailures(pinSet.SolarPanelId, nameof(GpioPinSetOptions.TiltSensor), pinSet.TiltSensor, failures);
-            AddSensorFailures(pinSet.SolarPanelId, nameof(GpioPinSetOptions.CurrentSensor), pinSet.CurrentSensor, failures);
+            AddSensorFailures(pinSet.SolarModuleGuid, nameof(GpioPinSetOptions.TiltSensor), pinSet.TiltSensor, failures);
+            AddSensorFailures(pinSet.SolarModuleGuid, nameof(GpioPinSetOptions.CurrentSensor), pinSet.CurrentSensor, failures);
             AddDuplicatePinFailures(pinSet, failures);
         }
 
@@ -47,14 +49,14 @@ internal sealed class SoCInterfaceClientOptionsValidator : IValidateOptions<SoCI
     }
 
     private static void AddSensorFailures(
-        int solarPanelId,
+        Guid solarModuleGuid,
         string sensorName,
         I2cSensorOptions? sensor,
         List<string> failures)
     {
         if (sensor is null)
         {
-            failures.Add(SoCInterfaceConfigurationTextCatalog.MissingSensor(solarPanelId, sensorName));
+            failures.Add(SoCInterfaceConfigurationTextCatalog.MissingSensor(solarModuleGuid, sensorName));
             return;
         }
 
@@ -84,10 +86,10 @@ internal sealed class SoCInterfaceClientOptionsValidator : IValidateOptions<SoCI
         foreach (LinearMotorPinOptions motor in pinSet.LinearMotors)
         {
             if (motor.LinearMotorId <= 0)
-                failures.Add(SoCInterfaceConfigurationTextCatalog.InvalidLinearMotorId(pinSet.SolarPanelId, motor.LinearMotorId));
+                failures.Add(SoCInterfaceConfigurationTextCatalog.InvalidLinearMotorId(pinSet.SolarModuleGuid, motor.LinearMotorId));
 
             if (!linearMotorIds.Add(motor.LinearMotorId))
-                failures.Add(SoCInterfaceConfigurationTextCatalog.DuplicateLinearMotor(pinSet.SolarPanelId, motor.LinearMotorId));
+                failures.Add(SoCInterfaceConfigurationTextCatalog.DuplicateLinearMotor(pinSet.SolarModuleGuid, motor.LinearMotorId));
 
             AddHardwareTypeFailure(nameof(LinearMotorPinOptions), motor.Type, failures);
             AddPin(pinSet, motor.MoveUpPin, pins, failures);
@@ -99,11 +101,11 @@ internal sealed class SoCInterfaceClientOptionsValidator : IValidateOptions<SoCI
     {
         if (pin < 0)
         {
-            failures.Add(SoCInterfaceConfigurationTextCatalog.InvalidGpioPin(pinSet.SolarPanelId, pin));
+            failures.Add(SoCInterfaceConfigurationTextCatalog.InvalidGpioPin(pinSet.SolarModuleGuid, pin));
             return;
         }
 
         if (!pins.Add(pin))
-            failures.Add(SoCInterfaceConfigurationTextCatalog.DuplicatePinInSet(pinSet.SolarPanelId, pin));
+            failures.Add(SoCInterfaceConfigurationTextCatalog.DuplicatePinInSet(pinSet.SolarModuleGuid, pin));
     }
 }

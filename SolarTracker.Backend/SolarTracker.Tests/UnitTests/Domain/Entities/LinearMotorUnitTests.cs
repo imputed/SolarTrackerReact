@@ -9,6 +9,7 @@ public sealed class LinearMotorUnitTests
     private const int InstallationSiteId = 4;
     private const int SolarPanelId = 20;
     private const int LinearMotorId = 7;
+    private static readonly Guid SolarModuleGuid = Guid.Parse("d2e9c729-7efb-4b11-bd01-7cb68e21c2e0");
 
     [Fact]
     public async Task MoveUpAsync_ShouldPassPanelAndSiteToReceiver_WhenInvoked()
@@ -23,9 +24,11 @@ public sealed class LinearMotorUnitTests
         };
         Mock<ISteeringCommandReceiver> receiver = new();
 
-        await linearMotor.MoveUpAsync(receiver.Object, InstallationSiteId, cancellationToken);
+        await linearMotor.MoveUpAsync(receiver.Object, InstallationSiteId, SolarModuleGuid, cancellationToken);
 
-        receiver.Verify(x => x.MoveUpAsync(InstallationSiteId, SolarPanelId, LinearMotorId, cancellationToken), Times.Once);
+        receiver.Verify(
+            x => x.MoveUpAsync(InstallationSiteId, SolarPanelId, SolarModuleGuid, LinearMotorId, cancellationToken),
+            Times.Once);
     }
 
     [Fact]
@@ -41,9 +44,11 @@ public sealed class LinearMotorUnitTests
         };
         Mock<ISteeringCommandReceiver> receiver = new();
 
-        await linearMotor.MoveDownAsync(receiver.Object, InstallationSiteId, cancellationToken);
+        await linearMotor.MoveDownAsync(receiver.Object, InstallationSiteId, SolarModuleGuid, cancellationToken);
 
-        receiver.Verify(x => x.MoveDownAsync(InstallationSiteId, SolarPanelId, LinearMotorId, cancellationToken), Times.Once);
+        receiver.Verify(
+            x => x.MoveDownAsync(InstallationSiteId, SolarPanelId, SolarModuleGuid, LinearMotorId, cancellationToken),
+            Times.Once);
     }
 
     [Fact]
@@ -59,8 +64,10 @@ public sealed class LinearMotorUnitTests
         };
         Mock<ISteeringCommandReceiver> receiver = new();
 
-        await linearMotor.StopAsync(receiver.Object, InstallationSiteId, cancellationToken);
+        await linearMotor.StopAsync(receiver.Object, InstallationSiteId, SolarModuleGuid, cancellationToken);
 
-        receiver.Verify(x => x.StopAsync(InstallationSiteId, SolarPanelId, LinearMotorId, cancellationToken), Times.Once);
+        receiver.Verify(
+            x => x.StopAsync(InstallationSiteId, SolarPanelId, SolarModuleGuid, LinearMotorId, cancellationToken),
+            Times.Once);
     }
 }

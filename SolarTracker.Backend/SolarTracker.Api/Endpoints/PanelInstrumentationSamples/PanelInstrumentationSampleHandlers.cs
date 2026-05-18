@@ -22,7 +22,7 @@ internal static class PanelInstrumentationSampleHandlers
             return validation.ToValidationProblem();
 
         IReadOnlyList<PanelInstrumentationSample> entities = await queryHandler.AnalyzeAsync(body, cancellationToken);
-        IReadOnlyList<PanelInstrumentationSampleDto> dtos = entities.Select(static entity => entity.ToDto()).ToList();
+        IReadOnlyList<PanelInstrumentationSampleDto> dtos = [.. entities.Select(static entity => entity.ToDto())];
         return TypedResults.Ok(dtos);
     }
 }

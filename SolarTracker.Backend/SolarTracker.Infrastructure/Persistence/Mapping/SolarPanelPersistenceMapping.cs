@@ -11,6 +11,8 @@ internal static class SolarPanelPersistenceMapping
             Id = db.Id,
             InstallationSiteId = db.InstallationSiteId,
             SerialNumber = db.SerialNumber,
+            SolarModuleGuid = db.SolarModuleGuid,
+            HardwareConfigurationGuid = db.HardwareConfigurationGuid,
             SolarTrackingConfiguration = loadChildren && db.SolarTrackingConfiguration is not null
                 ? db.SolarTrackingConfiguration.ToDomain()
                 : null,
@@ -27,11 +29,17 @@ internal static class SolarPanelPersistenceMapping
             Id = domain.Id,
             InstallationSiteId = domain.InstallationSiteId,
             SerialNumber = domain.SerialNumber,
+            SolarModuleGuid = domain.SolarModuleGuid,
+            HardwareConfigurationGuid = domain.HardwareConfigurationGuid,
         };
 
     public static void CopyScalarsFrom(this SolarPanelDb target, SolarPanel source)
     {
         target.InstallationSiteId = source.InstallationSiteId;
         target.SerialNumber = source.SerialNumber;
+        if (source.SolarModuleGuid != Guid.Empty)
+            target.SolarModuleGuid = source.SolarModuleGuid;
+        if (source.HardwareConfigurationGuid != Guid.Empty)
+            target.HardwareConfigurationGuid = source.HardwareConfigurationGuid;
     }
 }

@@ -23,7 +23,7 @@ internal sealed class MovePanelToTargetUseCase(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        ConfiguredGpioPinSet pinSet = pinSetProvider.GetRequired(request.SolarPanelId);
+        ConfiguredGpioPinSet pinSet = pinSetProvider.GetRequired(request.SolarModuleGuid);
         I2cSensorEndpoint tiltSensor = pinSet.TiltSensor;
         IReadOnlyList<LinearMotor> motors = pinSet.LinearMotors;
         ClosedLoopMoveBudget budget = request.ToBudget();

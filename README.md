@@ -210,12 +210,15 @@ Geheimnisse gehoeren nicht ins Repository: `.env` ist git-ignored, lediglich
 | Sub-Projekt    | Befehl                                                                                                  |
 | -------------- | ------------------------------------------------------------------------------------------------------- |
 | Backend        | `dotnet run --project SolarTracker.Backend/SolarTracker.Api`                                            |
-| Frontend       | `cd SolarTracker.Frontend && npm ci && API_BASE_URL=http://localhost:5058 npm run dev`                  |
+| Frontend       | `cd SolarTracker.Frontend && npm ci && npm run dev:standalone`                                         |
 | SoC-Interface  | `dotnet run --project SolarTracker.SoCInterface/SolarTracker.SoCInterface` (mit `SoCInterface:Mode=Fake`) |
 
-Im Dev-Modus laeuft Next.js auf <http://localhost:3000>; alle Backend-Aufrufe
-gehen serverseitig an die Adresse in `API_BASE_URL`. Damit ist der Datenfluss
-in Dev und Prod identisch — kein Vite-Proxy, keine CORS-Spezialregeln.
+Im Dev-Modus laeuft das Backend ueber `launchSettings.json` auf
+<http://localhost:8080> und Next.js auf <http://localhost:3000>. Das
+Frontend-Script `dev:standalone` setzt `API_BASE_URL=http://localhost:8080`,
+sodass alle Backend-Aufrufe serverseitig an dieselbe lokale API-Adresse gehen.
+Damit ist der Datenfluss in Dev und Prod identisch — kein Vite-Proxy, keine
+CORS-Spezialregeln.
 
 Der SoC-Worker startet standardmaessig im `Fake`-Modus und benoetigt keinen GPIO-Zugriff;
 fuer den SignalR-Smoke-Test gegen das laufende Backend wird zusaetzlich ein per

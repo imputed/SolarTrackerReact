@@ -13,6 +13,10 @@ public sealed class SolarPanel
 
     public string? SerialNumber { get; set; }
 
+    public Guid SolarModuleGuid { get; set; }
+
+    public Guid HardwareConfigurationGuid { get; set; }
+
     public SolarTrackingConfiguration? SolarTrackingConfiguration { get; set; }
 
     public TiltMeasuringUnit? TiltMeasuringUnit { get; set; }
@@ -28,7 +32,11 @@ public sealed class SolarPanel
         if (TiltMeasuringUnit is null)
             throw new InvalidOperationException(DomainTextCatalog.SolarPanel.PositionRequiresTiltMeasuringUnit());
 
-        return await TiltMeasuringUnit.GetCurrentPosition(positionReader, InstallationSiteId, cancellationToken);
+        return await TiltMeasuringUnit.GetCurrentPosition(
+            positionReader,
+            InstallationSiteId,
+            SolarModuleGuid,
+            cancellationToken);
     }
 
     public SolarPanelMovementValidationResult ValidateSolarPanelForMovement()

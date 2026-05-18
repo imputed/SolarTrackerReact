@@ -11,12 +11,13 @@ namespace SolarTracker.SoCInterface.Tests.Application.UseCases;
 
 public sealed class ReadTiltUseCaseUnitTests
 {
+    private static readonly Guid SolarModuleGuid = Guid.Parse("22222222-2222-2222-2222-222222222222");
+
     [Fact]
     public async Task ExecuteAsync_DelegatesToSensorAndReturnsMeasurement()
     {
         DateTime timestamp = new(2026, 5, 13, 10, 47, 0, DateTimeKind.Utc);
         TiltMeasurement expected = new(Degrees: 42.5d, TimestampUtc: timestamp);
-        const int solarPanelId = 10;
         I2cSensorEndpoint endpoint = new("MPU6050", 0, 104);
 
         Mock<ITiltSensor> sensor = new(MockBehavior.Strict);
@@ -26,10 +27,10 @@ public sealed class ReadTiltUseCaseUnitTests
 
         ReadTiltUseCase useCase = new(
             sensor.Object,
-            BuildPinSetProvider(solarPanelId),
+            BuildPinSetProvider(),
             NullLogger<ReadTiltUseCase>.Instance);
 
-        TiltMeasurement actual = await useCase.ExecuteAsync(solarPanelId, CancellationToken.None);
+        TiltMeasurement actual = await useCase.ExecuteAsync(SolarModuleGuid, CancellationToken.None);
 
         Assert.Equal(expected, actual);
         sensor.Verify(
@@ -38,7 +39,7 @@ public sealed class ReadTiltUseCaseUnitTests
         sensor.VerifyNoOtherCalls();
     }
 
-    private static IGpioPinSetProvider BuildPinSetProvider(int solarPanelId)
+    private static IGpioPinSetProvider BuildPinSetProvider()
     {
         SoCInterfaceClientOptions options = new()
         {
@@ -46,7 +47,7 @@ public sealed class ReadTiltUseCaseUnitTests
             [
                 new GpioPinSetOptions
                 {
-                    SolarPanelId = solarPanelId,
+                    SolarModuleGuid = SolarModuleGuid,
                     TiltSensor = new I2cSensorOptions { Type = "MPU6050", MultiplexerChannel = 0, DeviceAddress = 104 },
                     CurrentSensor = new I2cSensorOptions { Type = "INA219", MultiplexerChannel = 1, DeviceAddress = 64 },
                     LinearMotors = [new LinearMotorPinOptions { LinearMotorId = 30, MoveUpPin = 24, MoveDownPin = 25 }],

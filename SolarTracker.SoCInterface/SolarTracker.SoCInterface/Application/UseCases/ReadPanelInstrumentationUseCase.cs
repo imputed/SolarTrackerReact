@@ -26,7 +26,7 @@ internal sealed class ReadPanelInstrumentationUseCase(
         PanelSensorCapabilitiesOptions caps = options.Value.Capabilities;
         bool tiltCap = caps.TiltEnabled;
         bool currentCap = caps.CurrentEnabled;
-        ConfiguredGpioPinSet pinSet = pinSetProvider.GetRequired(request.SolarPanelId);
+        ConfiguredGpioPinSet pinSet = pinSetProvider.GetRequired(request.SolarModuleGuid);
 
         DateTime timestampUtc = timeProvider.GetUtcNow().UtcDateTime;
         double? tiltDegrees = null;
