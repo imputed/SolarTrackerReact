@@ -94,12 +94,13 @@ function PendingPairingCard({
   const approvePairing = useApprovePairing();
   const denyPairing = useDenyPairing();
   const [serverError, setServerError] = useState<string | null>(null);
+  const matchedDevice = pairing.matchedDevice;
 
   const form = useForm<ApproveSoCDevicePairingFormValues>({
     resolver: zodResolver(approveSoCDevicePairingFormSchema),
     defaultValues: {
-      installationSiteId: installationSites[0]?.id ?? 0,
-      name: "",
+      installationSiteId: matchedDevice?.installationSiteId ?? installationSites[0]?.id ?? 0,
+      name: matchedDevice?.name ?? "",
     },
   });
 
@@ -127,6 +128,7 @@ function PendingPairingCard({
   const expiresAt = new Date(pairing.expiresAt);
   const createdAt = new Date(pairing.createdAt);
   const busy = approvePairing.isPending || denyPairing.isPending;
+  const needsInstallationSiteSelection = !matchedDevice;
 
   return (
     <Card>
@@ -147,52 +149,61 @@ function PendingPairingCard({
       </CardHeader>
       <CardContent>
         <form onSubmit={form.handleSubmit(handleApprove)} className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor={`site-${pairing.userCode}`}>Installationsort</Label>
-              <select
-                id={`site-${pairing.userCode}`}
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                {...form.register("installationSiteId")}
-                disabled={installationSitesLoading || installationSitesError || busy}
-              >
-                {installationSitesLoading && (
-                  <option value="">Installationsorte werden geladen...</option>
-                )}
-                {!installationSitesLoading && installationSites.length === 0 && (
-                  <option value="">Keine Installationsorte verfügbar</option>
-                )}
-                {installationSites.map((site) => (
-                  <option key={site.id} value={site.id}>
-                    {site.name}
-                  </option>
-                ))}
-              </select>
-              {installationSitesError && (
-                <p className="text-xs text-destructive">
-                  Installationsorte konnten nicht geladen werden.
-                </p>
-              )}
-              {form.formState.errors.installationSiteId && (
-                <p className="text-xs text-destructive">
-                  {form.formState.errors.installationSiteId.message}
-                </p>
-              )}
+          {matchedDevice ? (
+            <div className="rounded-md border border-border bg-muted/40 p-4 text-sm">
+              <p className="font-medium">Bestehendes Gerät erneut verbinden</p>
+              <p className="mt-1 text-muted-foreground">
+                {matchedDevice.name} am Installationsort {matchedDevice.installationSiteName}
+              </p>
             </div>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor={`site-${pairing.userCode}`}>Installationsort</Label>
+                <select
+                  id={`site-${pairing.userCode}`}
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  {...form.register("installationSiteId")}
+                  disabled={installationSitesLoading || installationSitesError || busy}
+                >
+                  {installationSitesLoading && (
+                    <option value="">Installationsorte werden geladen...</option>
+                  )}
+                  {!installationSitesLoading && installationSites.length === 0 && (
+                    <option value="">Keine Installationsorte verfügbar</option>
+                  )}
+                  {installationSites.map((site) => (
+                    <option key={site.id} value={site.id}>
+                      {site.name}
+                    </option>
+                  ))}
+                </select>
+                {installationSitesError && (
+                  <p className="text-xs text-destructive">
+                    Installationsorte konnten nicht geladen werden.
+                  </p>
+                )}
+                {form.formState.errors.installationSiteId && (
+                  <p className="text-xs text-destructive">
+                    {form.formState.errors.installationSiteId.message}
+                  </p>
+                )}
+              </div>
 
-            <div className="space-y-2">
-              <Label htmlFor={`name-${pairing.userCode}`}>Gerätename</Label>
-              <Input
-                id={`name-${pairing.userCode}`}
-                placeholder="SoC Dach Südseite"
-                disabled={busy}
-                {...form.register("name")}
-              />
-              {form.formState.errors.name && (
-                <p className="text-xs text-destructive">{form.formState.errors.name.message}</p>
-              )}
+              <div className="space-y-2">
+                <Label htmlFor={`name-${pairing.userCode}`}>Gerätename</Label>
+                <Input
+                  id={`name-${pairing.userCode}`}
+                  placeholder="SoC Dach Südseite"
+                  disabled={busy}
+                  {...form.register("name")}
+                />
+                {form.formState.errors.name && (
+                  <p className="text-xs text-destructive">{form.formState.errors.name.message}</p>
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
           {serverError && <p className="text-xs text-destructive">{serverError}</p>}
 
@@ -212,13 +223,18 @@ function PendingPairingCard({
               className="gap-2"
               disabled={
                 busy ||
-                installationSitesLoading ||
-                installationSitesError ||
-                installationSites.length === 0
+                (needsInstallationSiteSelection &&
+                  (installationSitesLoading ||
+                    installationSitesError ||
+                    installationSites.length === 0))
               }
             >
               <Check className="h-4 w-4" />
-              {approvePairing.isPending ? "Wird freigegeben..." : "Freigeben"}
+              {approvePairing.isPending
+                ? "Wird freigegeben..."
+                : matchedDevice
+                  ? "Erneut verbinden"
+                  : "Freigeben"}
             </Button>
           </div>
         </form>

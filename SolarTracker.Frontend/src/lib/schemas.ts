@@ -18,29 +18,20 @@ export const hardwareTypeSchema = z.object({
 export type HardwareType = z.infer<typeof hardwareTypeSchema>;
 
 export const linearMotorSchema = z.object({
-  id: z.number().int(),
-  solarPanelId: z.number().int(),
   name: z.string().nullable(),
-  moveUpGpioPin: z.number().int(),
-  moveDownGpioPin: z.number().int(),
+  ordinal: z.number().int(),
 });
 
 export type LinearMotor = z.infer<typeof linearMotorSchema>;
 
 export const tiltMeasuringUnitSchema = z.object({
-  id: z.number().int(),
-  solarPanelId: z.number().int(),
   name: z.string().nullable(),
-  gpioPin: z.number().int(),
 });
 
 export type TiltMeasuringUnit = z.infer<typeof tiltMeasuringUnitSchema>;
 
 export const currentMeasuringUnitSchema = z.object({
-  id: z.number().int(),
-  solarPanelId: z.number().int(),
   name: z.string().nullable(),
-  gpioPin: z.number().int(),
 });
 
 export type CurrentMeasuringUnit = z.infer<typeof currentMeasuringUnitSchema>;
@@ -121,26 +112,6 @@ export const createSolarPanelFormSchema = z.object({
 
 export type CreateSolarPanelFormValues = z.infer<typeof createSolarPanelFormSchema>;
 
-export const createLinearMotorFormSchema = z
-  .object({
-    name: optionalTextSchema.optional().or(z.literal("")),
-    moveUpGpioPin: z.coerce.number().int().min(0).max(27),
-    moveDownGpioPin: z.coerce.number().int().min(0).max(27),
-  })
-  .refine((value) => value.moveUpGpioPin !== value.moveDownGpioPin, {
-    message: "Move-Up- und Move-Down-Pin müssen unterschiedlich sein.",
-    path: ["moveDownGpioPin"],
-  });
-
-export type CreateLinearMotorFormValues = z.infer<typeof createLinearMotorFormSchema>;
-
-export const panelUnitFormSchema = z.object({
-  name: optionalTextSchema.optional().or(z.literal("")),
-  gpioPin: z.coerce.number().int().min(0).max(27),
-});
-
-export type PanelUnitFormValues = z.infer<typeof panelUnitFormSchema>;
-
 export const trackingConfigurationFormSchema = z.object({
   positionThresholdDegrees: z.coerce.number().positive(),
   stepDurationMs: z.coerce.number().int().positive(),
@@ -168,6 +139,13 @@ export const socDeviceSchema = z.object({
 
 export type SoCDevice = z.infer<typeof socDeviceSchema>;
 
+export const socDevicePairingMatchedDeviceSchema = z.object({
+  deviceId: z.number().int(),
+  installationSiteId: z.number().int(),
+  installationSiteName: z.string(),
+  name: z.string(),
+});
+
 export const socDevicePairingPendingSchema = z.object({
   userCode: z.string(),
   formattedUserCode: z.string(),
@@ -175,6 +153,7 @@ export const socDevicePairingPendingSchema = z.object({
   expiresAt: z.string(),
   hardwareConfigurationGuid: z.string(),
   solarModuleCount: z.number().int(),
+  matchedDevice: socDevicePairingMatchedDeviceSchema.nullable(),
 });
 
 export type SoCDevicePairingPending = z.infer<typeof socDevicePairingPendingSchema>;

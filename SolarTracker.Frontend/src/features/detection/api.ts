@@ -1,8 +1,6 @@
 import { apiClient } from "@/api/client";
 import type {
-  CreateLinearMotorFormValues,
   CreateSolarPanelFormValues,
-  PanelUnitFormValues,
   SolarPanel,
   SolarTrackingConfiguration,
   TrackingConfigurationFormValues,
@@ -80,46 +78,6 @@ export const solarPanelsApi = {
 
   delete: async (id: number): Promise<void> => {
     await apiClient.delete(`/solar-panels/${id}`);
-  },
-
-  updateLinearMotor: async (
-    id: number,
-    solarPanelId: number,
-    payload: CreateLinearMotorFormValues
-  ): Promise<void> => {
-    await apiClient.put(`/linear-motors/${id}`, {
-      id,
-      solarPanelId,
-      name: payload.name || null,
-      moveUpGpioPin: payload.moveUpGpioPin,
-      moveDownGpioPin: payload.moveDownGpioPin,
-    });
-  },
-
-  updateTiltMeasuringUnit: async (
-    id: number,
-    solarPanelId: number,
-    payload: PanelUnitFormValues
-  ): Promise<void> => {
-    await apiClient.put(`/tilt-measuring-units/${id}`, {
-      id,
-      solarPanelId,
-      name: payload.name || null,
-      gpioPin: payload.gpioPin,
-    });
-  },
-
-  updateCurrentMeasuringUnit: async (
-    id: number,
-    solarPanelId: number,
-    payload: PanelUnitFormValues
-  ): Promise<void> => {
-    await apiClient.put(`/current-measuring-units/${id}`, {
-      id,
-      solarPanelId,
-      name: payload.name || null,
-      gpioPin: payload.gpioPin,
-    });
   },
 
   getTrackingConfiguration: async (id: number): Promise<SolarTrackingConfiguration> => {

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useForm, type UseFormReturn } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Search } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -17,76 +17,20 @@ import {
   useSolarPanel,
   useSolarPanels,
   useSolarTrackingConfiguration,
-  useUpdateCurrentMeasuringUnit,
-  useUpdateLinearMotor,
   useUpdateSolarPanel,
-  useUpdateTiltMeasuringUnit,
   useUpdateSolarTrackingConfiguration,
 } from "@/features/detection/hooks";
 import {
-  useInstallationSite,
   useInstallationSites,
   useInstallationSitesByIds,
 } from "@/features/files/hooks";
 import {
-  createLinearMotorFormSchema,
   createSolarPanelFormSchema,
-  panelUnitFormSchema,
   trackingConfigurationFormSchema,
-  type CreateLinearMotorFormValues,
   type CreateSolarPanelFormValues,
-  type PanelUnitFormValues,
   type SolarPanel,
   type TrackingConfigurationFormValues,
 } from "@/lib/schemas";
-import {
-  collectGpioPinAssignments,
-  findGpioPinConflict,
-  formatGpioPinConflictMessage,
-  type GpioPinAssignment,
-  type GpioPinOwnerExclusion,
-} from "@/lib/gpioPinAvailability";
-
-function reportSinglePinConflict(
-  form: UseFormReturn<PanelUnitFormValues>,
-  pin: number,
-  assignments: readonly GpioPinAssignment[],
-  exclusion: GpioPinOwnerExclusion | undefined
-): boolean {
-  const conflict = findGpioPinConflict(pin, assignments, exclusion);
-  if (!conflict) {
-    return false;
-  }
-  form.setError("gpioPin", { type: "manual", message: formatGpioPinConflictMessage(conflict) });
-  return true;
-}
-
-function reportLinearMotorPinConflicts(
-  form: UseFormReturn<CreateLinearMotorFormValues>,
-  values: CreateLinearMotorFormValues,
-  assignments: readonly GpioPinAssignment[],
-  exclusion: GpioPinOwnerExclusion | undefined
-): boolean {
-  const moveUpConflict = findGpioPinConflict(values.moveUpGpioPin, assignments, exclusion);
-  const moveDownConflict = findGpioPinConflict(values.moveDownGpioPin, assignments, exclusion);
-
-  let blocked = false;
-  if (moveUpConflict) {
-    form.setError("moveUpGpioPin", {
-      type: "manual",
-      message: formatGpioPinConflictMessage(moveUpConflict),
-    });
-    blocked = true;
-  }
-  if (moveDownConflict) {
-    form.setError("moveDownGpioPin", {
-      type: "manual",
-      message: formatGpioPinConflictMessage(moveDownConflict),
-    });
-    blocked = true;
-  }
-  return blocked;
-}
 
 function parsePositiveIntegerParam(value: string | null): number | null {
   if (value === null) {
@@ -105,9 +49,6 @@ export function SolarPanelsView() {
 
   const [selectedPanelId, setSelectedPanelId] = useState<number | null>(initialPanelId);
   const [editingPanelId, setEditingPanelId] = useState<number | null>(null);
-  const [isEditingTiltMeasuringUnit, setIsEditingTiltMeasuringUnit] = useState(false);
-  const [isEditingCurrentMeasuringUnit, setIsEditingCurrentMeasuringUnit] = useState(false);
-  const [editingLinearMotorId, setEditingLinearMotorId] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const pageSize = 10;
@@ -122,12 +63,7 @@ export function SolarPanelsView() {
     take: pageSize,
   });
   const panelQuery = useSolarPanel(selectedPanelId);
-  const selectedPanelInstallationSiteId = panelQuery.data?.installationSiteId ?? null;
-  const selectedInstallationSiteQuery = useInstallationSite(selectedPanelInstallationSiteId);
   const trackingConfigurationQuery = useSolarTrackingConfiguration(selectedPanelId);
-  const updateTiltMeasuringUnit = useUpdateTiltMeasuringUnit(selectedPanelId);
-  const updateCurrentMeasuringUnit = useUpdateCurrentMeasuringUnit(selectedPanelId);
-  const updateLinearMotor = useUpdateLinearMotor(selectedPanelId);
   const createSolarPanel = useCreateSolarPanel();
   const updateSolarPanel = useUpdateSolarPanel();
   const deleteSolarPanel = useDeleteSolarPanel();
@@ -148,31 +84,6 @@ export function SolarPanelsView() {
       stepDurationMs: 1000,
       maxAdjustmentSteps: 1,
       enabled: true,
-    },
-  });
-
-  const tiltMeasuringUnitForm = useForm<PanelUnitFormValues>({
-    resolver: zodResolver(panelUnitFormSchema),
-    defaultValues: {
-      name: "",
-      gpioPin: 0,
-    },
-  });
-
-  const currentMeasuringUnitForm = useForm<PanelUnitFormValues>({
-    resolver: zodResolver(panelUnitFormSchema),
-    defaultValues: {
-      name: "",
-      gpioPin: 0,
-    },
-  });
-
-  const editLinearMotorForm = useForm<CreateLinearMotorFormValues>({
-    resolver: zodResolver(createLinearMotorFormSchema),
-    defaultValues: {
-      name: "",
-      moveUpGpioPin: 0,
-      moveDownGpioPin: 1,
     },
   });
 
@@ -201,11 +112,6 @@ export function SolarPanelsView() {
   }, [installationSitesQuery.data, referencedInstallationSiteIds]);
 
   const installationSiteDetailQueries = useInstallationSitesByIds(missingInstallationSiteIds);
-
-  const siteGpioPinAssignments: GpioPinAssignment[] = useMemo(
-    () => collectGpioPinAssignments(selectedInstallationSiteQuery.data ?? null),
-    [selectedInstallationSiteQuery.data]
-  );
 
   const installationSiteNameById = useMemo(() => {
     const siteNames = new Map<number, string>();
@@ -252,27 +158,6 @@ export function SolarPanelsView() {
       enabled: trackingConfigurationQuery.data.enabled,
     });
   }, [trackingConfigurationQuery.data, trackingForm]);
-
-  /* eslint-disable react-hooks/set-state-in-effect */
-  useEffect(() => {
-    setEditingLinearMotorId(null);
-    setIsEditingTiltMeasuringUnit(false);
-    setIsEditingCurrentMeasuringUnit(false);
-    editLinearMotorForm.reset({
-      name: "",
-      moveUpGpioPin: 0,
-      moveDownGpioPin: 1,
-    });
-    tiltMeasuringUnitForm.reset({
-      name: "",
-      gpioPin: 0,
-    });
-    currentMeasuringUnitForm.reset({
-      name: "",
-      gpioPin: 0,
-    });
-  }, [selectedPanelId, currentMeasuringUnitForm, editLinearMotorForm, tiltMeasuringUnitForm]);
-  /* eslint-enable react-hooks/set-state-in-effect */
 
   const resetCreateForm = (installationSiteId?: number) => {
     createForm.reset({
@@ -322,137 +207,6 @@ export function SolarPanelsView() {
 
   const handleTrackingConfigurationSubmit = (values: TrackingConfigurationFormValues) => {
     updateTrackingConfiguration.mutate(values);
-  };
-
-  const handleSubmitTiltMeasuringUnit = (values: PanelUnitFormValues) => {
-    const existing = panelQuery.data?.tiltMeasuringUnit;
-    if (!existing) {
-      return;
-    }
-
-    const exclusion: GpioPinOwnerExclusion | undefined = existing
-      ? { ownerKind: "TiltMeasuringUnit", ownerEntityId: existing.id }
-      : undefined;
-
-    if (
-      reportSinglePinConflict(
-        tiltMeasuringUnitForm,
-        values.gpioPin,
-        siteGpioPinAssignments,
-        exclusion
-      )
-    ) {
-      return;
-    }
-
-    updateTiltMeasuringUnit.mutate(
-      { id: existing.id, payload: values },
-      {
-        onSuccess: () => {
-          setIsEditingTiltMeasuringUnit(false);
-        },
-      }
-    );
-  };
-
-  const handleSubmitCurrentMeasuringUnit = (values: PanelUnitFormValues) => {
-    const existing = panelQuery.data?.currentMeasuringUnit;
-    if (!existing) {
-      return;
-    }
-
-    const exclusion: GpioPinOwnerExclusion | undefined = existing
-      ? { ownerKind: "CurrentMeasuringUnit", ownerEntityId: existing.id }
-      : undefined;
-
-    if (
-      reportSinglePinConflict(
-        currentMeasuringUnitForm,
-        values.gpioPin,
-        siteGpioPinAssignments,
-        exclusion
-      )
-    ) {
-      return;
-    }
-
-    updateCurrentMeasuringUnit.mutate(
-      { id: existing.id, payload: values },
-      {
-      onSuccess: () => {
-        setIsEditingCurrentMeasuringUnit(false);
-      },
-    }
-    );
-  };
-
-  const handleStartEditTiltMeasuringUnit = () => {
-    if (!panelQuery.data?.tiltMeasuringUnit) {
-      return;
-    }
-
-    tiltMeasuringUnitForm.reset({
-      name: panelQuery.data.tiltMeasuringUnit.name || "",
-      gpioPin: panelQuery.data.tiltMeasuringUnit.gpioPin,
-    });
-    setIsEditingTiltMeasuringUnit(true);
-  };
-
-  const handleStartEditCurrentMeasuringUnit = () => {
-    if (!panelQuery.data?.currentMeasuringUnit) {
-      return;
-    }
-
-    currentMeasuringUnitForm.reset({
-      name: panelQuery.data.currentMeasuringUnit.name || "",
-      gpioPin: panelQuery.data.currentMeasuringUnit.gpioPin,
-    });
-    setIsEditingCurrentMeasuringUnit(true);
-  };
-
-  const handleStartEditLinearMotor = (motor: {
-    id: number;
-    name: string | null;
-    moveUpGpioPin: number;
-    moveDownGpioPin: number;
-  }) => {
-    setEditingLinearMotorId(motor.id);
-    editLinearMotorForm.reset({
-      name: motor.name || "",
-      moveUpGpioPin: motor.moveUpGpioPin,
-      moveDownGpioPin: motor.moveDownGpioPin,
-    });
-  };
-
-  const handleUpdateLinearMotor = (values: CreateLinearMotorFormValues) => {
-    if (editingLinearMotorId === null) {
-      return;
-    }
-
-    const exclusion: GpioPinOwnerExclusion = {
-      ownerKind: "LinearMotor",
-      ownerEntityId: editingLinearMotorId,
-    };
-
-    if (
-      reportLinearMotorPinConflicts(editLinearMotorForm, values, siteGpioPinAssignments, exclusion)
-    ) {
-      return;
-    }
-
-    updateLinearMotor.mutate(
-      { id: editingLinearMotorId, payload: values },
-      {
-        onSuccess: () => {
-          setEditingLinearMotorId(null);
-          editLinearMotorForm.reset({
-            name: "",
-            moveUpGpioPin: 0,
-            moveDownGpioPin: 1,
-          });
-        },
-      }
-    );
   };
 
   const handleDeleteSolarPanel = (id: number, label: string) => {
@@ -780,17 +534,13 @@ export function SolarPanelsView() {
                 <div className="rounded-md border p-4">
                   <p className="text-sm text-muted-foreground">Neigungssensor</p>
                   <p className="mt-1 font-semibold">
-                    {panelQuery.data.tiltMeasuringUnit?.name ||
-                      panelQuery.data.tiltMeasuringUnit?.id ||
-                      "nicht vorhanden"}
+                    {panelQuery.data.tiltMeasuringUnit?.name || "nicht vorhanden"}
                   </p>
                 </div>
                 <div className="rounded-md border p-4">
                   <p className="text-sm text-muted-foreground">Stromsensor</p>
                   <p className="mt-1 font-semibold">
-                    {panelQuery.data.currentMeasuringUnit?.name ||
-                      panelQuery.data.currentMeasuringUnit?.id ||
-                      "nicht vorhanden"}
+                    {panelQuery.data.currentMeasuringUnit?.name || "nicht vorhanden"}
                   </p>
                 </div>
                 <div className="rounded-md border p-4">
@@ -825,71 +575,13 @@ export function SolarPanelsView() {
               />
             ) : panelQuery.data ? (
               <>
-                {panelQuery.data.tiltMeasuringUnit && !isEditingTiltMeasuringUnit ? (
-                  <>
-                    <div className="rounded-md border p-4">
-                      <p className="text-sm text-muted-foreground">Name</p>
-                      <p className="mt-1 font-semibold">
-                        {panelQuery.data.tiltMeasuringUnit.name || "nicht gesetzt"}
-                      </p>
-                    </div>
-                    <div className="rounded-md border p-4">
-                      <p className="text-sm text-muted-foreground">GPIO Pin</p>
-                      <p className="mt-1 font-semibold">
-                        {panelQuery.data.tiltMeasuringUnit.gpioPin}
-                      </p>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button type="button" variant="outline" onClick={handleStartEditTiltMeasuringUnit}>
-                        Bearbeiten
-                      </Button>
-                    </div>
-                  </>
-                ) : panelQuery.data.tiltMeasuringUnit ? (
-                  <form
-                    onSubmit={tiltMeasuringUnitForm.handleSubmit(handleSubmitTiltMeasuringUnit)}
-                    className="space-y-4"
-                  >
-                    <div className="space-y-2">
-                      <Label htmlFor="tilt-unit-name">Name</Label>
-                      <Input
-                        id="tilt-unit-name"
-                        {...tiltMeasuringUnitForm.register("name")}
-                        placeholder="Neigungssensor"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="tilt-unit-gpio">GPIO Pin</Label>
-                      <Input
-                        id="tilt-unit-gpio"
-                        type="number"
-                        min="0"
-                        max="27"
-                        {...tiltMeasuringUnitForm.register("gpioPin")}
-                      />
-                      {tiltMeasuringUnitForm.formState.errors.gpioPin && (
-                        <p className="text-xs text-destructive">
-                          {tiltMeasuringUnitForm.formState.errors.gpioPin.message}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        type="submit"
-                        className="flex-1"
-                        disabled={updateTiltMeasuringUnit.isPending}
-                      >
-                        {updateTiltMeasuringUnit.isPending ? "Wird gespeichert..." : "Änderungen speichern"}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => setIsEditingTiltMeasuringUnit(false)}
-                      >
-                        Abbrechen
-                      </Button>
-                    </div>
-                  </form>
+                {panelQuery.data.tiltMeasuringUnit ? (
+                  <div className="rounded-md border p-4">
+                    <p className="text-sm text-muted-foreground">Name</p>
+                    <p className="mt-1 font-semibold">
+                      {panelQuery.data.tiltMeasuringUnit.name || "nicht gesetzt"}
+                    </p>
+                  </div>
                 ) : (
                   <EmptyState message="Neigungssensoren werden durch SoC-Pairing angelegt." />
                 )}
@@ -919,77 +611,13 @@ export function SolarPanelsView() {
               />
             ) : panelQuery.data ? (
               <>
-                {panelQuery.data.currentMeasuringUnit && !isEditingCurrentMeasuringUnit ? (
-                  <>
-                    <div className="rounded-md border p-4">
-                      <p className="text-sm text-muted-foreground">Name</p>
-                      <p className="mt-1 font-semibold">
-                        {panelQuery.data.currentMeasuringUnit.name || "nicht gesetzt"}
-                      </p>
-                    </div>
-                    <div className="rounded-md border p-4">
-                      <p className="text-sm text-muted-foreground">GPIO Pin</p>
-                      <p className="mt-1 font-semibold">
-                        {panelQuery.data.currentMeasuringUnit.gpioPin}
-                      </p>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={handleStartEditCurrentMeasuringUnit}
-                      >
-                        Bearbeiten
-                      </Button>
-                    </div>
-                  </>
-                ) : panelQuery.data.currentMeasuringUnit ? (
-                  <form
-                    onSubmit={currentMeasuringUnitForm.handleSubmit(
-                      handleSubmitCurrentMeasuringUnit
-                    )}
-                    className="space-y-4"
-                  >
-                    <div className="space-y-2">
-                      <Label htmlFor="current-unit-name">Name</Label>
-                      <Input
-                        id="current-unit-name"
-                        {...currentMeasuringUnitForm.register("name")}
-                        placeholder="Stromsensor"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="current-unit-gpio">GPIO Pin</Label>
-                      <Input
-                        id="current-unit-gpio"
-                        type="number"
-                        min="0"
-                        max="27"
-                        {...currentMeasuringUnitForm.register("gpioPin")}
-                      />
-                      {currentMeasuringUnitForm.formState.errors.gpioPin && (
-                        <p className="text-xs text-destructive">
-                          {currentMeasuringUnitForm.formState.errors.gpioPin.message}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        type="submit"
-                        className="flex-1"
-                        disabled={updateCurrentMeasuringUnit.isPending}
-                      >
-                        {updateCurrentMeasuringUnit.isPending ? "Wird gespeichert..." : "Änderungen speichern"}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => setIsEditingCurrentMeasuringUnit(false)}
-                      >
-                        Abbrechen
-                      </Button>
-                    </div>
-                  </form>
+                {panelQuery.data.currentMeasuringUnit ? (
+                  <div className="rounded-md border p-4">
+                    <p className="text-sm text-muted-foreground">Name</p>
+                    <p className="mt-1 font-semibold">
+                      {panelQuery.data.currentMeasuringUnit.name || "nicht gesetzt"}
+                    </p>
+                  </div>
                 ) : (
                   <EmptyState message="Stromsensoren werden durch SoC-Pairing angelegt." />
                 )}
@@ -1025,32 +653,12 @@ export function SolarPanelsView() {
               {panelQuery.data.linearMotors.length > 0 ? (
                 <div className="space-y-3">
                   {panelQuery.data.linearMotors.map((motor) => (
-                    <div key={motor.id} className="grid gap-3 rounded-md border p-4 md:grid-cols-4">
+                    <div key={motor.ordinal} className="grid gap-3 rounded-md border p-4 md:grid-cols-2">
                       <div>
-                        <p className="text-sm text-muted-foreground">Name</p>
+                        <p className="text-sm text-muted-foreground">
+                          Linearmotor {motor.ordinal}
+                        </p>
                         <p className="mt-1 font-semibold">{motor.name || "nicht gesetzt"}</p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Motor-ID</p>
-                        <p className="mt-1 font-semibold">{motor.id}</p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Move Up GPIO</p>
-                        <p className="mt-1 font-semibold">{motor.moveUpGpioPin}</p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Move Down GPIO</p>
-                        <p className="mt-1 font-semibold">{motor.moveDownGpioPin}</p>
-                      </div>
-                      <div className="md:col-span-4 flex gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleStartEditLinearMotor(motor)}
-                        >
-                          Bearbeiten
-                        </Button>
                       </div>
                     </div>
                   ))}
@@ -1059,70 +667,11 @@ export function SolarPanelsView() {
                 <EmptyState message="Diesem Solarpanel sind noch keine Linearmotoren zugewiesen." />
               )}
 
-              {editingLinearMotorId !== null && (
-                <form
-                  onSubmit={editLinearMotorForm.handleSubmit(handleUpdateLinearMotor)}
-                  className="grid gap-4 rounded-md border p-4 md:grid-cols-2"
-                >
-                  <div className="space-y-2 md:col-span-2">
-                    <Label htmlFor="edit-linear-motor-name">Linearmotor bearbeiten</Label>
-                    <Input
-                      id="edit-linear-motor-name"
-                      {...editLinearMotorForm.register("name")}
-                      placeholder="Motor links"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="edit-move-up-gpio">Move Up GPIO Pin</Label>
-                    <Input
-                      id="edit-move-up-gpio"
-                      type="number"
-                      min="0"
-                      max="27"
-                      {...editLinearMotorForm.register("moveUpGpioPin")}
-                    />
-                    {editLinearMotorForm.formState.errors.moveUpGpioPin && (
-                      <p className="text-xs text-destructive">
-                        {editLinearMotorForm.formState.errors.moveUpGpioPin.message}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="edit-move-down-gpio">Move Down GPIO Pin</Label>
-                    <Input
-                      id="edit-move-down-gpio"
-                      type="number"
-                      min="0"
-                      max="27"
-                      {...editLinearMotorForm.register("moveDownGpioPin")}
-                    />
-                    {editLinearMotorForm.formState.errors.moveDownGpioPin && (
-                      <p className="text-xs text-destructive">
-                        {editLinearMotorForm.formState.errors.moveDownGpioPin.message}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="md:col-span-2 flex gap-2">
-                    <Button type="submit" className="flex-1" disabled={updateLinearMotor.isPending}>
-                      {updateLinearMotor.isPending
-                        ? "Linearmotor wird gespeichert..."
-                        : "Änderungen speichern"}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setEditingLinearMotorId(null)}
-                    >
-                      Abbrechen
-                    </Button>
-                  </div>
-                </form>
+              {panelQuery.data.linearMotors.length > 0 && (
+                <p className="text-sm text-muted-foreground">
+                  Linearmotoren werden durch SoC-Pairing angelegt.
+                </p>
               )}
-
-              <EmptyState message="Linearmotoren werden durch SoC-Pairing angelegt." />
             </>
           ) : (
             <EmptyState message="Kein Solarpanel gefunden." />

@@ -80,7 +80,7 @@ function formatRateLimitMessage(retryAfter: string | undefined) {
 function formatLinearMotorRateLimitMessage(retryAfter: string | undefined) {
   const seconds = retryAfter ? Number.parseInt(retryAfter, 10) : 1;
   const safeSeconds = Number.isFinite(seconds) && seconds > 0 ? seconds : 1;
-  return `Bitte warte ${safeSeconds} Sekunde, bevor du diesen Motor erneut bewegst.`;
+  return `Bitte warte ${safeSeconds} Sekunde, bevor du dieses Panel erneut bewegst.`;
 }
 
 export function InstallationSitesView() {
@@ -293,105 +293,105 @@ export function InstallationSitesView() {
     });
   };
 
-  const clearLinearMotorPendingCommand = (motorId: number) => {
+  const clearLinearMotorPendingCommand = (panelId: number) => {
     setLinearMotorPendingCommands((current) => {
       const next = { ...current };
-      delete next[motorId];
+      delete next[panelId];
       return next;
     });
   };
 
-  const setLinearMotorPendingCommand = (motorId: number, command: LinearMotorCommand) => {
+  const setLinearMotorPendingCommand = (panelId: number, command: LinearMotorCommand) => {
     setLinearMotorPendingCommands((current) => ({
       ...current,
-      [motorId]: command,
+      [panelId]: command,
     }));
   };
 
-  const setLinearMotorActive = (motorId: number, active: boolean) => {
+  const setLinearMotorActive = (panelId: number, active: boolean) => {
     setActiveLinearMotors((current) => ({
       ...current,
-      [motorId]: active,
+      [panelId]: active,
     }));
   };
 
-  const clearLinearMotorAutoStop = (motorId: number) => {
-    const timeoutId = linearMotorAutoStopTimeouts.current[motorId];
+  const clearLinearMotorAutoStop = (panelId: number) => {
+    const timeoutId = linearMotorAutoStopTimeouts.current[panelId];
     if (timeoutId !== undefined) {
       window.clearTimeout(timeoutId);
-      delete linearMotorAutoStopTimeouts.current[motorId];
+      delete linearMotorAutoStopTimeouts.current[panelId];
     }
   };
 
-  const startLinearMotorCooldown = (motorId: number) => {
-    const timeoutId = linearMotorCooldownTimeouts.current[motorId];
+  const startLinearMotorCooldown = (panelId: number) => {
+    const timeoutId = linearMotorCooldownTimeouts.current[panelId];
     if (timeoutId !== undefined) {
       window.clearTimeout(timeoutId);
     }
 
     setLinearMotorCooldowns((current) => ({
       ...current,
-      [motorId]: true,
+      [panelId]: true,
     }));
-    linearMotorCooldownTimeouts.current[motorId] = window.setTimeout(() => {
+    linearMotorCooldownTimeouts.current[panelId] = window.setTimeout(() => {
       setLinearMotorCooldowns((current) => {
         const next = { ...current };
-        delete next[motorId];
+        delete next[panelId];
         return next;
       });
-      delete linearMotorCooldownTimeouts.current[motorId];
+      delete linearMotorCooldownTimeouts.current[panelId];
     }, linearMotorCommandCooldownMs);
   };
 
-  const handleLinearMotorStop = (motorId: number, automatic: boolean) => {
-    if (linearMotorPendingCommands[motorId] === "stop") {
+  const handleLinearMotorStop = (panelId: number, automatic: boolean) => {
+    if (linearMotorPendingCommands[panelId] === "stop") {
       return;
     }
 
-    setLinearMotorPendingCommand(motorId, "stop");
-    clearLinearMotorAutoStop(motorId);
+    setLinearMotorPendingCommand(panelId, "stop");
+    clearLinearMotorAutoStop(panelId);
     linearMotorCommand.mutate(
-      { id: motorId, command: "stop" },
+      { solarPanelId: panelId, command: "stop" },
       {
         onSuccess: () => {
-          setLinearMotorActive(motorId, false);
+          setLinearMotorActive(panelId, false);
           if (!automatic) {
-            setLinearMotorMessage("Motor wurde gestoppt.");
+            setLinearMotorMessage("Panelbewegung wurde gestoppt.");
           }
         },
         onError: (error) => {
           setLinearMotorMessage(error.message);
         },
         onSettled: () => {
-          clearLinearMotorPendingCommand(motorId);
+          clearLinearMotorPendingCommand(panelId);
         },
       }
     );
   };
 
-  const scheduleLinearMotorAutoStop = (motorId: number) => {
-    clearLinearMotorAutoStop(motorId);
-    linearMotorAutoStopTimeouts.current[motorId] = window.setTimeout(() => {
-      delete linearMotorAutoStopTimeouts.current[motorId];
-      handleLinearMotorStop(motorId, true);
+  const scheduleLinearMotorAutoStop = (panelId: number) => {
+    clearLinearMotorAutoStop(panelId);
+    linearMotorAutoStopTimeouts.current[panelId] = window.setTimeout(() => {
+      delete linearMotorAutoStopTimeouts.current[panelId];
+      handleLinearMotorStop(panelId, true);
     }, linearMotorAutoStopMs);
   };
 
-  const handleLinearMotorMove = (motorId: number, command: Exclude<LinearMotorCommand, "stop">) => {
-    if (linearMotorPendingCommands[motorId] || linearMotorCooldowns[motorId]) {
+  const handleLinearMotorMove = (panelId: number, command: Exclude<LinearMotorCommand, "stop">) => {
+    if (linearMotorPendingCommands[panelId] || linearMotorCooldowns[panelId]) {
       return;
     }
 
-    setLinearMotorPendingCommand(motorId, command);
+    setLinearMotorPendingCommand(panelId, command);
     setLinearMotorMessage(null);
     linearMotorCommand.mutate(
-      { id: motorId, command },
+      { solarPanelId: panelId, command },
       {
         onSuccess: () => {
-          setLinearMotorActive(motorId, true);
-          startLinearMotorCooldown(motorId);
-          scheduleLinearMotorAutoStop(motorId);
-          setLinearMotorMessage("Motorbefehl wurde gesendet.");
+          setLinearMotorActive(panelId, true);
+          startLinearMotorCooldown(panelId);
+          scheduleLinearMotorAutoStop(panelId);
+          setLinearMotorMessage("Panelbefehl wurde gesendet.");
         },
         onError: (error) => {
           setLinearMotorMessage(
@@ -401,7 +401,7 @@ export function InstallationSitesView() {
           );
         },
         onSettled: () => {
-          clearLinearMotorPendingCommand(motorId);
+          clearLinearMotorPendingCommand(panelId);
         },
       }
     );
@@ -694,9 +694,6 @@ export function InstallationSitesView() {
                               <p className="font-semibold">
                                 {selectedPanel.tiltMeasuringUnit.name || "nicht gesetzt"}
                               </p>
-                              <p className="text-sm text-muted-foreground">
-                                GPIO Pin {selectedPanel.tiltMeasuringUnit.gpioPin}
-                              </p>
                               {panelInstrumentationReading && (
                                 <p className="text-sm font-medium">
                                   {formatOptionalDegrees(panelInstrumentationReading.tiltDegrees)}
@@ -727,9 +724,6 @@ export function InstallationSitesView() {
                               <p className="font-semibold">
                                 {selectedPanel.currentMeasuringUnit.name || "nicht gesetzt"}
                               </p>
-                              <p className="text-sm text-muted-foreground">
-                                GPIO Pin {selectedPanel.currentMeasuringUnit.gpioPin}
-                              </p>
                               {panelInstrumentationReading && (
                                 <p className="text-sm font-medium">
                                   {formatOptionalMilliamps(
@@ -759,93 +753,71 @@ export function InstallationSitesView() {
                           <p className="text-sm text-muted-foreground">{linearMotorMessage}</p>
                         )}
                         {selectedPanel.linearMotors.length > 0 ? (
-                          <div className="overflow-hidden rounded-md border">
-                            <table className="w-full text-sm">
-                              <thead>
-                                <tr className="border-b bg-muted/50">
-                                  <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                                    Name
-                                  </th>
-                                  <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                                    Motor-ID
-                                  </th>
-                                  <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                                    Move Up GPIO
-                                  </th>
-                                  <th className="px-4 py-3 text-left font-medium text-muted-foreground">
-                                    Move Down GPIO
-                                  </th>
-                                  <th className="px-4 py-3 text-right font-medium text-muted-foreground">
-                                    Aktionen
-                                  </th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {selectedPanel.linearMotors.map((motor) => {
-                                  const pendingCommand = linearMotorPendingCommands[motor.id];
-                                  const moveDisabled =
-                                    Boolean(pendingCommand) ||
-                                    Boolean(linearMotorCooldowns[motor.id]);
-                                  const stopDisabled =
-                                    pendingCommand === "stop" || !activeLinearMotors[motor.id];
+                          <div className="space-y-3">
+                            <div className="grid gap-4 md:grid-cols-2">
+                              {selectedPanel.linearMotors.map((motor) => (
+                                <div key={motor.ordinal} className="rounded-md border p-4">
+                                  <p className="text-sm text-muted-foreground">
+                                    Linearmotor {motor.ordinal}
+                                  </p>
+                                  <p className="mt-1 font-semibold">
+                                    {motor.name || "nicht gesetzt"}
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
+                            {(() => {
+                              const pendingCommand = linearMotorPendingCommands[selectedPanel.id];
+                              const moveDisabled =
+                                Boolean(pendingCommand) ||
+                                Boolean(linearMotorCooldowns[selectedPanel.id]);
+                              const stopDisabled =
+                                pendingCommand === "stop" || !activeLinearMotors[selectedPanel.id];
 
-                                  return (
-                                    <tr key={motor.id} className="border-b last:border-0">
-                                      <td className="px-4 py-3 font-medium">
-                                        {motor.name || "nicht gesetzt"}
-                                      </td>
-                                      <td className="px-4 py-3 text-muted-foreground">
-                                        {motor.id}
-                                      </td>
-                                      <td className="px-4 py-3 text-muted-foreground">
-                                        {motor.moveUpGpioPin}
-                                      </td>
-                                      <td className="px-4 py-3 text-muted-foreground">
-                                        {motor.moveDownGpioPin}
-                                      </td>
-                                      <td className="px-4 py-3 text-right">
-                                        <div className="flex justify-end gap-2">
-                                          <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="sm"
-                                            disabled={moveDisabled}
-                                            onClick={() => handleLinearMotorMove(motor.id, "move-up")}
-                                          >
-                                            {pendingCommand === "move-up" ? "Fährt..." : "Hoch"}
-                                          </Button>
-                                          <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="sm"
-                                            disabled={moveDisabled}
-                                            onClick={() =>
-                                              handleLinearMotorMove(motor.id, "move-down")
-                                            }
-                                          >
-                                            {pendingCommand === "move-down" ? "Fährt..." : "Runter"}
-                                          </Button>
-                                          <Button
-                                            type="button"
-                                            variant="secondary"
-                                            size="sm"
-                                            disabled={stopDisabled}
-                                            onClick={() => handleLinearMotorStop(motor.id, false)}
-                                          >
-                                            {pendingCommand === "stop" ? "Stoppt..." : "Stop"}
-                                          </Button>
-                                        </div>
-                                        {activeLinearMotors[motor.id] && (
-                                          <p className="mt-1 text-xs text-muted-foreground">
-                                            Motor aktiv, automatischer Stop nach kurzer Laufzeit.
-                                          </p>
-                                        )}
-                                      </td>
-                                    </tr>
-                                  );
-                                })}
-                              </tbody>
-                            </table>
+                              return (
+                                <div className="rounded-md border p-4">
+                                  <p className="text-sm text-muted-foreground">Panelsteuerung</p>
+                                  <div className="mt-3 flex flex-wrap gap-2">
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      disabled={moveDisabled}
+                                      onClick={() =>
+                                        handleLinearMotorMove(selectedPanel.id, "move-up")
+                                      }
+                                    >
+                                      {pendingCommand === "move-up" ? "Fährt..." : "Hoch"}
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      disabled={moveDisabled}
+                                      onClick={() =>
+                                        handleLinearMotorMove(selectedPanel.id, "move-down")
+                                      }
+                                    >
+                                      {pendingCommand === "move-down" ? "Fährt..." : "Runter"}
+                                    </Button>
+                                    <Button
+                                      type="button"
+                                      variant="secondary"
+                                      size="sm"
+                                      disabled={stopDisabled}
+                                      onClick={() => handleLinearMotorStop(selectedPanel.id, false)}
+                                    >
+                                      {pendingCommand === "stop" ? "Stoppt..." : "Stop"}
+                                    </Button>
+                                  </div>
+                                  {activeLinearMotors[selectedPanel.id] && (
+                                    <p className="mt-2 text-xs text-muted-foreground">
+                                      Panel aktiv, automatischer Stop nach kurzer Laufzeit.
+                                    </p>
+                                  )}
+                                </div>
+                              );
+                            })()}
                           </div>
                         ) : (
                           <EmptyState message="Diesem Solarpanel sind noch keine Linearmotoren zugewiesen." />

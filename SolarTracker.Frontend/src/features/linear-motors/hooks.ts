@@ -3,7 +3,7 @@ import { linearMotorsApi, type LinearMotorCommand } from "./api";
 
 export function useLinearMotorCommand() {
   return useMutation({
-    mutationFn: ({ id, command }: { id: number; command: LinearMotorCommand }) =>
-      linearMotorsApi.sendCommand(id, command),
+    mutationFn: ({ solarPanelId, command }: { solarPanelId: number; command: LinearMotorCommand }) =>
+      linearMotorsApi.sendCommand(solarPanelId, command),
   });
 }

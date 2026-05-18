@@ -58,7 +58,6 @@ src/
   lib/
     schemas.ts                   Zod schemas mirroring the Backend DTOs.
     server-api.ts                backendFetch: server-only fetch + Zod parse.
-    gpioPinAvailability.ts       Helper that pre-validates GPIO-pin conflicts.
     utils.ts                     cn(), formatDate(), formatNumber().
   views/                         Route-level Client Components (`"use client"`).
   store/                         Zustand stores for UI state.
@@ -101,21 +100,22 @@ src/
 | ---------------------- | ---------------------- | -------------------------- | -------------------------------------------------------------------------------------- |
 | `/`                    | `app/page.tsx`         | -                          | Dashboard with the optimization schedule and per-site status cards.                    |
 | `/installation-sites`  | `app/installation-sites/page.tsx` | `InstallationSitesView` | List + CRUD for installation sites plus live tilt/current reads and manual linear-motor steering from connected SoC devices. |
-| `/solar-panels`        | `app/solar-panels/page.tsx`       | `SolarPanelsView`       | Per-panel display/edit for paired motors and sensors plus tracking config. Hardware creation/deletion is owned by SoC pairing. |
+| `/solar-panels`        | `app/solar-panels/page.tsx`       | `SolarPanelsView`       | Per-panel display for paired motors and sensors plus tracking config. Hardware creation/deletion is owned by SoC pairing. |
 | `/configuration`       | `app/configuration/page.tsx`      | `ConfigurationView`     | Global schedules: optimization and instrumentation capture intervals.                |
 | `/pairings`            | `app/pairings/page.tsx`           | `PairingsView`          | Pending SoC device pairings. Operator picks the installation site and device name, then approves or denies. |
 
-`SolarPanelsView` still edits supported fields on existing motors and sensors,
-but it no longer creates or deletes `LinearMotor`, `TiltMeasuringUnit`, or
-`CurrentMeasuringUnit` rows. Those rows are created or replaced when an operator
-approves a SoC pairing manifest. The Frontend continues to address panels by
-the database integer `SolarPanel.Id`; the paired module GUID is displayed as
-contract data only.
+`SolarPanelsView` displays paired motors and sensors as semantic inventory only:
+no component ids, GPIO pins, multiplexer channels, or I2C addresses are shown or
+edited. Those rows are created or replaced when an operator approves a SoC
+pairing manifest. The Frontend continues to address panels by the database
+integer `SolarPanel.Id`; the paired module GUID is displayed as contract data
+only.
 
-`InstallationSitesView` exposes `Hoch`, `Runter`, and `Stop` for each motor on
-the selected panel. Move commands are disabled per motor while a command is
-pending and for one second after success. `Stop` remains available while the
-motor is active and the UI also sends an automatic safety stop after one second.
+`InstallationSitesView` exposes panel-level `Hoch`, `Runter`, and `Stop` for the
+selected panel when it has paired motors. Move commands are disabled per panel
+while a command is pending and for one second after success. `Stop` remains
+available while the panel is active and the UI also sends an automatic safety
+stop after one second.
 Backend `429` responses are shown as a German wait message using the
 `Retry-After` header.
 

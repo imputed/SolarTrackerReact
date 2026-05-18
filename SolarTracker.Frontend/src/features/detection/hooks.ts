@@ -2,9 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/api/queryKeys";
 import { solarPanelsApi, type SolarPanelListParams } from "./api";
 import type {
-  CreateLinearMotorFormValues,
   CreateSolarPanelFormValues,
-  PanelUnitFormValues,
   TrackingConfigurationFormValues,
 } from "@/lib/schemas";
 
@@ -61,66 +59,6 @@ export function useDeleteSolarPanel() {
       queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.installationSites.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
-    },
-  });
-}
-
-export function useUpdateLinearMotor(solarPanelId: number | null) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, payload }: { id: number; payload: CreateLinearMotorFormValues }) => {
-      if (solarPanelId === null) {
-        throw new Error("Es wurde kein Solarpanel ausgewählt.");
-      }
-
-      return solarPanelsApi.updateLinearMotor(id, solarPanelId, payload);
-    },
-    onSuccess: () => {
-      if (solarPanelId !== null) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.detail(solarPanelId) });
-      }
-      queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.all });
-      queryClient.invalidateQueries({ queryKey: queryKeys.installationSites.all });
-    },
-  });
-}
-
-export function useUpdateTiltMeasuringUnit(solarPanelId: number | null) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, payload }: { id: number; payload: PanelUnitFormValues }) => {
-      if (solarPanelId === null) {
-        throw new Error("Es wurde kein Solarpanel ausgewählt.");
-      }
-
-      return solarPanelsApi.updateTiltMeasuringUnit(id, solarPanelId, payload);
-    },
-    onSuccess: () => {
-      if (solarPanelId !== null) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.detail(solarPanelId) });
-      }
-      queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.all });
-      queryClient.invalidateQueries({ queryKey: queryKeys.installationSites.all });
-    },
-  });
-}
-
-export function useUpdateCurrentMeasuringUnit(solarPanelId: number | null) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, payload }: { id: number; payload: PanelUnitFormValues }) => {
-      if (solarPanelId === null) {
-        throw new Error("Es wurde kein Solarpanel ausgewählt.");
-      }
-
-      return solarPanelsApi.updateCurrentMeasuringUnit(id, solarPanelId, payload);
-    },
-    onSuccess: () => {
-      if (solarPanelId !== null) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.detail(solarPanelId) });
-      }
-      queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.all });
-      queryClient.invalidateQueries({ queryKey: queryKeys.installationSites.all });
     },
   });
 }
