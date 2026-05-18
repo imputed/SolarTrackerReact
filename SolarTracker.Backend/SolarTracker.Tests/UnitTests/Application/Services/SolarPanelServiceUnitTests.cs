@@ -214,8 +214,8 @@ public sealed class SolarPanelServiceUnitTests
                 SolarPanelId = 10,
                 Enabled = enabled,
             },
-            TiltMeasuringUnit = new TiltMeasuringUnit { Id = 3, SolarPanelId = 10, GpioPin = 17 },
-            LinearMotors = [new LinearMotor { Id = 30, SolarPanelId = 10, MoveUpGpioPin = 11, MoveDownGpioPin = 12 }],
+            TiltMeasuringUnit = new TiltMeasuringUnit { Id = 3, SolarPanelId = 10 },
+            LinearMotors = [new LinearMotor { Id = 30, SolarPanelId = 10, Ordinal = 1 }],
         };
 
     private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider

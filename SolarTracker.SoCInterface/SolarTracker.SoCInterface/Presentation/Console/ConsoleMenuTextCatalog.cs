@@ -21,16 +21,16 @@ internal static class ConsoleMenuTextCatalog
     private const string MoveDownOptionLabel = "Move Down";
     private const string StopOptionLabel = "Stop";
     private const string SetExecutionPeriodOptionLabel = "Set execution period";
-    private const string SelectAnotherMotorOptionLabel = "Select another linear motor";
+    private const string SelectAnotherMotorOptionLabel = "Select another module";
     private const string ExitManualSteeringOptionLabel = "Exit manual steering";
     private const string SingleSecondUnit = "second";
     private const string MultipleSecondsUnit = "seconds";
     private const string MenuOptionTemplate = "({0}) {1}";
     private const string CurrentExecutionPeriodTemplate = "Current execution period: {0}";
-    private const string MotorMoveExecutedTemplate = "Motor Move{0} executed for {1}";
+    private const string MotorMoveExecutedTemplate = "Module Move{0} executed for {1}";
     private const string PeriodTemplate = "{0:0.###} {1}";
-    private const string LinearMotorOptionTemplate =
-        "({0}) SolarModuleGuid {1}, LinearMotorId {2}, up pin {3}, down pin {4}";
+    private const string PinSetOptionTemplate =
+        "({0}) SolarModuleGuid {1}, motors {2}";
 
     internal static readonly string PairingSelection =
         StartupPairingOptionNumber.ToString(CultureInfo.InvariantCulture);
@@ -60,7 +60,7 @@ internal static class ConsoleMenuTextCatalog
     internal const string StartupTitle = "Select startup mode:";
     internal const string SelectionPrompt = "Selection: ";
     internal const string InvalidSelection = "Invalid selection.";
-    internal const string ManualSteeringTitle = "Select linear motor:";
+    internal const string ManualSteeringTitle = "Select module:";
     internal const string ManualSteeringCommandsTitle = "Manual steering commands:";
     internal const string NoLinearMotorsConfigured = "No linear motors are configured.";
     internal const string ExecutionPeriodPrompt = "Execution period in seconds: ";
@@ -98,15 +98,13 @@ internal static class ConsoleMenuTextCatalog
     internal static string MotorMoveExecuted(SteeringDirection direction, TimeSpan period) =>
         string.Format(CultureInfo.InvariantCulture, MotorMoveExecutedTemplate, direction, FormatPeriod(period));
 
-    internal static string LinearMotorOption(int optionNumber, ConfiguredLinearMotorPinSet motor) =>
+    internal static string PinSetOption(int optionNumber, ConfiguredGpioPinSet pinSet) =>
         string.Format(
             CultureInfo.InvariantCulture,
-            LinearMotorOptionTemplate,
+            PinSetOptionTemplate,
             optionNumber,
-            motor.SolarModuleGuid,
-            motor.LinearMotorId,
-            motor.Pins.MoveUpPin,
-            motor.Pins.MoveDownPin);
+            pinSet.SolarModuleGuid,
+            pinSet.MotorPinPairs.Count);
 
     private static string MenuOption(int optionNumber, string label) =>
         string.Format(

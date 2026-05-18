@@ -21,32 +21,30 @@ public sealed class ConfiguredGpioPinSetProviderUnitTests
         Assert.Equal(new I2cSensorEndpoint("MPU6050", 0, 104), pinSet.TiltSensor);
         Assert.Equal(new I2cSensorEndpoint("INA219", 1, 64), pinSet.CurrentSensor);
         Assert.Equal(new LinearMotorPinPair(17, 27), pinSet.MotorPinPairs[0]);
-        Assert.Equal(30, pinSet.LinearMotors[0].Id);
+        Assert.Equal(1, pinSet.LinearMotors[0].Id);
     }
 
     [Fact]
-    public void GetRequiredLinearMotor_ReturnsSelectedMotorPins()
+    public void GetRequired_ReturnsGeneratedMotorIds()
     {
         ConfiguredGpioPinSetProvider sut = new(Options.Create(BuildOptions()));
 
-        ConfiguredLinearMotorPinSet motor = sut.GetRequiredLinearMotor(SolarModuleGuid, 30);
+        ConfiguredGpioPinSet pinSet = sut.GetRequired(SolarModuleGuid);
 
-        Assert.Equal(SolarModuleGuid, motor.SolarModuleGuid);
-        Assert.Equal(30, motor.LinearMotorId);
-        Assert.Equal(new LinearMotorPinPair(17, 27), motor.Pins);
+        Assert.Equal(1, pinSet.LinearMotors[0].Id);
+        Assert.Equal(new LinearMotorPinPair(17, 27), pinSet.LinearMotors[0].Pins);
     }
 
     [Fact]
-    public void ListLinearMotors_ReturnsConfiguredMotorsOrderedByPanelAndMotor()
+    public void ListPinSets_ReturnsConfiguredPinSetsOrderedByPanel()
     {
         ConfiguredGpioPinSetProvider sut = new(Options.Create(BuildOptions()));
 
-        IReadOnlyList<ConfiguredLinearMotorPinSet> motors = sut.ListLinearMotors();
+        IReadOnlyList<ConfiguredGpioPinSet> pinSets = sut.ListPinSets();
 
-        Assert.Single(motors);
-        Assert.Equal(SolarModuleGuid, motors[0].SolarModuleGuid);
-        Assert.Equal(30, motors[0].LinearMotorId);
-        Assert.Equal(new LinearMotorPinPair(17, 27), motors[0].Pins);
+        Assert.Single(pinSets);
+        Assert.Equal(SolarModuleGuid, pinSets[0].SolarModuleGuid);
+        Assert.Equal(new LinearMotorPinPair(17, 27), pinSets[0].MotorPinPairs[0]);
     }
 
     private static SoCInterfaceClientOptions BuildOptions() => new()
@@ -58,7 +56,7 @@ public sealed class ConfiguredGpioPinSetProviderUnitTests
                 SolarModuleGuid = SolarModuleGuid,
                 TiltSensor = new I2cSensorOptions { Type = "MPU6050", MultiplexerChannel = 0, DeviceAddress = 104 },
                 CurrentSensor = new I2cSensorOptions { Type = "INA219", MultiplexerChannel = 1, DeviceAddress = 64 },
-                LinearMotors = [new LinearMotorPinOptions { LinearMotorId = 30, MoveUpPin = 17, MoveDownPin = 27 }],
+                LinearMotors = [new LinearMotorPinOptions { MoveUpPin = 17, MoveDownPin = 27 }],
             },
         ],
     };

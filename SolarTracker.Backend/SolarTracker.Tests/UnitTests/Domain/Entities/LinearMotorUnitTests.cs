@@ -19,15 +19,14 @@ public sealed class LinearMotorUnitTests
         {
             Id = LinearMotorId,
             SolarPanelId = SolarPanelId,
-            MoveUpGpioPin = 17,
-            MoveDownGpioPin = 18,
+            Ordinal = 1,
         };
         Mock<ISteeringCommandReceiver> receiver = new();
 
         await linearMotor.MoveUpAsync(receiver.Object, InstallationSiteId, SolarModuleGuid, cancellationToken);
 
         receiver.Verify(
-            x => x.MoveUpAsync(InstallationSiteId, SolarPanelId, SolarModuleGuid, LinearMotorId, cancellationToken),
+            x => x.MoveUpAsync(InstallationSiteId, SolarPanelId, SolarModuleGuid, cancellationToken),
             Times.Once);
     }
 
@@ -39,15 +38,14 @@ public sealed class LinearMotorUnitTests
         {
             Id = LinearMotorId,
             SolarPanelId = SolarPanelId,
-            MoveUpGpioPin = 17,
-            MoveDownGpioPin = 18,
+            Ordinal = 1,
         };
         Mock<ISteeringCommandReceiver> receiver = new();
 
         await linearMotor.MoveDownAsync(receiver.Object, InstallationSiteId, SolarModuleGuid, cancellationToken);
 
         receiver.Verify(
-            x => x.MoveDownAsync(InstallationSiteId, SolarPanelId, SolarModuleGuid, LinearMotorId, cancellationToken),
+            x => x.MoveDownAsync(InstallationSiteId, SolarPanelId, SolarModuleGuid, cancellationToken),
             Times.Once);
     }
 
@@ -59,15 +57,14 @@ public sealed class LinearMotorUnitTests
         {
             Id = LinearMotorId,
             SolarPanelId = SolarPanelId,
-            MoveUpGpioPin = 17,
-            MoveDownGpioPin = 18,
+            Ordinal = 1,
         };
         Mock<ISteeringCommandReceiver> receiver = new();
 
         await linearMotor.StopAsync(receiver.Object, InstallationSiteId, SolarModuleGuid, cancellationToken);
 
         receiver.Verify(
-            x => x.StopAsync(InstallationSiteId, SolarPanelId, SolarModuleGuid, LinearMotorId, cancellationToken),
+            x => x.StopAsync(InstallationSiteId, SolarPanelId, SolarModuleGuid, cancellationToken),
             Times.Once);
     }
 }

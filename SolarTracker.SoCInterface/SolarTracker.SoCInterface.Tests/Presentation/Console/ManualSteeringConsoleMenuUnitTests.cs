@@ -12,7 +12,7 @@ namespace SolarTracker.SoCInterface.Tests.Presentation.Console;
 public sealed class ManualSteeringConsoleMenuUnitTests
 {
     [Fact]
-    public async Task RunAsync_AppliesTimedMoveAndPrintsFeedback_ForSelectedLinearMotor()
+    public async Task RunAsync_AppliesTimedMoveAndPrintsFeedback_ForSelectedModule()
     {
         FakeTimeProvider timeProvider = new();
         ScriptedConsoleIO console = new(["1", "4", "2.5", "1", "6"]);
@@ -39,7 +39,7 @@ public sealed class ManualSteeringConsoleMenuUnitTests
             [SteeringDirection.Up],
             actuator.Directions);
         Assert.Equal(2, actuator.StopCount);
-        Assert.Contains("Motor MoveUp executed for 2.5 seconds", console.Output);
+        Assert.Contains("Module MoveUp executed for 2.5 seconds", console.Output);
         Assert.Contains(ConsoleMenuTextCatalog.MenuSeparator, console.Output);
     }
 
@@ -60,22 +60,18 @@ public sealed class ManualSteeringConsoleMenuUnitTests
     private sealed class TestGpioPinSetProvider : IGpioPinSetProvider
     {
         private static readonly Guid SolarModuleGuid = Guid.Parse("22222222-2222-2222-2222-222222222222");
-        private static readonly ConfiguredLinearMotorPinSet Motor =
-            new(SolarModuleGuid, 30, new LinearMotorPinPair(17, 27));
+        private static readonly LinearMotorPinPair Pins = new(17, 27);
 
         public ConfiguredGpioPinSet GetRequired(Guid solarModuleGuid) =>
             new(
                 solarModuleGuid,
                 new I2cSensorEndpoint("MPU6050", 0, 104),
                 new I2cSensorEndpoint("INA219", 1, 64),
-                [Motor.Pins],
-                [new LinearMotor(Motor.LinearMotorId, Motor.Pins)]);
+                [Pins],
+                [new LinearMotor(1, Pins)]);
 
-        public ConfiguredLinearMotorPinSet GetRequiredLinearMotor(Guid solarModuleGuid, int linearMotorId) =>
-            Motor;
-
-        public IReadOnlyList<ConfiguredLinearMotorPinSet> ListLinearMotors() =>
-            [Motor];
+        public IReadOnlyList<ConfiguredGpioPinSet> ListPinSets() =>
+            [GetRequired(SolarModuleGuid)];
     }
 
     private sealed class CapturingLinearMotorActuator : ILinearMotorActuator

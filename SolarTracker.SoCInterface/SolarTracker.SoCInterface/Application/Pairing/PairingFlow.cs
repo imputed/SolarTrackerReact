@@ -133,18 +133,10 @@ public sealed class PairingFlow(
             value.HardwareConfigurationGuid,
             value.PinSets.Select(static pinSet => new PairingSolarModuleManifestDto(
                 pinSet.SolarModuleGuid,
-                new PairingSensorManifestDto(
-                    pinSet.TiltSensor.Type,
-                    pinSet.TiltSensor.MultiplexerChannel,
-                    pinSet.TiltSensor.DeviceAddress),
-                new PairingSensorManifestDto(
-                    pinSet.CurrentSensor.Type,
-                    pinSet.CurrentSensor.MultiplexerChannel,
-                    pinSet.CurrentSensor.DeviceAddress),
-                pinSet.LinearMotors.Select(static motor => new PairingLinearMotorManifestDto(
-                    motor.LinearMotorId,
+                new PairingSensorManifestDto(pinSet.TiltSensor.Type),
+                new PairingSensorManifestDto(pinSet.CurrentSensor.Type),
+                pinSet.LinearMotors.Select(static (motor, index) => new PairingLinearMotorManifestDto(
                     motor.Type,
-                    motor.MoveUpPin,
-                    motor.MoveDownPin)).ToList())).ToList());
+                    index + 1)).ToList())).ToList());
     }
 }

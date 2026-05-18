@@ -11,8 +11,7 @@ internal static class LinearMotorPersistenceMapping
             Id = db.Id,
             SolarPanelId = db.SolarPanelId,
             Name = db.Name,
-            MoveUpGpioPin = db.MoveUpGpioPin,
-            MoveDownGpioPin = db.MoveDownGpioPin,
+            Ordinal = db.Ordinal,
         };
 
     public static LinearMotorDb ToDb(this LinearMotor domain) =>
@@ -21,15 +20,13 @@ internal static class LinearMotorPersistenceMapping
             Id = domain.Id,
             SolarPanelId = domain.SolarPanelId,
             Name = domain.Name,
-            MoveUpGpioPin = domain.MoveUpGpioPin,
-            MoveDownGpioPin = domain.MoveDownGpioPin,
+            Ordinal = domain.Ordinal,
         };
 
     public static void CopyScalarsFrom(this LinearMotorDb target, LinearMotor source)
     {
         target.SolarPanelId = source.SolarPanelId;
         target.Name = source.Name;
-        target.MoveUpGpioPin = source.MoveUpGpioPin;
-        target.MoveDownGpioPin = source.MoveDownGpioPin;
+        target.Ordinal = source.Ordinal;
     }
 }

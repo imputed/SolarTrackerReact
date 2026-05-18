@@ -4,6 +4,10 @@ namespace SolarTracker.Application.Interfaces.Repositories;
 
 public interface IHardwarePairingRepository
 {
+    ValueTask<int?> FindExistingInstallationSiteIdAsync(
+        PairingStartRequestDto manifest,
+        CancellationToken cancellationToken);
+
     ValueTask<IReadOnlyList<PairingSolarModuleAssignmentDto>> ApplyAsync(
         int installationSiteId,
         PairingStartRequestDto manifest,

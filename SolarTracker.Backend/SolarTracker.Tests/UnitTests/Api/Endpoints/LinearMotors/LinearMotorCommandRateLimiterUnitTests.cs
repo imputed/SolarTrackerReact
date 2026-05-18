@@ -5,7 +5,7 @@ namespace SolarTracker.Tests.UnitTests.Api.Endpoints.LinearMotors;
 public sealed class LinearMotorCommandRateLimiterUnitTests
 {
     [Fact]
-    public void TryAcquire_ShouldRejectSameMotor_WhenCalledWithinOneSecond()
+    public void TryAcquire_ShouldRejectSamePanel_WhenCalledWithinOneSecond()
     {
         AdvanceableTimeProvider timeProvider = new(new DateTimeOffset(2026, 5, 18, 12, 0, 0, TimeSpan.Zero));
         LinearMotorCommandRateLimiter sut = new(timeProvider);
@@ -19,7 +19,7 @@ public sealed class LinearMotorCommandRateLimiterUnitTests
     }
 
     [Fact]
-    public void TryAcquire_ShouldAllowSameMotor_AfterOneSecond()
+    public void TryAcquire_ShouldAllowSamePanel_AfterOneSecond()
     {
         AdvanceableTimeProvider timeProvider = new(new DateTimeOffset(2026, 5, 18, 12, 0, 0, TimeSpan.Zero));
         LinearMotorCommandRateLimiter sut = new(timeProvider);
@@ -32,7 +32,7 @@ public sealed class LinearMotorCommandRateLimiterUnitTests
     }
 
     [Fact]
-    public void TryAcquire_ShouldTrackMotorsIndependently()
+    public void TryAcquire_ShouldTrackPanelsIndependently()
     {
         AdvanceableTimeProvider timeProvider = new(new DateTimeOffset(2026, 5, 18, 12, 0, 0, TimeSpan.Zero));
         LinearMotorCommandRateLimiter sut = new(timeProvider);

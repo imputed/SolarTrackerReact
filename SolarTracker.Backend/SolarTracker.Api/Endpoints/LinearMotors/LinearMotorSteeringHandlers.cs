@@ -28,8 +28,8 @@ internal static class LinearMotorSteeringHandlers
             loggerFactory,
             httpContext,
             "move-up",
-            static (motor, panel, receiver, token) =>
-                motor.MoveUpAsync(receiver, panel.InstallationSiteId, panel.SolarModuleGuid, token),
+            static (panel, receiver, token) =>
+                receiver.MoveUpAsync(panel.InstallationSiteId, panel.Id, panel.SolarModuleGuid, token).AsTask(),
             cancellationToken);
 
     internal static Task<Results<NoContent, NotFound, ProblemHttpResult>> MoveDownAsync(
@@ -48,8 +48,8 @@ internal static class LinearMotorSteeringHandlers
             loggerFactory,
             httpContext,
             "move-down",
-            static (motor, panel, receiver, token) =>
-                motor.MoveDownAsync(receiver, panel.InstallationSiteId, panel.SolarModuleGuid, token),
+            static (panel, receiver, token) =>
+                receiver.MoveDownAsync(panel.InstallationSiteId, panel.Id, panel.SolarModuleGuid, token).AsTask(),
             cancellationToken);
 
     internal static async Task<Results<NoContent, NotFound, ProblemHttpResult>> StopAsync(
@@ -65,10 +65,12 @@ internal static class LinearMotorSteeringHandlers
             return TypedResults.NotFound();
 
         return await DispatchAsync(
-            id,
+            panel.Id,
             loggerFactory,
             "stop",
-            () => motor.StopAsync(steeringCommandReceiver, panel.InstallationSiteId, panel.SolarModuleGuid, cancellationToken));
+            () => steeringCommandReceiver
+                .StopAsync(panel.InstallationSiteId, panel.Id, panel.SolarModuleGuid, cancellationToken)
+                .AsTask());
     }
 
     private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> SendMoveCommandAsync(
@@ -79,7 +81,7 @@ internal static class LinearMotorSteeringHandlers
         ILoggerFactory loggerFactory,
         HttpContext httpContext,
         string command,
-        Func<LinearMotor, SolarPanel, ISteeringCommandReceiver, CancellationToken, Task> sendAsync,
+        Func<SolarPanel, ISteeringCommandReceiver, CancellationToken, Task> sendAsync,
         CancellationToken cancellationToken)
     {
         SolarPanel? panel = await queryHandler.GetOwningSolarPanelAsync(id, cancellationToken);
@@ -87,15 +89,15 @@ internal static class LinearMotorSteeringHandlers
         if (panel is null || motor is null)
             return TypedResults.NotFound();
 
-        LinearMotorCommandRateLimitLease lease = rateLimiter.TryAcquire(id);
+        LinearMotorCommandRateLimitLease lease = rateLimiter.TryAcquire(panel.Id);
         if (!lease.IsAcquired)
             return RateLimited(lease, httpContext);
 
         return await DispatchAsync(
-            id,
+            panel.Id,
             loggerFactory,
             command,
-            () => sendAsync(motor, panel, steeringCommandReceiver, cancellationToken));
+            () => sendAsync(panel, steeringCommandReceiver, cancellationToken));
     }
 
     private static Results<NoContent, NotFound, ProblemHttpResult> RateLimited(

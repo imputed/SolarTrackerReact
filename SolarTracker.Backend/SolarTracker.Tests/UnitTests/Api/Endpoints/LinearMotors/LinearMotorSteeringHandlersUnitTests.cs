@@ -43,7 +43,6 @@ public sealed class LinearMotorSteeringHandlersUnitTests
                 It.IsAny<int>(),
                 It.IsAny<int>(),
                 It.IsAny<Guid>(),
-                It.IsAny<int>(),
                 It.IsAny<CancellationToken>()),
             Times.Never);
     }
@@ -74,7 +73,6 @@ public sealed class LinearMotorSteeringHandlersUnitTests
                 InstallationSiteId,
                 SolarPanelId,
                 SolarModuleGuid,
-                LinearMotorId,
                 cancellationToken),
             Times.Once);
     }
@@ -109,7 +107,6 @@ public sealed class LinearMotorSteeringHandlersUnitTests
                 It.IsAny<int>(),
                 It.IsAny<int>(),
                 It.IsAny<Guid>(),
-                It.IsAny<int>(),
                 It.IsAny<CancellationToken>()),
             Times.Never);
     }
@@ -130,7 +127,6 @@ public sealed class LinearMotorSteeringHandlersUnitTests
                 InstallationSiteId,
                 SolarPanelId,
                 SolarModuleGuid,
-                LinearMotorId,
                 cancellationToken))
             .Returns(ValueTask.FromException(new SoCDeviceNotConnectedException(InstallationSiteId)));
 
@@ -158,8 +154,7 @@ public sealed class LinearMotorSteeringHandlersUnitTests
                 {
                     Id = LinearMotorId,
                     SolarPanelId = SolarPanelId,
-                    MoveUpGpioPin = 17,
-                    MoveDownGpioPin = 18,
+                    Ordinal = 1,
                 },
             ],
         };
@@ -167,6 +162,6 @@ public sealed class LinearMotorSteeringHandlersUnitTests
     private sealed class FixedRateLimiter(LinearMotorCommandRateLimitLease result)
         : ILinearMotorCommandRateLimiter
     {
-        public LinearMotorCommandRateLimitLease TryAcquire(int linearMotorId) => result;
+        public LinearMotorCommandRateLimitLease TryAcquire(int solarPanelId) => result;
     }
 }

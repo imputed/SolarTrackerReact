@@ -16,6 +16,19 @@ public sealed class SoCDeviceRepository(SolarTrackerDbContext dbContext) : ISoCD
         entity.Id = row.Id;
     }
 
+    public async ValueTask ReissueTokenAsync(int id, string name, string tokenHash, CancellationToken cancellationToken)
+    {
+        await dbContext.SoCDevices
+            .Where(device => device.Id == id)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(device => device.Name, name)
+                    .SetProperty(device => device.TokenHash, tokenHash)
+                    .SetProperty(device => device.LastSeenAt, (DateTimeOffset?)null)
+                    .SetProperty(device => device.IsActive, true),
+                cancellationToken);
+    }
+
     public async ValueTask DeleteAsync(int id, CancellationToken cancellationToken)
     {
         var row = await dbContext.SoCDevices.FindAsync([id], cancellationToken);

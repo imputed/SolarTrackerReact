@@ -104,7 +104,6 @@ public sealed class TiltMeasuringUnitAnalyzeRequestValidator : AbstractValidator
         {
             case TiltMeasuringUnitAnalyzeField.Id:
             case TiltMeasuringUnitAnalyzeField.SolarPanelId:
-            case TiltMeasuringUnitAnalyzeField.GpioPin:
                 ValidateIntLeaf(leaf, context, path);
                 break;
             case TiltMeasuringUnitAnalyzeField.Name:

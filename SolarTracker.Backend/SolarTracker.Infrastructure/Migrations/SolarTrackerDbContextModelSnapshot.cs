@@ -23,9 +23,6 @@ namespace SolarTracker.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("GpioPin")
-                        .HasColumnType("INTEGER");
-
                     b.Property<string>("Name")
                         .HasMaxLength(128)
                         .HasColumnType("TEXT");
@@ -139,15 +136,12 @@ namespace SolarTracker.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<int>("MoveDownGpioPin")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("MoveUpGpioPin")
-                        .HasColumnType("INTEGER");
-
                     b.Property<string>("Name")
                         .HasMaxLength(128)
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("Ordinal")
+                        .HasColumnType("INTEGER");
 
                     b.Property<int>("SolarPanelId")
                         .HasColumnType("INTEGER");
@@ -155,6 +149,9 @@ namespace SolarTracker.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("SolarPanelId");
+
+                    b.HasIndex("SolarPanelId", "Ordinal")
+                        .IsUnique();
 
                     b.ToTable("LinearMotors", (string)null);
                 });
@@ -316,9 +313,6 @@ namespace SolarTracker.Infrastructure.Migrations
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("GpioPin")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Name")

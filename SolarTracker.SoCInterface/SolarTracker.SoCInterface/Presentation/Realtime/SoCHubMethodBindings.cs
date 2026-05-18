@@ -22,13 +22,13 @@ internal sealed class SoCHubMethodBindings(
     {
         return new[]
         {
-            connection.On<LinearMotorHardwareRequest>(SoCInterfaceHubMethods.Client.MoveUp, request =>
+            connection.On<SolarPanelHardwareRequest>(SoCInterfaceHubMethods.Client.MoveUp, request =>
                 HandleMoveUpAsync(request, stoppingToken)),
 
-            connection.On<LinearMotorHardwareRequest>(SoCInterfaceHubMethods.Client.MoveDown, request =>
+            connection.On<SolarPanelHardwareRequest>(SoCInterfaceHubMethods.Client.MoveDown, request =>
                 HandleMoveDownAsync(request, stoppingToken)),
 
-            connection.On<LinearMotorHardwareRequest>(SoCInterfaceHubMethods.Client.Stop, request =>
+            connection.On<SolarPanelHardwareRequest>(SoCInterfaceHubMethods.Client.Stop, request =>
                 HandleStopAsync(request, stoppingToken)),
 
             connection.On<SolarPanelHardwareRequest, TiltReadResponse>(SoCInterfaceHubMethods.Client.ReadTilt, request =>
@@ -44,33 +44,31 @@ internal sealed class SoCHubMethodBindings(
         };
     }
 
-    internal Task HandleMoveUpAsync(LinearMotorHardwareRequest request, CancellationToken cancellationToken)
+    internal Task HandleMoveUpAsync(SolarPanelHardwareRequest request, CancellationToken cancellationToken)
     {
         SoCInterfaceLog.Realtime.CommandReceived(logger, SoCInterfaceHubMethods.Client.MoveUp, request);
         return RunAsync(SoCInterfaceHubMethods.Client.MoveUp, () =>
             applySteering.ExecuteAsync(
                 request.SolarModuleGuid,
-                request.LinearMotorId,
                 SteeringDirection.Up,
                 cancellationToken).AsTask());
     }
 
-    internal Task HandleMoveDownAsync(LinearMotorHardwareRequest request, CancellationToken cancellationToken)
+    internal Task HandleMoveDownAsync(SolarPanelHardwareRequest request, CancellationToken cancellationToken)
     {
         SoCInterfaceLog.Realtime.CommandReceived(logger, SoCInterfaceHubMethods.Client.MoveDown, request);
         return RunAsync(SoCInterfaceHubMethods.Client.MoveDown, () =>
             applySteering.ExecuteAsync(
                 request.SolarModuleGuid,
-                request.LinearMotorId,
                 SteeringDirection.Down,
                 cancellationToken).AsTask());
     }
 
-    internal Task HandleStopAsync(LinearMotorHardwareRequest request, CancellationToken cancellationToken)
+    internal Task HandleStopAsync(SolarPanelHardwareRequest request, CancellationToken cancellationToken)
     {
         SoCInterfaceLog.Realtime.CommandReceived(logger, SoCInterfaceHubMethods.Client.Stop, request);
         return RunAsync(SoCInterfaceHubMethods.Client.Stop, () =>
-            stopSteering.ExecuteAsync(request.SolarModuleGuid, request.LinearMotorId, cancellationToken).AsTask());
+            stopSteering.ExecuteAsync(request.SolarModuleGuid, cancellationToken).AsTask());
     }
 
     internal async Task<TiltReadResponse> HandleReadTiltAsync(

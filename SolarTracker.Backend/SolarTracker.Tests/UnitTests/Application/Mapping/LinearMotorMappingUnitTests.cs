@@ -15,41 +15,38 @@ public sealed class LinearMotorMappingUnitTests
             Id = 8,
             SolarPanelId = 5,
             Name = "Motor A",
-            MoveUpGpioPin = 17,
-            MoveDownGpioPin = 18,
+            Ordinal = 1,
         };
 
         LinearMotorDto dto = entity.ToDto();
 
-        Assert.Equal(new LinearMotorDto(8, 5, "Motor A", 17, 18), dto);
+        Assert.Equal(new LinearMotorDto("Motor A", 1), dto);
     }
 
     [Fact]
     public void ToDomain_ShouldMapCreateDto_WhenCalled()
     {
 
-        CreateLinearMotorDto dto = new(5, "Motor A", 17, 18);
+        CreateLinearMotorDto dto = new(5, "Motor A", 1);
 
         LinearMotor entity = dto.ToDomain();
 
         Assert.Equal(5, entity.SolarPanelId);
         Assert.Equal("Motor A", entity.Name);
-        Assert.Equal(17, entity.MoveUpGpioPin);
-        Assert.Equal(18, entity.MoveDownGpioPin);
+        Assert.Equal(1, entity.Ordinal);
     }
 
     [Fact]
     public void ToDomain_ShouldMapUpdateDto_WhenCalled()
     {
 
-        UpdateLinearMotorDto dto = new(8, 5, "Motor B", 19, 20);
+        UpdateLinearMotorDto dto = new(8, 5, "Motor B", 2);
 
         LinearMotor entity = dto.ToDomain();
 
         Assert.Equal(8, entity.Id);
         Assert.Equal(5, entity.SolarPanelId);
         Assert.Equal("Motor B", entity.Name);
-        Assert.Equal(19, entity.MoveUpGpioPin);
-        Assert.Equal(20, entity.MoveDownGpioPin);
+        Assert.Equal(2, entity.Ordinal);
     }
 }

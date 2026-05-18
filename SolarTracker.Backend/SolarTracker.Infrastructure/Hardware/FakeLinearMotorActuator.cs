@@ -10,11 +10,10 @@ public sealed class FakeLinearMotorActuator(ILogger<FakeLinearMotorActuator> log
         int installationSiteId,
         int solarPanelId,
         Guid solarModuleGuid,
-        int linearMotorId,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        InfrastructureLog.SimulatingMoveUp(logger, installationSiteId, solarPanelId, linearMotorId);
+        InfrastructureLog.SimulatingMoveUp(logger, installationSiteId, solarPanelId);
         return ValueTask.CompletedTask;
     }
 
@@ -22,11 +21,10 @@ public sealed class FakeLinearMotorActuator(ILogger<FakeLinearMotorActuator> log
         int installationSiteId,
         int solarPanelId,
         Guid solarModuleGuid,
-        int linearMotorId,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        InfrastructureLog.SimulatingMoveDown(logger, installationSiteId, solarPanelId, linearMotorId);
+        InfrastructureLog.SimulatingMoveDown(logger, installationSiteId, solarPanelId);
         return ValueTask.CompletedTask;
     }
 
@@ -34,11 +32,10 @@ public sealed class FakeLinearMotorActuator(ILogger<FakeLinearMotorActuator> log
         int installationSiteId,
         int solarPanelId,
         Guid solarModuleGuid,
-        int linearMotorId,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        InfrastructureLog.SimulatingStop(logger, installationSiteId, solarPanelId, linearMotorId);
+        InfrastructureLog.SimulatingStop(logger, installationSiteId, solarPanelId);
         return ValueTask.CompletedTask;
     }
 }

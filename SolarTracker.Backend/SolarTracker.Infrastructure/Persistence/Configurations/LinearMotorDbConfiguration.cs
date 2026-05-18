@@ -11,9 +11,9 @@ internal sealed class LinearMotorDbConfiguration : IEntityTypeConfiguration<Line
         entity.ToTable("LinearMotors");
         entity.HasKey(e => e.Id);
         entity.HasIndex(e => e.SolarPanelId);
+        entity.HasIndex(e => new { e.SolarPanelId, e.Ordinal }).IsUnique();
         entity.Property(e => e.Name).HasMaxLength(128);
-        entity.Property(e => e.MoveUpGpioPin).IsRequired();
-        entity.Property(e => e.MoveDownGpioPin).IsRequired();
+        entity.Property(e => e.Ordinal).IsRequired();
 
         entity.HasOne(e => e.SolarPanel)
             .WithMany(e => e.LinearMotors)

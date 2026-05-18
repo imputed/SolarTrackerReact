@@ -16,20 +16,20 @@ internal sealed class ManualSteeringConsoleMenu(
 
     internal async Task RunAsync(CancellationToken cancellationToken)
     {
-        IReadOnlyList<ConfiguredLinearMotorPinSet> motors = pinSetProvider.ListLinearMotors();
-        if (motors.Count == 0)
+        IReadOnlyList<ConfiguredGpioPinSet> pinSets = pinSetProvider.ListPinSets();
+        if (pinSets.Count == 0)
         {
             console.WriteLine(ConsoleMenuTextCatalog.NoLinearMotorsConfigured);
             return;
         }
 
-        ConfiguredLinearMotorPinSet selectedMotor = ReadLinearMotorSelection(motors);
-        await RunCommandLoopAsync(selectedMotor, motors, DefaultExecutionPeriod, cancellationToken).ConfigureAwait(false);
+        ConfiguredGpioPinSet selectedPinSet = ReadPinSetSelection(pinSets);
+        await RunCommandLoopAsync(selectedPinSet, pinSets, DefaultExecutionPeriod, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task RunCommandLoopAsync(
-        ConfiguredLinearMotorPinSet selectedMotor,
-        IReadOnlyList<ConfiguredLinearMotorPinSet> motors,
+        ConfiguredGpioPinSet selectedPinSet,
+        IReadOnlyList<ConfiguredGpioPinSet> pinSets,
         TimeSpan executionPeriod,
         CancellationToken cancellationToken)
     {
@@ -50,14 +50,14 @@ internal sealed class ManualSteeringConsoleMenu(
             string? input = console.ReadLine();
             if (input == ConsoleMenuTextCatalog.MoveUpSelection)
             {
-                await ExecuteTimedMoveAsync(selectedMotor, SteeringDirection.Up, executionPeriod, cancellationToken)
+                await ExecuteTimedMoveAsync(selectedPinSet, SteeringDirection.Up, executionPeriod, cancellationToken)
                     .ConfigureAwait(false);
                 continue;
             }
 
             if (input == ConsoleMenuTextCatalog.MoveDownSelection)
             {
-                await ExecuteTimedMoveAsync(selectedMotor, SteeringDirection.Down, executionPeriod, cancellationToken)
+                await ExecuteTimedMoveAsync(selectedPinSet, SteeringDirection.Down, executionPeriod, cancellationToken)
                     .ConfigureAwait(false);
                 continue;
             }
@@ -65,7 +65,7 @@ internal sealed class ManualSteeringConsoleMenu(
             if (input == ConsoleMenuTextCatalog.StopSelection)
             {
                 await stopSteering
-                    .ExecuteAsync(selectedMotor.SolarModuleGuid, selectedMotor.LinearMotorId, cancellationToken)
+                    .ExecuteAsync(selectedPinSet.SolarModuleGuid, cancellationToken)
                     .ConfigureAwait(false);
                 console.WriteLine(ConsoleMenuTextCatalog.StopApplied);
                 continue;
@@ -79,14 +79,14 @@ internal sealed class ManualSteeringConsoleMenu(
 
             if (input == ConsoleMenuTextCatalog.SelectAnotherMotorSelection)
             {
-                selectedMotor = ReadLinearMotorSelection(motors);
+                selectedPinSet = ReadPinSetSelection(pinSets);
                 continue;
             }
 
             if (input == ConsoleMenuTextCatalog.ExitSelection)
             {
                 await stopSteering
-                    .ExecuteAsync(selectedMotor.SolarModuleGuid, selectedMotor.LinearMotorId, cancellationToken)
+                    .ExecuteAsync(selectedPinSet.SolarModuleGuid, cancellationToken)
                     .ConfigureAwait(false);
                 console.WriteLine(ConsoleMenuTextCatalog.ExitingManualSteering);
                 return;
@@ -97,17 +97,17 @@ internal sealed class ManualSteeringConsoleMenu(
     }
 
     private async Task ExecuteTimedMoveAsync(
-        ConfiguredLinearMotorPinSet selectedMotor,
+        ConfiguredGpioPinSet selectedPinSet,
         SteeringDirection direction,
         TimeSpan executionPeriod,
         CancellationToken cancellationToken)
     {
         await applySteering
-            .ExecuteAsync(selectedMotor.SolarModuleGuid, selectedMotor.LinearMotorId, direction, cancellationToken)
+            .ExecuteAsync(selectedPinSet.SolarModuleGuid, direction, cancellationToken)
             .ConfigureAwait(false);
         await Task.Delay(executionPeriod, timeProvider, cancellationToken).ConfigureAwait(false);
         await stopSteering
-            .ExecuteAsync(selectedMotor.SolarModuleGuid, selectedMotor.LinearMotorId, cancellationToken)
+            .ExecuteAsync(selectedPinSet.SolarModuleGuid, cancellationToken)
             .ConfigureAwait(false);
         console.WriteLine(ConsoleMenuTextCatalog.MotorMoveExecuted(direction, executionPeriod));
     }
@@ -125,24 +125,24 @@ internal sealed class ManualSteeringConsoleMenu(
         }
     }
 
-    private ConfiguredLinearMotorPinSet ReadLinearMotorSelection(IReadOnlyList<ConfiguredLinearMotorPinSet> motors)
+    private ConfiguredGpioPinSet ReadPinSetSelection(IReadOnlyList<ConfiguredGpioPinSet> pinSets)
     {
         while (true)
         {
             console.WriteLine(ConsoleMenuTextCatalog.MenuSeparator);
             console.WriteLine(ConsoleMenuTextCatalog.ManualSteeringTitle);
-            for (int i = 0; i < motors.Count; i++)
+            for (int i = 0; i < pinSets.Count; i++)
             {
-                ConfiguredLinearMotorPinSet motor = motors[i];
+                ConfiguredGpioPinSet pinSet = pinSets[i];
                 console.WriteLine(
-                    ConsoleMenuTextCatalog.LinearMotorOption(i + 1, motor));
+                    ConsoleMenuTextCatalog.PinSetOption(i + 1, pinSet));
             }
 
             console.WriteLine(ConsoleMenuTextCatalog.MenuSeparator);
             console.Write(ConsoleMenuTextCatalog.SelectionPrompt);
             string? input = console.ReadLine();
-            if (int.TryParse(input, out int selectedIndex) && selectedIndex >= 1 && selectedIndex <= motors.Count)
-                return motors[selectedIndex - 1];
+            if (int.TryParse(input, out int selectedIndex) && selectedIndex >= 1 && selectedIndex <= pinSets.Count)
+                return pinSets[selectedIndex - 1];
 
             console.WriteLine(ConsoleMenuTextCatalog.InvalidSelection);
         }

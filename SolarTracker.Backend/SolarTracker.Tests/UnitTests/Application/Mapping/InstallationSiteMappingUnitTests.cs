@@ -30,8 +30,7 @@ public sealed class InstallationSiteMappingUnitTests
                             Id = 11,
                             SolarPanelId = 9,
                             Name = "Motor A",
-                            MoveUpGpioPin = 17,
-                            MoveDownGpioPin = 18,
+                            Ordinal = 1,
                         },
                     ],
                 },
@@ -48,7 +47,7 @@ public sealed class InstallationSiteMappingUnitTests
         Assert.Equal(9, dto.SolarPanels[0].Id);
         Assert.Equal("panel-9", dto.SolarPanels[0].SerialNumber);
         Assert.Single(dto.SolarPanels[0].LinearMotors);
-        Assert.Equal(11, dto.SolarPanels[0].LinearMotors[0].Id);
+        Assert.Equal(1, dto.SolarPanels[0].LinearMotors[0].Ordinal);
     }
 
     [Fact]

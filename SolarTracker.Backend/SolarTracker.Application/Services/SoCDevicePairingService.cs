@@ -94,17 +94,25 @@ public sealed class SoCDevicePairingService(
         };
     }
 
-    public ValueTask<IReadOnlyList<PairingPendingDto>> ListPendingAsync(CancellationToken cancellationToken)
+    public async ValueTask<IReadOnlyList<PairingPendingDto>> ListPendingAsync(CancellationToken cancellationToken)
     {
         DateTimeOffset now = timeProvider.GetUtcNow();
         SweepExpired(now);
 
-        IReadOnlyList<PairingPendingDto> result = store.ListAll()
+        List<SoCDevicePairing> pending = store.ListAll()
             .Where(p => p.Status == SoCDevicePairingStatus.Pending && !p.IsExpired(now))
             .OrderBy(p => p.CreatedAt)
-            .Select(p => p.ToPendingDto())
             .ToList();
-        return ValueTask.FromResult(result);
+
+        List<PairingPendingDto> result = new(pending.Count);
+        foreach (SoCDevicePairing pairing in pending)
+        {
+            PairingMatchedSoCDeviceDto? matchedDevice =
+                await FindMatchedDeviceAsync(pairing, cancellationToken);
+            result.Add(pairing.ToPendingDto(matchedDevice));
+        }
+
+        return result;
     }
 
     public async ValueTask<Result> ApproveAsync(
@@ -151,6 +159,9 @@ public sealed class SoCDevicePairingService(
 
         SoCDevice? existingDevice = await deviceQueryHandler
             .FindByInstallationSiteIdAsync(dto.InstallationSiteId, cancellationToken);
+        string plaintextToken = SoCDeviceToken.Generate();
+        string tokenHash = SoCDeviceToken.Hash(plaintextToken);
+        SoCDevice device;
         if (existingDevice is not null)
         {
             if (connectionRegistry.GetConnectionId(existingDevice.Id) is not null)
@@ -160,25 +171,26 @@ public sealed class SoCDevicePairingService(
                 return Result.Failure(error);
             }
 
-            await deviceRepository.DeleteAsync(existingDevice.Id, cancellationToken);
-            ApplicationLog.SoCDevicePairingReplacedStaleDevice(
-                logger,
-                userCode,
-                dto.InstallationSiteId,
-                existingDevice.Id);
+            await deviceRepository.ReissueTokenAsync(existingDevice.Id, dto.Name, tokenHash, cancellationToken);
+            existingDevice.Name = dto.Name;
+            existingDevice.TokenHash = tokenHash;
+            existingDevice.LastSeenAt = null;
+            existingDevice.IsActive = true;
+            device = existingDevice;
         }
-
-        string plaintextToken = SoCDeviceToken.Generate();
-        SoCDevice device = new()
+        else
         {
-            InstallationSiteId = dto.InstallationSiteId,
-            Name = dto.Name,
-            TokenHash = SoCDeviceToken.Hash(plaintextToken),
-            CreatedAt = now,
-            LastSeenAt = null,
-            IsActive = true,
-        };
-        await deviceRepository.AddAsync(device, cancellationToken);
+            device = new SoCDevice
+            {
+                InstallationSiteId = dto.InstallationSiteId,
+                Name = dto.Name,
+                TokenHash = tokenHash,
+                CreatedAt = now,
+                LastSeenAt = null,
+                IsActive = true,
+            };
+            await deviceRepository.AddAsync(device, cancellationToken);
+        }
         IReadOnlyList<PairingSolarModuleAssignmentDto> solarModules =
             await hardwarePairingRepository.ApplyAsync(dto.InstallationSiteId, pairing.Manifest, cancellationToken);
 
@@ -189,6 +201,28 @@ public sealed class SoCDevicePairingService(
 
         ApplicationLog.SoCDevicePairingApproved(logger, userCode, dto.InstallationSiteId, device.Id);
         return Result.Success();
+    }
+
+    private async ValueTask<PairingMatchedSoCDeviceDto?> FindMatchedDeviceAsync(
+        SoCDevicePairing pairing,
+        CancellationToken cancellationToken)
+    {
+        int? installationSiteId =
+            await hardwarePairingRepository.FindExistingInstallationSiteIdAsync(pairing.Manifest, cancellationToken);
+        if (!installationSiteId.HasValue)
+            return null;
+
+        SoCDevice? device = await deviceQueryHandler
+            .FindByInstallationSiteIdAsync(installationSiteId.Value, cancellationToken);
+        if (device is null || connectionRegistry.GetConnectionId(device.Id) is not null)
+            return null;
+
+        InstallationSite? site = await installationSiteQueryHandler
+            .GetByIdAsync(installationSiteId.Value, cancellationToken);
+        if (site is null)
+            return null;
+
+        return new PairingMatchedSoCDeviceDto(device.Id, site.Id, site.Name, device.Name);
     }
 
     public ValueTask<Result> DenyAsync(string userCode, CancellationToken cancellationToken)

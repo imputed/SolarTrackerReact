@@ -31,10 +31,6 @@ internal static class CurrentMeasuringUnitAnalyzeQueryable
                 descending
                     ? query.OrderByDescending(x => x.Name).ThenBy(x => x.Id)
                     : query.OrderBy(x => x.Name).ThenBy(x => x.Id),
-            CurrentMeasuringUnitAnalyzeField.GpioPin =>
-                descending
-                    ? query.OrderByDescending(x => x.GpioPin).ThenBy(x => x.Id)
-                    : query.OrderBy(x => x.GpioPin).ThenBy(x => x.Id),
             _ =>
                 descending ? query.OrderByDescending(x => x.Id) : query.OrderBy(x => x.Id),
         };

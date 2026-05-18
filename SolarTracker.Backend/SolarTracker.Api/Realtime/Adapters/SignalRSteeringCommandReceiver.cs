@@ -18,42 +18,36 @@ internal sealed class SignalRSteeringCommandReceiver(
         int installationSiteId,
         int solarPanelId,
         Guid solarModuleGuid,
-        int linearMotorId,
         CancellationToken cancellationToken) =>
         SendAsync(
             installationSiteId,
             SoCInterfaceHubMethods.Client.MoveUp,
             solarPanelId,
             solarModuleGuid,
-            linearMotorId,
             cancellationToken);
 
     public ValueTask MoveDownAsync(
         int installationSiteId,
         int solarPanelId,
         Guid solarModuleGuid,
-        int linearMotorId,
         CancellationToken cancellationToken) =>
         SendAsync(
             installationSiteId,
             SoCInterfaceHubMethods.Client.MoveDown,
             solarPanelId,
             solarModuleGuid,
-            linearMotorId,
             cancellationToken);
 
     public ValueTask StopAsync(
         int installationSiteId,
         int solarPanelId,
         Guid solarModuleGuid,
-        int linearMotorId,
         CancellationToken cancellationToken) =>
         SendAsync(
             installationSiteId,
             SoCInterfaceHubMethods.Client.Stop,
             solarPanelId,
             solarModuleGuid,
-            linearMotorId,
             cancellationToken);
 
     private async ValueTask SendAsync(
@@ -61,13 +55,12 @@ internal sealed class SignalRSteeringCommandReceiver(
         string methodName,
         int solarPanelId,
         Guid solarModuleGuid,
-        int linearMotorId,
         CancellationToken cancellationToken)
     {
         string connectionId = registry.GetConnectionIdByInstallationSite(installationSiteId)
             ?? throw new SoCDeviceNotConnectedException(installationSiteId);
 
-        LinearMotorHardwareRequest payload = new(solarPanelId, solarModuleGuid, linearMotorId);
+        SolarPanelHardwareRequest payload = new(solarPanelId, solarModuleGuid);
 
         RealtimeLog.BackendCommandSent(logger, methodName, installationSiteId, payload);
 

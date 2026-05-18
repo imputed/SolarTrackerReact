@@ -26,6 +26,26 @@ internal static class SolarPanelEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict)
             .Produces(StatusCodes.Status404NotFound);
 
+        group.MapPost("/{id:int}/move-up", SolarPanelHandlers.MoveUpAsync)
+            .WithName("MoveSolarPanelUp")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status404NotFound);
+
+        group.MapPost("/{id:int}/move-down", SolarPanelHandlers.MoveDownAsync)
+            .WithName("MoveSolarPanelDown")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status404NotFound);
+
+        group.MapPost("/{id:int}/stop", SolarPanelHandlers.StopAsync)
+            .WithName("StopSolarPanel")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status404NotFound);
+
         group.MapPost("/{id:int}/live-instrumentation", SolarPanelHandlers.ReadLiveInstrumentationAsync)
             .WithName("ReadSolarPanelLiveInstrumentation")
             .Produces<LivePanelInstrumentationDto>(StatusCodes.Status200OK)

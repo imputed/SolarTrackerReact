@@ -156,13 +156,13 @@ public sealed class SoCDevicePairingServiceUnitTests
     }
 
     [Fact]
-    public async Task ApproveAsync_ShouldReplaceStaleDevice_WhenInstallationSiteHasDisconnectedDevice()
+    public async Task ApproveAsync_ShouldReissueStaleDeviceToken_WhenInstallationSiteHasDisconnectedDevice()
     {
         SoCDevicePairingServiceFixture fixture = new();
         PairingStartResponseDto start = await fixture.StartAsync();
         fixture.SetupInstallationSite(7);
         fixture.SetupExistingDevice(7, existingDeviceId: 13, isConnected: false);
-        fixture.CaptureAddedDeviceId(42);
+        fixture.SetupTokenReissue();
 
         Result result = await fixture.Service.ApproveAsync(
             start.UserCode,
@@ -171,16 +171,21 @@ public sealed class SoCDevicePairingServiceUnitTests
 
         Assert.True(result.IsSuccess);
         fixture.DeviceRepository.Verify(
-            x => x.DeleteAsync(13, It.IsAny<CancellationToken>()),
-            Times.Once);
-        fixture.DeviceRepository.Verify(
-            x => x.AddAsync(
-                It.Is<SoCDevice>(d => d.InstallationSiteId == 7 && d.Name == "rpi-new"),
+            x => x.ReissueTokenAsync(
+                13,
+                "rpi-new",
+                It.Is<string>(hash => hash.Length == SoCDeviceToken.HashHexLength),
                 It.IsAny<CancellationToken>()),
             Times.Once);
+        fixture.DeviceRepository.Verify(
+            x => x.AddAsync(It.IsAny<SoCDevice>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        fixture.DeviceRepository.Verify(
+            x => x.DeleteAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()),
+            Times.Never);
         SoCDevicePairing pairing = fixture.Store.FindByUserCode(start.UserCode)!;
         Assert.Equal(SoCDevicePairingStatus.Approved, pairing.Status);
-        Assert.Equal(42, pairing.IssuedDeviceId);
+        Assert.Equal(13, pairing.IssuedDeviceId);
     }
 
     [Fact]
@@ -268,6 +273,40 @@ public sealed class SoCDevicePairingServiceUnitTests
 
         Assert.Single(result);
         Assert.Equal(pending.UserCode, result[0].UserCode);
+    }
+
+    [Fact]
+    public async Task ListPendingAsync_ShouldIncludeMatchedDevice_WhenHardwareManifestMatchesDisconnectedDevice()
+    {
+        SoCDevicePairingServiceFixture fixture = new();
+        PairingStartResponseDto pending = await fixture.StartAsync();
+        fixture.SetupHardwareMatch(7);
+        fixture.SetupInstallationSite(7);
+        fixture.SetupExistingDevice(7, existingDeviceId: 13, isConnected: false);
+
+        IReadOnlyList<PairingPendingDto> result = await fixture.Service.ListPendingAsync(CancellationToken.None);
+
+        PairingPendingDto pairing = Assert.Single(result);
+        Assert.Equal(pending.UserCode, pairing.UserCode);
+        Assert.NotNull(pairing.MatchedDevice);
+        Assert.Equal(13, pairing.MatchedDevice!.DeviceId);
+        Assert.Equal(7, pairing.MatchedDevice.InstallationSiteId);
+        Assert.Equal("Site", pairing.MatchedDevice.InstallationSiteName);
+        Assert.Equal("previous", pairing.MatchedDevice.Name);
+    }
+
+    [Fact]
+    public async Task ListPendingAsync_ShouldNotIncludeMatchedDevice_WhenMatchedDeviceIsConnected()
+    {
+        SoCDevicePairingServiceFixture fixture = new();
+        await fixture.StartAsync();
+        fixture.SetupHardwareMatch(7);
+        fixture.SetupExistingDevice(7, existingDeviceId: 13, isConnected: true);
+
+        IReadOnlyList<PairingPendingDto> result = await fixture.Service.ListPendingAsync(CancellationToken.None);
+
+        PairingPendingDto pairing = Assert.Single(result);
+        Assert.Null(pairing.MatchedDevice);
     }
 
     [Fact]
@@ -361,6 +400,29 @@ public sealed class SoCDevicePairingServiceUnitTests
                 .ReturnsAsync((SoCDevice?)null);
         }
 
+        public void SetupHardwareMatch(int installationSiteId)
+        {
+            HardwarePairingRepository
+                .Setup(x => x.FindExistingInstallationSiteIdAsync(
+                    It.IsAny<PairingStartRequestDto>(),
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync(installationSiteId);
+        }
+
+        public void SetupTokenReissue()
+        {
+            DeviceRepository
+                .Setup(x => x.ReissueTokenAsync(
+                    It.IsAny<int>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<CancellationToken>()))
+                .Returns(ValueTask.CompletedTask);
+            HardwarePairingRepository
+                .Setup(x => x.ApplyAsync(It.IsAny<int>(), It.IsAny<PairingStartRequestDto>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync([new PairingSolarModuleAssignmentDto(10, BuildSolarModuleGuid())]);
+        }
+
         public void CaptureAddedDeviceId(int assignedId)
         {
             DeviceRepository
@@ -378,9 +440,9 @@ public sealed class SoCDevicePairingServiceUnitTests
                 [
                     new PairingSolarModuleManifestDto(
                         BuildSolarModuleGuid(),
-                        new PairingSensorManifestDto("MPU6050", 0, 104),
-                        new PairingSensorManifestDto("INA219", 1, 64),
-                        [new PairingLinearMotorManifestDto(1, "L298N", 17, 27)]),
+                        new PairingSensorManifestDto("MPU6050"),
+                        new PairingSensorManifestDto("INA219"),
+                        [new PairingLinearMotorManifestDto("L298N", 1)]),
                 ]);
 
         private static Guid BuildSolarModuleGuid() =>

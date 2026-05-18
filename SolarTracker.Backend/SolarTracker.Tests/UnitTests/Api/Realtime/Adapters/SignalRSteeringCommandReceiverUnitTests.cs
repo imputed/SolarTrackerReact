@@ -15,7 +15,6 @@ public sealed class SignalRSteeringCommandReceiverUnitTests
 {
     private const int InstallationSiteId = 4;
     private const int SolarPanelId = 10;
-    private const int LinearMotorId = 30;
     private const string ConnectionId = "conn-soc-1";
     private static readonly Guid SolarModuleGuid = Guid.Parse("4be2072f-bdbd-44a5-b674-3df06040085d");
 
@@ -37,7 +36,6 @@ public sealed class SignalRSteeringCommandReceiverUnitTests
                 InstallationSiteId,
                 SolarPanelId,
                 SolarModuleGuid,
-                LinearMotorId,
                 CancellationToken.None).AsTask());
 
         Assert.Equal(InstallationSiteId, exception.InstallationSiteId);
@@ -73,7 +71,6 @@ public sealed class SignalRSteeringCommandReceiverUnitTests
                     InstallationSiteId,
                     SolarPanelId,
                     SolarModuleGuid,
-                    LinearMotorId,
                     cancellationToken);
                 break;
             case "down":
@@ -81,7 +78,6 @@ public sealed class SignalRSteeringCommandReceiverUnitTests
                     InstallationSiteId,
                     SolarPanelId,
                     SolarModuleGuid,
-                    LinearMotorId,
                     cancellationToken);
                 break;
             case "stop":
@@ -89,14 +85,13 @@ public sealed class SignalRSteeringCommandReceiverUnitTests
                     InstallationSiteId,
                     SolarPanelId,
                     SolarModuleGuid,
-                    LinearMotorId,
                     cancellationToken);
                 break;
         }
 
         proxy.Verify(x => x.SendCoreAsync(
                 expectedMethod,
-                It.Is<object?[]>(args => MatchesLinearMotorRequest(args, SolarPanelId, SolarModuleGuid, LinearMotorId)),
+                It.Is<object?[]>(args => MatchesSolarPanelRequest(args, SolarPanelId, SolarModuleGuid)),
                 cancellationToken),
             Times.Once);
 
@@ -109,16 +104,14 @@ public sealed class SignalRSteeringCommandReceiverUnitTests
             Times.Once);
     }
 
-    private static bool MatchesLinearMotorRequest(
+    private static bool MatchesSolarPanelRequest(
         object?[] args,
         int expectedSolarPanelId,
-        Guid expectedSolarModuleGuid,
-        int expectedLinearMotorId)
+        Guid expectedSolarModuleGuid)
     {
         return args.Length == 1
-            && args[0] is LinearMotorHardwareRequest request
+            && args[0] is SolarPanelHardwareRequest request
             && request.SolarPanelId == expectedSolarPanelId
-            && request.SolarModuleGuid == expectedSolarModuleGuid
-            && request.LinearMotorId == expectedLinearMotorId;
+            && request.SolarModuleGuid == expectedSolarModuleGuid;
     }
 }

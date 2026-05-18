@@ -8,6 +8,33 @@ namespace SolarTracker.Infrastructure.Repositories.Concrete;
 
 public sealed class HardwarePairingRepository(SolarTrackerDbContext dbContext) : IHardwarePairingRepository
 {
+    public async ValueTask<int?> FindExistingInstallationSiteIdAsync(
+        PairingStartRequestDto manifest,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(manifest);
+
+        HashSet<Guid> manifestModuleGuids = manifest.SolarModules
+            .Select(static module => module.SolarModuleGuid)
+            .ToHashSet();
+
+        var candidates = await dbContext.SolarPanels
+            .AsNoTracking()
+            .Where(panel => panel.HardwareConfigurationGuid == manifest.HardwareConfigurationGuid)
+            .Select(panel => new { panel.InstallationSiteId, panel.SolarModuleGuid })
+            .ToListAsync(cancellationToken);
+
+        List<int> matchingSiteIds = candidates
+            .GroupBy(static panel => panel.InstallationSiteId)
+            .Where(group =>
+                group.Count() == manifestModuleGuids.Count &&
+                group.All(panel => manifestModuleGuids.Contains(panel.SolarModuleGuid)))
+            .Select(static group => group.Key)
+            .ToList();
+
+        return matchingSiteIds.Count == 1 ? matchingSiteIds[0] : null;
+    }
+
     public async ValueTask<IReadOnlyList<PairingSolarModuleAssignmentDto>> ApplyAsync(
         int installationSiteId,
         PairingStartRequestDto manifest,
@@ -37,7 +64,7 @@ public sealed class HardwarePairingRepository(SolarTrackerDbContext dbContext) :
                     module,
                     cancellationToken);
 
-            bool shouldWriteHardware = !sameConfiguration || panel.Id == 0;
+            bool shouldWriteHardware = !sameConfiguration || panel.Id == 0 || !HasSameLinearMotorLayout(panel, module);
             panel.HardwareConfigurationGuid = manifest.HardwareConfigurationGuid;
             panel.SolarModuleGuid = module.SolarModuleGuid;
 
@@ -95,23 +122,31 @@ public sealed class HardwarePairingRepository(SolarTrackerDbContext dbContext) :
         {
             SolarPanel = panel,
             Name = module.TiltSensor.Type,
-            GpioPin = module.TiltSensor.MultiplexerChannel,
         };
         panel.CurrentMeasuringUnit = new CurrentMeasuringUnitDb
         {
             SolarPanel = panel,
             Name = module.CurrentSensor.Type,
-            GpioPin = module.CurrentSensor.MultiplexerChannel,
         };
         panel.LinearMotors = module.LinearMotors
             .Select(motor => new LinearMotorDb
             {
                 SolarPanel = panel,
                 Name = motor.Type,
-                MoveUpGpioPin = motor.MoveUpPin,
-                MoveDownGpioPin = motor.MoveDownPin,
+                Ordinal = motor.Ordinal,
             })
             .ToList();
+    }
+
+    private static bool HasSameLinearMotorLayout(SolarPanelDb panel, PairingSolarModuleManifestDto module)
+    {
+        if (panel.LinearMotors.Count != module.LinearMotors.Count)
+            return false;
+
+        return module.LinearMotors.All(manifestMotor =>
+            panel.LinearMotors.Any(persistedMotor =>
+                string.Equals(persistedMotor.Name, manifestMotor.Type, StringComparison.Ordinal) &&
+                persistedMotor.Ordinal == manifestMotor.Ordinal));
     }
 
     private void ClearPanelHardware(SolarPanelDb panel)

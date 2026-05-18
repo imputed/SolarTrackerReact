@@ -6,11 +6,11 @@ namespace SolarTracker.Application.Mapping;
 public static class CurrentMeasuringUnitMapping
 {
     public static CurrentMeasuringUnitDto ToDto(this CurrentMeasuringUnit entity) =>
-        new(entity.Id, entity.SolarPanelId, entity.Name, entity.GpioPin);
+        new(entity.Name);
 
     public static CurrentMeasuringUnit ToDomain(this CreateCurrentMeasuringUnitDto dto) =>
-        new() { SolarPanelId = dto.SolarPanelId, Name = dto.Name, GpioPin = dto.GpioPin };
+        new() { SolarPanelId = dto.SolarPanelId, Name = dto.Name };
 
     public static CurrentMeasuringUnit ToDomain(this UpdateCurrentMeasuringUnitDto dto) =>
-        new() { Id = dto.Id, SolarPanelId = dto.SolarPanelId, Name = dto.Name, GpioPin = dto.GpioPin };
+        new() { Id = dto.Id, SolarPanelId = dto.SolarPanelId, Name = dto.Name };
 }

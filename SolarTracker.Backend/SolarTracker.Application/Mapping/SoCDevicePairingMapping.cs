@@ -5,7 +5,7 @@ namespace SolarTracker.Application.Mapping;
 
 public static class SoCDevicePairingMapping
 {
-    public static PairingPendingDto ToPendingDto(this SoCDevicePairing pairing)
+    public static PairingPendingDto ToPendingDto(this SoCDevicePairing pairing, PairingMatchedSoCDeviceDto? matchedDevice)
     {
         ArgumentNullException.ThrowIfNull(pairing);
         return new PairingPendingDto(
@@ -14,6 +14,7 @@ public static class SoCDevicePairingMapping
             pairing.CreatedAt,
             pairing.ExpiresAt,
             pairing.Manifest.HardwareConfigurationGuid,
-            pairing.Manifest.SolarModules.Count);
+            pairing.Manifest.SolarModules.Count,
+            matchedDevice);
     }
 }

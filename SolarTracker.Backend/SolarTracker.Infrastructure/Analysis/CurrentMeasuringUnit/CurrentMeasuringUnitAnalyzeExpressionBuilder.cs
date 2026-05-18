@@ -43,10 +43,6 @@ internal static class CurrentMeasuringUnitAnalyzeExpressionBuilder
                 Expression.Property(parameter, nameof(CurrentMeasuringUnitDb.Name)),
                 leaf.Operator,
                 leaf.TextValue!),
-            CurrentMeasuringUnitAnalyzeField.GpioPin => Primitives.IntComparison(
-                Expression.Property(parameter, nameof(CurrentMeasuringUnitDb.GpioPin)),
-                leaf.Operator,
-                leaf.IntValue!.Value),
             _ => throw new ArgumentOutOfRangeException(nameof(leaf.Field), leaf.Field, null),
         };
 }

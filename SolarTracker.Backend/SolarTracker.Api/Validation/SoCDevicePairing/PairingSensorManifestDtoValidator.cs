@@ -8,7 +8,5 @@ public sealed class PairingSensorManifestDtoValidator : AbstractValidator<Pairin
     public PairingSensorManifestDtoValidator()
     {
         RuleFor(d => d.Type).NotEmpty().MaximumLength(128);
-        RuleFor(d => d.MultiplexerChannel).InclusiveBetween(0, 7);
-        RuleFor(d => d.DeviceAddress).InclusiveBetween(0, 127);
     }
 }

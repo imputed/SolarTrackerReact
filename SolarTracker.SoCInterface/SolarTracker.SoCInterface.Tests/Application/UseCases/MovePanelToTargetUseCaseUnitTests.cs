@@ -66,7 +66,7 @@ public sealed class MovePanelToTargetUseCaseUnitTests
                     SolarModuleGuid = SolarModuleGuid,
                     TiltSensor = new I2cSensorOptions { Type = "MPU6050", MultiplexerChannel = 0, DeviceAddress = 104 },
                     CurrentSensor = new I2cSensorOptions { Type = "INA219", MultiplexerChannel = 1, DeviceAddress = 64 },
-                    LinearMotors = [new LinearMotorPinOptions { LinearMotorId = 30, MoveUpPin = 11, MoveDownPin = 12 }],
+                    LinearMotors = [new LinearMotorPinOptions { MoveUpPin = 11, MoveDownPin = 12 }],
                 },
             ],
         };

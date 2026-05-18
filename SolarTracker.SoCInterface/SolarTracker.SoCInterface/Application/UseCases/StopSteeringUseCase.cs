@@ -11,10 +11,12 @@ internal sealed class StopSteeringUseCase(
     IGpioPinSetProvider pinSetProvider,
     ILogger<StopSteeringUseCase> logger)
 {
-    internal async ValueTask ExecuteAsync(Guid solarModuleGuid, int linearMotorId, CancellationToken cancellationToken)
+    internal async ValueTask ExecuteAsync(Guid solarModuleGuid, CancellationToken cancellationToken)
     {
-        LinearMotorPinPair pins = pinSetProvider.GetRequiredLinearMotor(solarModuleGuid, linearMotorId).Pins;
-        SoCInterfaceLog.Application.StoppingSteering(logger, pins.MoveUpPin, pins.MoveDownPin);
-        await actuator.StopAsync(pins, cancellationToken).ConfigureAwait(false);
+        foreach (LinearMotorPinPair pins in pinSetProvider.GetRequired(solarModuleGuid).MotorPinPairs)
+        {
+            SoCInterfaceLog.Application.StoppingSteering(logger, pins.MoveUpPin, pins.MoveDownPin);
+            await actuator.StopAsync(pins, cancellationToken).ConfigureAwait(false);
+        }
     }
 }

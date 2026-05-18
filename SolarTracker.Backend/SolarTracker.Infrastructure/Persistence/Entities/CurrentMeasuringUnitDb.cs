@@ -9,6 +9,4 @@ public sealed class CurrentMeasuringUnitDb
     public SolarPanelDb SolarPanel { get; set; } = null!;
 
     public string? Name { get; set; }
-
-    public int GpioPin { get; set; }
 }

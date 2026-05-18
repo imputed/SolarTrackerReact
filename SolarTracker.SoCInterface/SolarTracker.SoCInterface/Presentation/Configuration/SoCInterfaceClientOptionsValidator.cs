@@ -81,16 +81,9 @@ internal sealed class SoCInterfaceClientOptionsValidator : IValidateOptions<SoCI
     private static void AddDuplicatePinFailures(GpioPinSetOptions pinSet, List<string> failures)
     {
         HashSet<int> pins = [];
-        HashSet<int> linearMotorIds = [];
 
         foreach (LinearMotorPinOptions motor in pinSet.LinearMotors)
         {
-            if (motor.LinearMotorId <= 0)
-                failures.Add(SoCInterfaceConfigurationTextCatalog.InvalidLinearMotorId(pinSet.SolarModuleGuid, motor.LinearMotorId));
-
-            if (!linearMotorIds.Add(motor.LinearMotorId))
-                failures.Add(SoCInterfaceConfigurationTextCatalog.DuplicateLinearMotor(pinSet.SolarModuleGuid, motor.LinearMotorId));
-
             AddHardwareTypeFailure(nameof(LinearMotorPinOptions), motor.Type, failures);
             AddPin(pinSet, motor.MoveUpPin, pins, failures);
             AddPin(pinSet, motor.MoveDownPin, pins, failures);

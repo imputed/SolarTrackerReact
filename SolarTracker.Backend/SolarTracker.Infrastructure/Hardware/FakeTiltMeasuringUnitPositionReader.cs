@@ -19,7 +19,7 @@ public sealed class FakeTiltMeasuringUnitPositionReader(
         ArgumentNullException.ThrowIfNull(unit);
         cancellationToken.ThrowIfCancellationRequested();
 
-        InfrastructureLog.SimulatingTiltRead(logger, installationSiteId, unit.Id, unit.GpioPin);
+        InfrastructureLog.SimulatingTiltRead(logger, installationSiteId, unit.Id);
 
         return ValueTask.FromResult(new TiltMeasurement(45d, timeProvider.GetUtcNow().UtcDateTime));
     }

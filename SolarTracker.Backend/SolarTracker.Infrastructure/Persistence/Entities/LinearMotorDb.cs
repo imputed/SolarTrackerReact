@@ -10,7 +10,5 @@ public sealed class LinearMotorDb
 
     public string? Name { get; set; }
 
-    public int MoveUpGpioPin { get; set; }
-
-    public int MoveDownGpioPin { get; set; }
+    public int Ordinal { get; set; }
 }

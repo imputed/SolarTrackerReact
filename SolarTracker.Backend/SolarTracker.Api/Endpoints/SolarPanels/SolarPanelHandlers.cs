@@ -2,6 +2,7 @@ using System.Globalization;
 using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Logging;
+using SolarTracker.Api.Endpoints.LinearMotors;
 using SolarTracker.Application.Interfaces.QueryHandlers;
 using SolarTracker.Application.Interfaces.Services;
 using SolarTracker.Application.Realtime;
@@ -22,6 +23,66 @@ namespace SolarTracker.Api.Endpoints.SolarPanels;
 
 internal static class SolarPanelHandlers
 {
+    internal static Task<Results<NoContent, NotFound, ProblemHttpResult>> MoveUpAsync(
+        int id,
+        ISolarPanelQueryHandler queryHandler,
+        ISteeringCommandReceiver steeringCommandReceiver,
+        ILinearMotorCommandRateLimiter rateLimiter,
+        ILoggerFactory loggerFactory,
+        HttpContext httpContext,
+        CancellationToken cancellationToken) =>
+        SendMoveCommandAsync(
+            id,
+            queryHandler,
+            steeringCommandReceiver,
+            rateLimiter,
+            loggerFactory,
+            httpContext,
+            "move-up",
+            static (panel, receiver, token) =>
+                receiver.MoveUpAsync(panel.InstallationSiteId, panel.Id, panel.SolarModuleGuid, token).AsTask(),
+            cancellationToken);
+
+    internal static Task<Results<NoContent, NotFound, ProblemHttpResult>> MoveDownAsync(
+        int id,
+        ISolarPanelQueryHandler queryHandler,
+        ISteeringCommandReceiver steeringCommandReceiver,
+        ILinearMotorCommandRateLimiter rateLimiter,
+        ILoggerFactory loggerFactory,
+        HttpContext httpContext,
+        CancellationToken cancellationToken) =>
+        SendMoveCommandAsync(
+            id,
+            queryHandler,
+            steeringCommandReceiver,
+            rateLimiter,
+            loggerFactory,
+            httpContext,
+            "move-down",
+            static (panel, receiver, token) =>
+                receiver.MoveDownAsync(panel.InstallationSiteId, panel.Id, panel.SolarModuleGuid, token).AsTask(),
+            cancellationToken);
+
+    internal static async Task<Results<NoContent, NotFound, ProblemHttpResult>> StopAsync(
+        int id,
+        ISolarPanelQueryHandler queryHandler,
+        ISteeringCommandReceiver steeringCommandReceiver,
+        ILoggerFactory loggerFactory,
+        CancellationToken cancellationToken)
+    {
+        SolarPanel? panel = await queryHandler.GetByIdAsync(id, cancellationToken);
+        if (panel is null)
+            return TypedResults.NotFound();
+
+        return await DispatchSteeringAsync(
+            id,
+            loggerFactory,
+            "stop",
+            () => steeringCommandReceiver
+                .StopAsync(panel.InstallationSiteId, panel.Id, panel.SolarModuleGuid, cancellationToken)
+                .AsTask());
+    }
+
     internal static async Task<Results<NoContent, NotFound, ProblemHttpResult>> MoveToOptimumAsync(
         int id,
         ISolarPanelService service,
@@ -173,5 +234,63 @@ internal static class SolarPanelHandlers
 
         await service.DeleteAsync(id, cancellationToken);
         return TypedResults.NoContent();
+    }
+
+    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> SendMoveCommandAsync(
+        int id,
+        ISolarPanelQueryHandler queryHandler,
+        ISteeringCommandReceiver steeringCommandReceiver,
+        ILinearMotorCommandRateLimiter rateLimiter,
+        ILoggerFactory loggerFactory,
+        HttpContext httpContext,
+        string command,
+        Func<SolarPanel, ISteeringCommandReceiver, CancellationToken, Task> sendAsync,
+        CancellationToken cancellationToken)
+    {
+        SolarPanel? panel = await queryHandler.GetByIdAsync(id, cancellationToken);
+        if (panel is null)
+            return TypedResults.NotFound();
+
+        LinearMotorCommandRateLimitLease lease = rateLimiter.TryAcquire(panel.Id);
+        if (!lease.IsAcquired)
+        {
+            int retryAfterSeconds = Math.Max(1, (int)Math.Ceiling(lease.RetryAfter.TotalSeconds));
+            httpContext.Response.Headers.RetryAfter =
+                retryAfterSeconds.ToString(CultureInfo.InvariantCulture);
+            var rateLimitProblem = ApiProblemCatalog.LinearMotorCommandRateLimited(retryAfterSeconds);
+            return TypedResults.Problem(
+                title: rateLimitProblem.Title,
+                detail: rateLimitProblem.Detail,
+                statusCode: StatusCodes.Status429TooManyRequests);
+        }
+
+        return await DispatchSteeringAsync(
+            panel.Id,
+            loggerFactory,
+            command,
+            () => sendAsync(panel, steeringCommandReceiver, cancellationToken));
+    }
+
+    private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> DispatchSteeringAsync(
+        int id,
+        ILoggerFactory loggerFactory,
+        string command,
+        Func<Task> sendAsync)
+    {
+        try
+        {
+            await sendAsync();
+            return TypedResults.NoContent();
+        }
+        catch (SoCDeviceNotConnectedException ex)
+        {
+            ILogger logger = loggerFactory.CreateLogger(typeof(SolarPanelHandlers).FullName!);
+            ApiLog.LinearMotorCommandConflict(logger, command, id, ex.Message);
+            var problem = ApiProblemCatalog.LinearMotorCommandFailed(ex.Message);
+            return TypedResults.Problem(
+                title: problem.Title,
+                detail: problem.Detail,
+                statusCode: StatusCodes.Status409Conflict);
+        }
     }
 }

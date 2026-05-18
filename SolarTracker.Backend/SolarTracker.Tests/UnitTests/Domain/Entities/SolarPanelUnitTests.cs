@@ -14,7 +14,7 @@ public sealed class SolarPanelUnitTests
     public async Task GetPosition_ShouldReturnTiltMeasurement_WhenTiltMeasuringUnitExists()
     {
         CancellationToken cancellationToken = new CancellationTokenSource().Token;
-        TiltMeasuringUnit tiltMeasuringUnit = new() { Id = 3, SolarPanelId = 10, GpioPin = 17 };
+        TiltMeasuringUnit tiltMeasuringUnit = new() { Id = 3, SolarPanelId = 10 };
         SolarPanel solarPanel = new()
         {
             Id = 10,
@@ -60,8 +60,8 @@ public sealed class SolarPanelUnitTests
         {
             Id = 10,
             InstallationSiteId = 4,
-            TiltMeasuringUnit = new TiltMeasuringUnit { Id = 3, SolarPanelId = 10, GpioPin = 17 },
-            LinearMotors = [new LinearMotor { Id = 20, SolarPanelId = 10, MoveUpGpioPin = 11, MoveDownGpioPin = 12 }],
+            TiltMeasuringUnit = new TiltMeasuringUnit { Id = 3, SolarPanelId = 10 },
+            LinearMotors = [new LinearMotor { Id = 20, SolarPanelId = 10, Ordinal = 1 }],
         };
 
         SolarPanelMovementValidationResult result = solarPanel.ValidateSolarPanelForMovement();
@@ -77,7 +77,7 @@ public sealed class SolarPanelUnitTests
             Id = 10,
             InstallationSiteId = 4,
             TiltMeasuringUnit = null,
-            LinearMotors = [new LinearMotor { Id = 20, SolarPanelId = 10, MoveUpGpioPin = 11, MoveDownGpioPin = 12 }],
+            LinearMotors = [new LinearMotor { Id = 20, SolarPanelId = 10, Ordinal = 1 }],
         };
 
         SolarPanelMovementValidationResult result = solarPanel.ValidateSolarPanelForMovement();
@@ -92,7 +92,7 @@ public sealed class SolarPanelUnitTests
         {
             Id = 10,
             InstallationSiteId = 4,
-            TiltMeasuringUnit = new TiltMeasuringUnit { Id = 3, SolarPanelId = 10, GpioPin = 17 },
+            TiltMeasuringUnit = new TiltMeasuringUnit { Id = 3, SolarPanelId = 10 },
             LinearMotors = [],
         };
 
@@ -204,7 +204,7 @@ public sealed class SolarPanelUnitTests
                 SolarPanelId = 10,
                 Enabled = enabled,
             },
-            TiltMeasuringUnit = new TiltMeasuringUnit { Id = 3, SolarPanelId = 10, GpioPin = 17 },
-            LinearMotors = [new LinearMotor { Id = 30, SolarPanelId = 10, MoveUpGpioPin = 11, MoveDownGpioPin = 12 }],
+            TiltMeasuringUnit = new TiltMeasuringUnit { Id = 3, SolarPanelId = 10 },
+            LinearMotors = [new LinearMotor { Id = 30, SolarPanelId = 10, Ordinal = 1 }],
         };
 }

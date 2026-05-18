@@ -43,10 +43,6 @@ internal static class TiltMeasuringUnitAnalyzeExpressionBuilder
                 Expression.Property(parameter, nameof(TiltMeasuringUnitDb.Name)),
                 leaf.Operator,
                 leaf.TextValue!),
-            TiltMeasuringUnitAnalyzeField.GpioPin => Primitives.IntComparison(
-                Expression.Property(parameter, nameof(TiltMeasuringUnitDb.GpioPin)),
-                leaf.Operator,
-                leaf.IntValue!.Value),
             _ => throw new ArgumentOutOfRangeException(nameof(leaf.Field), leaf.Field, null),
         };
 }

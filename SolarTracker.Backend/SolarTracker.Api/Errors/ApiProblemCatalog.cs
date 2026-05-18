@@ -38,7 +38,7 @@ internal static class ApiProblemCatalog
     private const string LinearMotorCommandFailedTitle = "Linear motor command failed";
     private const string LinearMotorCommandRateLimitedTitle = "Linear motor command rate limited";
     private const string LinearMotorCommandRateLimitedDetailTemplate =
-        "Please wait {0} second before sending another move command to this linear motor.";
+        "Please wait {0} second before sending another move command to this solar panel.";
     private const string SoCDevicePairingConflictTitle = "SoC device pairing conflict";
 
     internal static Dictionary<string, string[]> RouteIdMustEqualBodyId() =>

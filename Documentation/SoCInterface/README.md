@@ -193,9 +193,9 @@ directly.
 | `SoCInterface__PinSets__{n}__CurrentSensor__MultiplexerChannel` | yes | TCA9548A channel for the INA219 (`1` for SD1/SC1).                                                       |
 | `SoCInterface__PinSets__{n}__CurrentSensor__DeviceAddress` | yes | INA219 I2C address as decimal (`64` = `0x40`).                                                                 |
 | `SoCInterface__PinSets__{n}__LinearMotors__{m}__Type` | yes | Linear motor driver type. Current hardware uses `L298N`.                                                       |
-| `SoCInterface__PinSets__{n}__LinearMotors__{m}__LinearMotorId` | yes | Local motor id within the module config. The Backend may continue to send its integer ids, but module routing is owned by `SolarModuleGuid`. |
 | `SoCInterface__PinSets__{n}__LinearMotors__{m}__MoveUpPin`   | yes | Local GPIO pin that drives linear motor `{m}` upward.                                                        |
 | `SoCInterface__PinSets__{n}__LinearMotors__{m}__MoveDownPin` | yes | Local GPIO pin that drives linear motor `{m}` downward.                                                      |
+| `Logging__LogLevel__SolarTracker.SoCInterface` | no | Minimum log level for SoCInterface runtime diagnostics. `appsettings.Development.json` sets this to `Debug` for local console runs. |
 
 The token must never live in the repository or in shell history. After
 pairing, the worker writes the plaintext token to `DeviceTokenStorePath` with
@@ -213,10 +213,12 @@ wiring locally from the GUID-backed pin set.
 
 During interactive pairing, the worker reads `GET /api/v1/soc/hardware-types` from
 the Backend and verifies that every configured hardware `Type` key exists in
-that catalog. It then submits the full hardware manifest to
-`POST /api/v1/soc-pairings/start`. Missing keys stop pairing on the SoC side
-before a user code is shown, so operators see configuration drift before the
-device is approved.
+that catalog. It then submits semantic inventory only to
+`POST /api/v1/soc-pairings/start`: module GUID, sensor types, and motor type plus
+ordinal. GPIO pins, multiplexer channels, and I2C addresses stay local to this
+runtime configuration and are never sent to the Backend. Missing keys stop
+pairing on the SoC side before a user code is shown, so operators see
+configuration drift before the device is approved.
 
 The reference wiring is:
 
@@ -269,12 +271,13 @@ On every startup `SoCInterfaceWorker` shows a console menu:
 1. **Pairing** starts the interactive pairing flow. After approval the worker
    persists the received token, seeds `DeviceTokenHolder`, and opens the
    SignalR hub connection.
-2. **Manual Steering** lists the configured linear motors by `SolarPanelId` and
-   `LinearMotorId`. The operator selects one motor and can issue `Move Up`,
-   `Move Down`, or `Stop` commands directly against the local actuator. The
+2. **Manual Steering** lists the configured solar modules by `SolarModuleGuid`.
+   The operator selects one module and can issue `Move Up`, `Move Down`, or `Stop`
+   commands directly against the local actuator. The
    move period defaults to 1 second and can be changed from the menu on demand.
-   Each move auto-stops the motor after the selected period and prints feedback,
-   for example `Motor MoveUp executed for 1 second`. Exiting manual steering
+   Each move auto-stops all motors in the selected module after the selected
+   period and prints feedback, for example `Module MoveUp executed for 1 second`.
+   Exiting manual steering
    stops the worker.
 
 Pairing flow:
@@ -285,7 +288,11 @@ Pairing flow:
 2. The worker emits a single `Warning` log line containing the
    `formattedUserCode` and the `verificationUri`. The operator opens the
    SolarTracker frontend (`/pairings`), sees the pending pairing in the list,
-   chooses the target installation site and the device name, and approves.
+   and approves. If the submitted hardware manifest matches one previous,
+   disconnected pairing, the frontend offers reconnecting that existing device
+   without asking for the site and name again; genuinely new or changed
+   configurations still require choosing the target installation site and
+   device name.
 3. The worker polls `POST /api/v1/soc-pairings/token` every `intervalSeconds`
    with the `deviceCode`. On `Approved`, it persists the returned token via
    `FileDeviceTokenStore.SaveAsync` (atomic write + `chmod 0600`), seeds
@@ -339,7 +346,6 @@ paired token takes effect on the next reconnect without restarting the host.
    SoCInterface__PinSets__0__CurrentSensor__MultiplexerChannel=1
    SoCInterface__PinSets__0__CurrentSensor__DeviceAddress=64
    SoCInterface__PinSets__0__LinearMotors__0__Type=L298N
-   SoCInterface__PinSets__0__LinearMotors__0__LinearMotorId=1
    SoCInterface__PinSets__0__LinearMotors__0__MoveUpPin=17
    SoCInterface__PinSets__0__LinearMotors__0__MoveDownPin=27
    EOF
@@ -355,7 +361,8 @@ paired token takes effect on the next reconnect without restarting the host.
 
    When the worker prints the pairing warning with the `formattedUserCode`,
    open the SolarTracker frontend, navigate to `/pairings`, pick the pending
-   entry, assign the installation site, and approve. The worker logs
+   entry, reconnect the matched existing device or assign the installation
+   site, and approve. The worker logs
    `Pairing approved; device token persisted.` and connects to the hub.
 
 4. **Switch the Backend into SignalR mode**: set `SOC_INTERFACE_MODE=SignalR`
@@ -393,6 +400,9 @@ the file system are exercised exclusively through test doubles.
 - `Application/Logging/ApplicationLog` and
   `Infrastructure/Logging/InfrastructureLog` carry every log message as a
   source-generated `[LoggerMessage]`.
+- The worker registers the console logging provider. Local runs with
+  `DOTNET_ENVIRONMENT=Development` show `Information` and
+  `Debug` diagnostics from `SolarTracker.SoCInterface` on stdout/stderr.
 - Routine sensor reads stay at `Debug`. Reconnect events, capability
   fallbacks, and movement failures log at `Warning` or `Error`.
 - Device tokens are never logged in any form.

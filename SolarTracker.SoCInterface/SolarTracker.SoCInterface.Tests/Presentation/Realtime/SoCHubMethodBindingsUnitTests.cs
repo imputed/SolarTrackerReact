@@ -19,7 +19,6 @@ namespace SolarTracker.SoCInterface.Tests.Presentation.Realtime;
 public sealed class SoCHubMethodBindingsUnitTests
 {
     private const int SolarPanelId = 10;
-    private const int LinearMotorId = 30;
     private static readonly Guid SolarModuleGuid = Guid.Parse("22222222-2222-2222-2222-222222222222");
 
     [Fact]
@@ -34,7 +33,7 @@ public sealed class SoCHubMethodBindingsUnitTests
         SoCHubMethodBindings sut = BuildBindings(bindingsLogger, actuator: actuator.Object);
 
         await sut.HandleMoveUpAsync(
-            new LinearMotorHardwareRequest(SolarPanelId, SolarModuleGuid, LinearMotorId),
+            new SolarPanelHardwareRequest(SolarPanelId, SolarModuleGuid),
             CancellationToken.None);
 
         actuator.Verify(
@@ -161,7 +160,7 @@ public sealed class SoCHubMethodBindingsUnitTests
                     SolarModuleGuid = SolarModuleGuid,
                     TiltSensor = new I2cSensorOptions { Type = "MPU6050", MultiplexerChannel = 0, DeviceAddress = 104 },
                     CurrentSensor = new I2cSensorOptions { Type = "INA219", MultiplexerChannel = 1, DeviceAddress = 64 },
-                    LinearMotors = [new LinearMotorPinOptions { LinearMotorId = LinearMotorId, MoveUpPin = 22, MoveDownPin = 23 }],
+                    LinearMotors = [new LinearMotorPinOptions { MoveUpPin = 22, MoveDownPin = 23 }],
                 },
             ],
         };

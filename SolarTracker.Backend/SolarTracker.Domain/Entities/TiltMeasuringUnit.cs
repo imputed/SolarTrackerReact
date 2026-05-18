@@ -11,8 +11,6 @@ public sealed class TiltMeasuringUnit
 
     public string? Name { get; set; }
 
-    public int GpioPin { get; set; }
-
     public ValueTask<TiltMeasurement> GetCurrentPosition(
         ITiltMeasuringUnitPositionReader positionReader,
         int installationSiteId,

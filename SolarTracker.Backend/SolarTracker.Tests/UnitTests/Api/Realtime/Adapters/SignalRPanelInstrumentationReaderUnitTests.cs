@@ -88,8 +88,8 @@ public sealed class SignalRPanelInstrumentationReaderUnitTests
         {
             Id = SolarPanelId,
             InstallationSiteId = InstallationSiteId,
-            TiltMeasuringUnit = new TiltMeasuringUnit { Id = 3, SolarPanelId = 10, GpioPin = 17 },
-            CurrentMeasuringUnit = new CurrentMeasuringUnit { Id = 4, SolarPanelId = 10, GpioPin = 18 },
+            TiltMeasuringUnit = new TiltMeasuringUnit { Id = 3, SolarPanelId = 10 },
+            CurrentMeasuringUnit = new CurrentMeasuringUnit { Id = 4, SolarPanelId = 10 },
         };
     }
 

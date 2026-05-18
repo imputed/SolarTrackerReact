@@ -11,7 +11,6 @@ internal static class CurrentMeasuringUnitPersistenceMapping
             Id = db.Id,
             SolarPanelId = db.SolarPanelId,
             Name = db.Name,
-            GpioPin = db.GpioPin,
         };
 
     public static CurrentMeasuringUnitDb ToDb(this CurrentMeasuringUnit domain) =>
@@ -20,13 +19,11 @@ internal static class CurrentMeasuringUnitPersistenceMapping
             Id = domain.Id,
             SolarPanelId = domain.SolarPanelId,
             Name = domain.Name,
-            GpioPin = domain.GpioPin,
         };
 
     public static void CopyScalarsFrom(this CurrentMeasuringUnitDb target, CurrentMeasuringUnit source)
     {
         target.SolarPanelId = source.SolarPanelId;
         target.Name = source.Name;
-        target.GpioPin = source.GpioPin;
     }
 }

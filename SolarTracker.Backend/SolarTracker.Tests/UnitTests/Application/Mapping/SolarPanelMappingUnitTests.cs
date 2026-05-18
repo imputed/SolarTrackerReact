@@ -23,14 +23,12 @@ public sealed class SolarPanelMappingUnitTests
                 Id = 6,
                 SolarPanelId = 4,
                 Name = "Tilt sensor",
-                GpioPin = 13,
             },
             CurrentMeasuringUnit = new CurrentMeasuringUnit
             {
                 Id = 7,
                 SolarPanelId = 4,
                 Name = "Current sensor",
-                GpioPin = 19,
             },
             LinearMotors =
             [
@@ -39,8 +37,7 @@ public sealed class SolarPanelMappingUnitTests
                     Id = 8,
                     SolarPanelId = 4,
                     Name = "Motor A",
-                    MoveUpGpioPin = 20,
-                    MoveDownGpioPin = 21,
+                    Ordinal = 1,
                 },
             ],
         };
@@ -50,10 +47,10 @@ public sealed class SolarPanelMappingUnitTests
         Assert.Equal(4, dto.Id);
         Assert.Equal(2, dto.InstallationSiteId);
         Assert.Equal("panel-4", dto.SerialNumber);
-        Assert.Equal(new TiltMeasuringUnitDto(6, 4, "Tilt sensor", 13), dto.TiltMeasuringUnit);
-        Assert.Equal(new CurrentMeasuringUnitDto(7, 4, "Current sensor", 19), dto.CurrentMeasuringUnit);
+        Assert.Equal(new TiltMeasuringUnitDto("Tilt sensor"), dto.TiltMeasuringUnit);
+        Assert.Equal(new CurrentMeasuringUnitDto("Current sensor"), dto.CurrentMeasuringUnit);
         Assert.Single(dto.LinearMotors);
-        Assert.Equal(new LinearMotorDto(8, 4, "Motor A", 20, 21), dto.LinearMotors[0]);
+        Assert.Equal(new LinearMotorDto("Motor A", 1), dto.LinearMotors[0]);
     }
 
     [Fact]

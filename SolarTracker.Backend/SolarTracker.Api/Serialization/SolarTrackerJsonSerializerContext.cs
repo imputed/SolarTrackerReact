@@ -102,6 +102,7 @@ namespace SolarTracker.Api.Serialization;
 [JsonSerializable(typeof(PairingPollResultDto))]
 [JsonSerializable(typeof(PairingTokenStatus))]
 [JsonSerializable(typeof(PairingPendingDto))]
+[JsonSerializable(typeof(PairingMatchedSoCDeviceDto))]
 [JsonSerializable(typeof(ApproveSoCDevicePairingDto))]
 [JsonSerializable(typeof(IReadOnlyList<PairingPendingDto>))]
 [JsonSerializable(typeof(List<PairingPendingDto>))]

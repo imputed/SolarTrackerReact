@@ -23,11 +23,11 @@ internal static partial class ApiLog
         int solarPanelId,
         string message);
 
-    [LoggerMessage(EventId = 3005, Level = LogLevel.Warning, Message = "Linear motor command {Command} returned a conflict for motor {LinearMotorId}. {Message}")]
+    [LoggerMessage(EventId = 3005, Level = LogLevel.Warning, Message = "Linear motor command {Command} returned a conflict for solar panel {SolarPanelId}. {Message}")]
     internal static partial void LinearMotorCommandConflict(
         ILogger logger,
         string command,
-        int linearMotorId,
+        int solarPanelId,
         string message);
 
     [LoggerMessage(EventId = 3100, Level = LogLevel.Information, Message = "SoC device {SoCDeviceId} (installation site {InstallationSiteId}) connected on {ConnectionId}.")]

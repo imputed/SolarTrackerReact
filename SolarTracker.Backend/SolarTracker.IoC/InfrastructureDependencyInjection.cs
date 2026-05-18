@@ -42,7 +42,6 @@ public static class DependencyInjection
         services.AddScoped<ILinearMotorRepository, LinearMotorRepository>();
         services.AddScoped<ITiltMeasuringUnitRepository, TiltMeasuringUnitRepository>();
         services.AddScoped<ICurrentMeasuringUnitRepository, CurrentMeasuringUnitRepository>();
-        services.AddScoped<IInstallationSiteGpioPinReader, InstallationSiteGpioPinReader>();
         services.AddScoped<ISolarOptimizationScheduleConfigurationRepository, SolarOptimizationScheduleConfigurationRepository>();
         services.AddScoped<ISolarTrackingConfigurationRepository, SolarTrackingConfigurationRepository>();
         services.AddScoped<IHardwareTypeQueryHandler, HardwareTypeQueryHandler>();

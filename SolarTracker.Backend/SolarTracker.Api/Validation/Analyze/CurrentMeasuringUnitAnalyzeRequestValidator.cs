@@ -104,7 +104,6 @@ public sealed class CurrentMeasuringUnitAnalyzeRequestValidator : AbstractValida
         {
             case CurrentMeasuringUnitAnalyzeField.Id:
             case CurrentMeasuringUnitAnalyzeField.SolarPanelId:
-            case CurrentMeasuringUnitAnalyzeField.GpioPin:
                 ValidateIntLeaf(leaf, context, path);
                 break;
             case CurrentMeasuringUnitAnalyzeField.Name:

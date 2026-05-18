@@ -130,13 +130,13 @@ public sealed class SignalRPanelMovementExecutorUnitTests
 
     private static SolarPanel BuildPanel(bool motorsInReverseOrder = false)
     {
-        LinearMotor first = new() { Id = 30, SolarPanelId = 10, MoveUpGpioPin = 11, MoveDownGpioPin = 12 };
-        LinearMotor second = new() { Id = 31, SolarPanelId = 10, MoveUpGpioPin = 13, MoveDownGpioPin = 14 };
+        LinearMotor first = new() { Id = 30, SolarPanelId = 10, Ordinal = 1 };
+        LinearMotor second = new() { Id = 31, SolarPanelId = 10, Ordinal = 2 };
         return new SolarPanel
         {
             Id = 10,
             InstallationSiteId = InstallationSiteId,
-            TiltMeasuringUnit = new TiltMeasuringUnit { Id = 3, SolarPanelId = 10, GpioPin = 17 },
+            TiltMeasuringUnit = new TiltMeasuringUnit { Id = 3, SolarPanelId = 10 },
             SolarTrackingConfiguration = new SolarTrackingConfiguration
             {
                 SolarPanelId = 10,

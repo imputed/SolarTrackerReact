@@ -11,7 +11,6 @@ internal static class TiltMeasuringUnitPersistenceMapping
             Id = db.Id,
             SolarPanelId = db.SolarPanelId,
             Name = db.Name,
-            GpioPin = db.GpioPin,
         };
 
     public static TiltMeasuringUnitDb ToDb(this TiltMeasuringUnit domain) =>
@@ -20,13 +19,11 @@ internal static class TiltMeasuringUnitPersistenceMapping
             Id = domain.Id,
             SolarPanelId = domain.SolarPanelId,
             Name = domain.Name,
-            GpioPin = domain.GpioPin,
         };
 
     public static void CopyScalarsFrom(this TiltMeasuringUnitDb target, TiltMeasuringUnit source)
     {
         target.SolarPanelId = source.SolarPanelId;
         target.Name = source.Name;
-        target.GpioPin = source.GpioPin;
     }
 }

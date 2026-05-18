@@ -6,4 +6,5 @@ public sealed record PairingPendingDto(
     DateTimeOffset CreatedAt,
     DateTimeOffset ExpiresAt,
     Guid HardwareConfigurationGuid,
-    int SolarModuleCount);
+    int SolarModuleCount,
+    PairingMatchedSoCDeviceDto? MatchedDevice);

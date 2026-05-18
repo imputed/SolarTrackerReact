@@ -12,14 +12,11 @@ internal static class SoCInterfaceConfigurationTextCatalog
     private const string MissingHardwareTypeTemplate = "SoCInterface {0} hardware type must be configured.";
     private const string MissingSensorTemplate = "SoCInterface pin set for SolarModuleGuid {0} must configure {1}.";
     private const string InvalidSolarModuleGuidTemplate = "SoCInterface pin set SolarModuleGuid must be configured.";
-    private const string InvalidLinearMotorIdTemplate = "SoCInterface pin set for SolarModuleGuid {0} contains invalid LinearMotorId {1}.";
-    private const string DuplicateLinearMotorTemplate = "SoCInterface pin set for SolarModuleGuid {0} contains duplicate LinearMotorId {1}.";
     private const string InvalidGpioPinTemplate = "SoCInterface pin set for SolarModuleGuid {0} contains invalid GPIO pin {1}.";
     private const string DuplicateSolarModulePinSetTemplate = "SoCInterface pin sets contain duplicate SolarModuleGuid {0}.";
     private const string PinSetLinearMotorRequiredTemplate = "SoCInterface pin set for SolarModuleGuid {0} must contain at least one linear motor.";
     private const string DuplicatePinInSetTemplate = "SoCInterface pin set for SolarModuleGuid {0} contains duplicate GPIO pin {1}.";
     private const string PinSetNotFoundTemplate = "No SoCInterface pin set is configured for SolarModuleGuid {0}.";
-    private const string LinearMotorPinSetNotFoundTemplate = "No linear motor pin set is configured for SolarModuleGuid {0} and LinearMotorId {1}.";
 
     internal static string PinSetsRequired() =>
         PinSetsRequiredMessage;
@@ -45,12 +42,6 @@ internal static class SoCInterfaceConfigurationTextCatalog
     internal static string InvalidSolarModuleGuid(Guid solarModuleGuid) =>
         string.Format(CultureInfo.InvariantCulture, InvalidSolarModuleGuidTemplate, solarModuleGuid);
 
-    internal static string InvalidLinearMotorId(Guid solarModuleGuid, int linearMotorId) =>
-        string.Format(CultureInfo.InvariantCulture, InvalidLinearMotorIdTemplate, solarModuleGuid, linearMotorId);
-
-    internal static string DuplicateLinearMotor(Guid solarModuleGuid, int linearMotorId) =>
-        string.Format(CultureInfo.InvariantCulture, DuplicateLinearMotorTemplate, solarModuleGuid, linearMotorId);
-
     internal static string InvalidGpioPin(Guid solarModuleGuid, int gpioPin) =>
         string.Format(CultureInfo.InvariantCulture, InvalidGpioPinTemplate, solarModuleGuid, gpioPin);
 
@@ -65,7 +56,4 @@ internal static class SoCInterfaceConfigurationTextCatalog
 
     internal static string PinSetNotFound(Guid solarModuleGuid) =>
         string.Format(CultureInfo.InvariantCulture, PinSetNotFoundTemplate, solarModuleGuid);
-
-    internal static string LinearMotorPinSetNotFound(Guid solarModuleGuid, int linearMotorId) =>
-        string.Format(CultureInfo.InvariantCulture, LinearMotorPinSetNotFoundTemplate, solarModuleGuid, linearMotorId);
 }

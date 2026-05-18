@@ -14,7 +14,7 @@ public sealed class SolarPanelMovementValidationUnitTests
             Id = 10,
             InstallationSiteId = 4,
             TiltMeasuringUnit = null,
-            LinearMotors = [new LinearMotor { Id = 20, SolarPanelId = 10, MoveUpGpioPin = 11, MoveDownGpioPin = 12 }],
+            LinearMotors = [new LinearMotor { Id = 20, SolarPanelId = 10, Ordinal = 1 }],
         };
 
         SolarPanelMovementValidationResult result = solarPanel.ValidateSolarPanelForMovement();
@@ -30,7 +30,7 @@ public sealed class SolarPanelMovementValidationUnitTests
         {
             Id = 10,
             InstallationSiteId = 4,
-            TiltMeasuringUnit = new TiltMeasuringUnit { Id = 3, SolarPanelId = 10, GpioPin = 17 },
+            TiltMeasuringUnit = new TiltMeasuringUnit { Id = 3, SolarPanelId = 10 },
             LinearMotors = [],
         };
 
@@ -47,8 +47,8 @@ public sealed class SolarPanelMovementValidationUnitTests
         {
             Id = 10,
             InstallationSiteId = 4,
-            TiltMeasuringUnit = new TiltMeasuringUnit { Id = 3, SolarPanelId = 10, GpioPin = 17 },
-            LinearMotors = [new LinearMotor { Id = 20, SolarPanelId = 10, MoveUpGpioPin = 11, MoveDownGpioPin = 12 }],
+            TiltMeasuringUnit = new TiltMeasuringUnit { Id = 3, SolarPanelId = 10 },
+            LinearMotors = [new LinearMotor { Id = 20, SolarPanelId = 10, Ordinal = 1 }],
         };
 
         SolarPanelMovementValidationResult result = solarPanel.ValidateSolarPanelForMovement();

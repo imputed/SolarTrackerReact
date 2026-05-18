@@ -12,12 +12,13 @@ internal sealed class ApplySteeringUseCase(
 {
     internal async ValueTask ExecuteAsync(
         Guid solarModuleGuid,
-        int linearMotorId,
         SteeringDirection direction,
         CancellationToken cancellationToken)
     {
-        LinearMotorPinPair pins = pinSetProvider.GetRequiredLinearMotor(solarModuleGuid, linearMotorId).Pins;
-        SoCInterfaceLog.Application.ApplyingSteering(logger, direction, pins.MoveUpPin, pins.MoveDownPin);
-        await actuator.DriveAsync(pins, direction, cancellationToken).ConfigureAwait(false);
+        foreach (LinearMotorPinPair pins in pinSetProvider.GetRequired(solarModuleGuid).MotorPinPairs)
+        {
+            SoCInterfaceLog.Application.ApplyingSteering(logger, direction, pins.MoveUpPin, pins.MoveDownPin);
+            await actuator.DriveAsync(pins, direction, cancellationToken).ConfigureAwait(false);
+        }
     }
 }
