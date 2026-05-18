@@ -35,6 +35,10 @@ das Backend ein rollierendes Tages-Logfile in das benannte Volume
 `solartracker_logs` (Default-Aufbewahrung **7 Tage**, konfigurierbar via
 `BACKEND_LOG_RETENTION_DAYS`).
 
+Der Backend-Container wird bewusst aus dem Repository-Root als Build-Kontext
+gebaut, weil das Backend die gemeinsamen SoC-Contracts unter
+`SolarTracker.Contracts/` referenziert.
+
 ## Ports und URLs
 
 Die folgenden Ports werden ueber die `.env` konfiguriert (Defaults in Klammern):

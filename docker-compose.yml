@@ -3,7 +3,8 @@ name: solartracker
 services:
   backend:
     build:
-      context: ./SolarTracker.Backend
+      context: .
+      dockerfile: SolarTracker.Backend/Dockerfile
     image: solartracker/backend:local
     container_name: solartracker-backend
     restart: unless-stopped

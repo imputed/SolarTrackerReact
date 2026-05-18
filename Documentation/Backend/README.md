@@ -320,7 +320,12 @@ In Docker Compose the env-var lane is wired via `BACKEND_LOG_DIRECTORY`
 dotnet build SolarTracker.Backend/SolarTracker.slnx -c Debug
 dotnet run   --project SolarTracker.Backend/SolarTracker.Api
 dotnet test  SolarTracker.Backend/SolarTracker.Tests/SolarTracker.Tests.csproj -c Debug
+docker compose build backend
 ```
+
+The Docker build uses the repository root as context so the restore and publish
+stages can include both `SolarTracker.Backend/` and the shared
+`SolarTracker.Contracts/` project referenced by the backend projects.
 
 The integration tests live under `SolarTracker.Tests/IntegrationTests/`. They
 spin up the full `WebApplicationFactory<Program>` against a fresh SQLite
