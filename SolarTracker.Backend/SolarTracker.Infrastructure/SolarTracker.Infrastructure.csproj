@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\..\SolarTracker.Contracts\SolarTracker.SoCContracts\SolarTracker.SoCContracts.csproj" />
     <ProjectReference Include="..\SolarTracker.Application\SolarTracker.Application.csproj" />
     <ProjectReference Include="..\SolarTracker.Domain\SolarTracker.Domain.csproj" />
   </ItemGroup>

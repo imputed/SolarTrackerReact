@@ -1,6 +1,5 @@
 using Microsoft.Extensions.Logging;
 using SolarTracker.Application.Authentication;
-using SolarTracker.Application.Dtos.SoCDevicePairing;
 using SolarTracker.Application.Errors;
 using SolarTracker.Application.Interfaces.QueryHandlers;
 using SolarTracker.Application.Interfaces.Realtime;
@@ -10,6 +9,7 @@ using SolarTracker.Application.Logging;
 using SolarTracker.Application.Mapping;
 using SolarTracker.Application.Results;
 using SolarTracker.Domain.Entities;
+using SolarTracker.SoCContracts.Pairing;
 
 namespace SolarTracker.Application.Services;
 

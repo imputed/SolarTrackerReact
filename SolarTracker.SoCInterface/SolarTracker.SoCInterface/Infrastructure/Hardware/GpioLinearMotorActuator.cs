@@ -2,7 +2,7 @@ using System.Device.Gpio;
 using Microsoft.Extensions.Logging;
 using SolarTracker.SoCInterface.Domain.Abstractions;
 using SolarTracker.SoCInterface.Domain.Steering;
-using SolarTracker.SoCInterface.Infrastructure.Logging;
+using SolarTracker.SoCInterface.Logging;
 
 namespace SolarTracker.SoCInterface.Infrastructure.Hardware;
 
@@ -21,7 +21,7 @@ internal sealed class GpioLinearMotorActuator(ILogger<GpioLinearMotorActuator> l
         controller.Write(pins.MoveUpPin, PinValue.Low);
         controller.Write(pins.MoveDownPin, PinValue.Low);
 
-        InfrastructureLog.GpioDrive(logger, direction, pins.MoveUpPin, pins.MoveDownPin);
+        SoCInterfaceLog.Infrastructure.GpioDrive(logger, direction, pins.MoveUpPin, pins.MoveDownPin);
         controller.Write(activePin, PinValue.High);
         return ValueTask.CompletedTask;
     }
@@ -34,7 +34,7 @@ internal sealed class GpioLinearMotorActuator(ILogger<GpioLinearMotorActuator> l
         OpenOutputPin(controller, pins.MoveUpPin);
         OpenOutputPin(controller, pins.MoveDownPin);
 
-        InfrastructureLog.GpioStop(logger, pins.MoveUpPin, pins.MoveDownPin);
+        SoCInterfaceLog.Infrastructure.GpioStop(logger, pins.MoveUpPin, pins.MoveDownPin);
         controller.Write(pins.MoveUpPin, PinValue.Low);
         controller.Write(pins.MoveDownPin, PinValue.Low);
         return ValueTask.CompletedTask;

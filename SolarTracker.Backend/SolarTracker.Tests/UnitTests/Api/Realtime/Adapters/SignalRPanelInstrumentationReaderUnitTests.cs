@@ -6,15 +6,17 @@ using SolarTracker.Api.Realtime;
 using SolarTracker.Api.Realtime.Adapters;
 using SolarTracker.Application.Interfaces.Realtime;
 using SolarTracker.Application.Realtime;
-using SolarTracker.Application.Realtime.Contracts;
 using SolarTracker.Domain.Entities;
 using SolarTracker.Domain.ValueObjects;
+using SolarTracker.SoCContracts.Realtime;
+using SolarTracker.SoCContracts.Realtime.Contracts;
 
 namespace SolarTracker.Tests.UnitTests.Api.Realtime.Adapters;
 
 public sealed class SignalRPanelInstrumentationReaderUnitTests
 {
     private const int InstallationSiteId = 4;
+    private const int SolarPanelId = 10;
     private const string ConnectionId = "conn-soc-1";
 
     [Fact]
@@ -60,7 +62,7 @@ public sealed class SignalRPanelInstrumentationReaderUnitTests
         hubClients.Setup(x => x.Client(ConnectionId)).Returns(proxy.Object);
         proxy.Setup(x => x.InvokeCoreAsync<ReadPanelInstrumentationResponse>(
                 SoCInterfaceHubMethods.Client.ReadPanelInstrumentation,
-                It.IsAny<object?[]>(),
+                It.Is<object?[]>(args => MatchesExpectedRequest(args)),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(response);
 
@@ -82,11 +84,19 @@ public sealed class SignalRPanelInstrumentationReaderUnitTests
     {
         return new SolarPanel
         {
-            Id = 10,
+            Id = SolarPanelId,
             InstallationSiteId = InstallationSiteId,
             TiltMeasuringUnit = new TiltMeasuringUnit { Id = 3, SolarPanelId = 10, GpioPin = 17 },
             CurrentMeasuringUnit = new CurrentMeasuringUnit { Id = 4, SolarPanelId = 10, GpioPin = 18 },
         };
+    }
+
+    private static bool MatchesExpectedRequest(object?[] args)
+    {
+        return args.Length == 1
+            && args[0] is ReadPanelInstrumentationRequest request
+            && request.InstallationSiteId == InstallationSiteId
+            && request.SolarPanelId == SolarPanelId;
     }
 
     private static void VerifyInformationLogged<T>(Mock<ILogger<T>> loggerMock, int expectedEventId)

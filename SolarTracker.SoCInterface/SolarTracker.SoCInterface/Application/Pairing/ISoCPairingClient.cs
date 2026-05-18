@@ -1,4 +1,4 @@
-using SolarTracker.Application.Dtos.SoCDevicePairing;
+using SolarTracker.SoCContracts.Pairing;
 
 namespace SolarTracker.SoCInterface.Application.Pairing;
 

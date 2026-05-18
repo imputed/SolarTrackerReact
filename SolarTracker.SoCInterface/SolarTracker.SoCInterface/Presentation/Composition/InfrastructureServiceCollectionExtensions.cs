@@ -3,10 +3,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SolarTracker.SoCInterface.Application.Authentication;
+using SolarTracker.SoCInterface.Application.HardwareTypes;
 using SolarTracker.SoCInterface.Application.Pairing;
 using SolarTracker.SoCInterface.Domain.Abstractions;
 using SolarTracker.SoCInterface.Infrastructure.Authentication;
 using SolarTracker.SoCInterface.Infrastructure.Hardware;
+using SolarTracker.SoCInterface.Infrastructure.HardwareTypes;
 using SolarTracker.SoCInterface.Infrastructure.Pairing;
 using SolarTracker.SoCInterface.Presentation.Configuration;
 
@@ -47,6 +49,13 @@ internal static class InfrastructureServiceCollectionExtensions
         });
 
         services.AddHttpClient<ISoCPairingClient, HttpSoCPairingClient>((sp, client) =>
+        {
+            SoCInterfaceClientOptions opts = sp.GetRequiredService<IOptions<SoCInterfaceClientOptions>>().Value;
+            client.BaseAddress = new Uri(opts.BackendUrl);
+            client.Timeout = TimeSpan.FromSeconds(10);
+        });
+
+        services.AddHttpClient<IHardwareTypeCatalogClient, HttpHardwareTypeCatalogClient>((sp, client) =>
         {
             SoCInterfaceClientOptions opts = sp.GetRequiredService<IOptions<SoCInterfaceClientOptions>>().Value;
             client.BaseAddress = new Uri(opts.BackendUrl);

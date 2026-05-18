@@ -1,10 +1,19 @@
 namespace SolarTracker.Api.Authentication;
 
-public static class SoCDeviceAuthenticationDefaults
+internal static class SoCDeviceAuthenticationDefaults
 {
     public const string AuthenticationScheme = "SoCDevice";
 
-    public const string BearerPrefix = "Bearer ";
+    private const string AuthorizationHeaderNameValue = "Authorization";
+    private const string BearerPrefixValue = "Bearer ";
+    private const string AccessTokenQueryParameterValue = "access_token";
 
-    public const string AccessTokenQueryParameter = "access_token";
+    internal static string AuthorizationHeaderName() =>
+        AuthorizationHeaderNameValue;
+
+    internal static string BearerPrefix() =>
+        BearerPrefixValue;
+
+    internal static string AccessTokenQueryParameter() =>
+        AccessTokenQueryParameterValue;
 }

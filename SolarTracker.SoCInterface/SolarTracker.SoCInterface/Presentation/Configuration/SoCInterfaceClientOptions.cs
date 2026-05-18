@@ -17,4 +17,8 @@ public sealed class SoCInterfaceClientOptions
     public SoCInterfaceMode Mode { get; set; } = SoCInterfaceMode.Fake;
 
     public PanelSensorCapabilitiesOptions Capabilities { get; set; } = new();
+
+    public I2cBusOptions I2c { get; set; } = new();
+
+    public List<GpioPinSetOptions> PinSets { get; set; } = [];
 }

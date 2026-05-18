@@ -76,6 +76,19 @@ All routes are versioned under `/api/v1/`. Error responses use RFC 7807
 (`All` / `Any` / leaf with operator + typed operand), with `skip`, `take`
 (`<= 100`), and an optional `sortBy`.
 
+### Hardware Type Catalog (`/api/v1/hardware-types`)
+
+| Method | Path | Purpose |
+| ------ | ---- | ------- |
+| `GET` | `/` | List the Frontend-facing hardware type catalog with id, display name, category, and description. |
+| `GET` | `/api/v1/soc/hardware-types` | List the SoC-facing hardware type catalog with stable key, display name, category, and description. |
+
+Initial catalog rows cover `MPU6050`, `INA219`, `TCA9548A`, and `L298N`. The
+SoCInterface local configuration keeps using these stable type keys while the
+Backend owns the central metadata presented to clients. Infrastructure row ids
+are exposed only to the Frontend-facing catalog; the SoC-facing contract uses
+the stable `Key` instead.
+
 ### Installation Sites (`/api/v1/installation-sites`)
 
 | Method | Path                       | Purpose                                                                 |

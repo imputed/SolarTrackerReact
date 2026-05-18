@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using SolarTracker.Application.Authentication;
-using SolarTracker.Application.Dtos.SoCDevicePairing;
 using SolarTracker.Application.Interfaces.QueryHandlers;
 using SolarTracker.Application.Interfaces.Realtime;
 using SolarTracker.Application.Interfaces.Repositories;
@@ -9,6 +8,7 @@ using SolarTracker.Application.Results;
 using SolarTracker.Application.Services;
 using SolarTracker.Domain.Entities;
 using SolarTracker.Infrastructure.Authentication;
+using SolarTracker.SoCContracts.Pairing;
 
 namespace SolarTracker.Tests.UnitTests.Application.Services;
 

@@ -1,20 +1,24 @@
 using Microsoft.Extensions.Logging;
-using SolarTracker.SoCInterface.Application.Logging;
+using SolarTracker.SoCInterface.Application.Configuration;
 using SolarTracker.SoCInterface.Domain.Abstractions;
 using SolarTracker.SoCInterface.Domain.Steering;
+using SolarTracker.SoCInterface.Logging;
 
 namespace SolarTracker.SoCInterface.Application.UseCases;
 
 internal sealed class ApplySteeringUseCase(
     ILinearMotorActuator actuator,
+    IGpioPinSetProvider pinSetProvider,
     ILogger<ApplySteeringUseCase> logger)
 {
     internal async ValueTask ExecuteAsync(
-        LinearMotorPinPair pins,
+        int solarPanelId,
+        int linearMotorId,
         SteeringDirection direction,
         CancellationToken cancellationToken)
     {
-        ApplicationLog.ApplyingSteering(logger, direction, pins.MoveUpPin, pins.MoveDownPin);
+        LinearMotorPinPair pins = pinSetProvider.GetRequiredLinearMotor(solarPanelId, linearMotorId).Pins;
+        SoCInterfaceLog.Application.ApplyingSteering(logger, direction, pins.MoveUpPin, pins.MoveDownPin);
         await actuator.DriveAsync(pins, direction, cancellationToken).ConfigureAwait(false);
     }
 }

@@ -19,8 +19,6 @@ internal sealed class SoCDeviceAuthenticationHandler(
     ISoCDeviceRepository repository)
     : AuthenticationHandler<SoCDeviceAuthenticationOptions>(options, loggerFactory, encoder)
 {
-    private const string UnknownTokenReason = "unknown-token";
-
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         if (!TryExtractToken(out string token))
@@ -33,8 +31,8 @@ internal sealed class SoCDeviceAuthenticationHandler(
 
         if (device is null)
         {
-            ApiLog.SoCDeviceAuthenticationFailed(Logger, UnknownTokenReason);
-            return AuthenticateResult.Fail("Invalid SoC device token.");
+            ApiLog.SoCDeviceAuthenticationFailed(Logger, SoCDeviceAuthenticationTextCatalog.UnknownTokenReason());
+            return AuthenticateResult.Fail(SoCDeviceAuthenticationTextCatalog.InvalidTokenFailureMessage());
         }
 
         Claim[] claims =
@@ -53,13 +51,14 @@ internal sealed class SoCDeviceAuthenticationHandler(
 
     private bool TryExtractToken(out string token)
     {
-        if (Request.Headers.TryGetValue("Authorization", out StringValues header))
+        if (Request.Headers.TryGetValue(SoCDeviceAuthenticationDefaults.AuthorizationHeaderName(), out StringValues header))
         {
+            string bearerPrefix = SoCDeviceAuthenticationDefaults.BearerPrefix();
             string? headerValue = header.ToString();
             if (!string.IsNullOrWhiteSpace(headerValue) &&
-                headerValue.StartsWith(SoCDeviceAuthenticationDefaults.BearerPrefix, StringComparison.OrdinalIgnoreCase))
+                headerValue.StartsWith(bearerPrefix, StringComparison.OrdinalIgnoreCase))
             {
-                string candidate = headerValue[SoCDeviceAuthenticationDefaults.BearerPrefix.Length..].Trim();
+                string candidate = headerValue[bearerPrefix.Length..].Trim();
                 if (candidate.Length > 0)
                 {
                     token = candidate;
@@ -68,7 +67,7 @@ internal sealed class SoCDeviceAuthenticationHandler(
             }
         }
 
-        if (Request.Query.TryGetValue(SoCDeviceAuthenticationDefaults.AccessTokenQueryParameter, out StringValues queryToken))
+        if (Request.Query.TryGetValue(SoCDeviceAuthenticationDefaults.AccessTokenQueryParameter(), out StringValues queryToken))
         {
             string queryValue = queryToken.ToString();
             if (!string.IsNullOrWhiteSpace(queryValue))

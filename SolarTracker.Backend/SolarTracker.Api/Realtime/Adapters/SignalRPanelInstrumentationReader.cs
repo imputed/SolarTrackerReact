@@ -3,10 +3,11 @@ using Microsoft.Extensions.Logging;
 using SolarTracker.Api.Realtime.Logging;
 using SolarTracker.Application.Interfaces.Realtime;
 using SolarTracker.Application.Realtime;
-using SolarTracker.Application.Realtime.Contracts;
 using SolarTracker.Domain.Abstractions;
 using SolarTracker.Domain.Entities;
 using SolarTracker.Domain.ValueObjects;
+using SolarTracker.SoCContracts.Realtime;
+using SolarTracker.SoCContracts.Realtime.Contracts;
 
 namespace SolarTracker.Api.Realtime.Adapters;
 
@@ -18,19 +19,13 @@ internal sealed class SignalRPanelInstrumentationReader(
     public async ValueTask<PanelInstrumentationReadResult> ReadAsync(SolarPanel panel, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(panel);
-        if (panel.TiltMeasuringUnit is null || panel.CurrentMeasuringUnit is null)
-        {
-            throw new InvalidOperationException(
-                SoCAdapterTextCatalog.PanelInstrumentationRequiresBothMeasuringUnits());
-        }
 
         string connectionId = registry.GetConnectionIdByInstallationSite(panel.InstallationSiteId)
             ?? throw new SoCDeviceNotConnectedException(panel.InstallationSiteId);
 
         var request = new ReadPanelInstrumentationRequest(
             panel.InstallationSiteId,
-            panel.TiltMeasuringUnit.GpioPin,
-            panel.CurrentMeasuringUnit.GpioPin);
+            panel.Id);
 
         RealtimeLog.BackendQueryInvoked(
             logger,

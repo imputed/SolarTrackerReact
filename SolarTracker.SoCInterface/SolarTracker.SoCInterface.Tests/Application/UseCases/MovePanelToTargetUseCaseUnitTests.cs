@@ -1,10 +1,13 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Moq;
-using SolarTracker.Application.Realtime.Contracts;
+using SolarTracker.SoCInterface.Application.Configuration;
 using SolarTracker.SoCInterface.Application.UseCases;
 using SolarTracker.SoCInterface.Domain.Abstractions;
 using SolarTracker.SoCInterface.Domain.Sensing;
 using SolarTracker.SoCInterface.Domain.Steering;
+using SolarTracker.SoCInterface.Presentation.Configuration;
+using SolarTracker.SoCContracts.Realtime.Contracts;
 
 namespace SolarTracker.SoCInterface.Tests.Application.UseCases;
 
@@ -13,6 +16,7 @@ public sealed class MovePanelToTargetUseCaseUnitTests
     [Fact]
     public async Task ExecuteAsync_DispatchesToCoordinatorAndReturnsSuccessResponse_WhenInitialReadingMatchesTarget()
     {
+        const int solarPanelId = 10;
         DateTime sampledAt = new(2026, 5, 13, 12, 0, 0, DateTimeKind.Utc);
         TiltMeasurement measurement = new(45d, sampledAt);
 
@@ -20,22 +24,22 @@ public sealed class MovePanelToTargetUseCaseUnitTests
         Mock<ILinearMotorActuator> actuator = new(MockBehavior.Strict);
         Mock<IStepClock> clock = new(MockBehavior.Strict);
 
-        sensor.Setup(s => s.ReadAsync(It.IsAny<GpioPin>(), It.IsAny<CancellationToken>()))
+        sensor.Setup(s => s.ReadAsync(It.IsAny<I2cSensorEndpoint>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(measurement);
 
         MovePanelToTargetUseCase useCase = new(
             sensor.Object,
             actuator.Object,
             clock.Object,
+            BuildPinSetProvider(solarPanelId),
             NullLogger<MovePanelToTargetUseCase>.Instance);
 
         MovePanelToTargetRequest request = new(
+            SolarPanelId: solarPanelId,
             TargetDegrees: 45d,
             ThresholdDegrees: 0.5d,
             StepDurationMs: 250,
-            MaxAdjustmentSteps: 5,
-            TiltSensorGpioPin: 17,
-            Motors: [new MotorPinAssignment(30, 11, 12)]);
+            MaxAdjustmentSteps: 5);
 
         MovePanelToTargetResponse response = await useCase.ExecuteAsync(request, CancellationToken.None);
 
@@ -44,5 +48,24 @@ public sealed class MovePanelToTargetUseCaseUnitTests
         Assert.Equal(sampledAt, response.FinalTimestampUtc);
         actuator.VerifyNoOtherCalls();
         clock.VerifyNoOtherCalls();
+    }
+
+    private static IGpioPinSetProvider BuildPinSetProvider(int solarPanelId)
+    {
+        SoCInterfaceClientOptions options = new()
+        {
+            PinSets =
+            [
+                new GpioPinSetOptions
+                {
+                    SolarPanelId = solarPanelId,
+                    TiltSensor = new I2cSensorOptions { Type = "MPU6050", MultiplexerChannel = 0, DeviceAddress = 104 },
+                    CurrentSensor = new I2cSensorOptions { Type = "INA219", MultiplexerChannel = 1, DeviceAddress = 64 },
+                    LinearMotors = [new LinearMotorPinOptions { LinearMotorId = 30, MoveUpPin = 11, MoveDownPin = 12 }],
+                },
+            ],
+        };
+
+        return new ConfiguredGpioPinSetProvider(Options.Create(options));
     }
 }

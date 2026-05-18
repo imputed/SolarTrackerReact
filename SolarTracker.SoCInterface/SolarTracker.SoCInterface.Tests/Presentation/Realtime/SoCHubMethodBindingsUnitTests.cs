@@ -3,18 +3,22 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
-using SolarTracker.Application.Realtime.Contracts;
+using SolarTracker.SoCInterface.Application.Configuration;
 using SolarTracker.SoCInterface.Application.UseCases;
 using SolarTracker.SoCInterface.Domain.Abstractions;
 using SolarTracker.SoCInterface.Domain.Sensing;
 using SolarTracker.SoCInterface.Domain.Steering;
 using SolarTracker.SoCInterface.Presentation.Configuration;
 using SolarTracker.SoCInterface.Presentation.Realtime;
+using SolarTracker.SoCContracts.Realtime.Contracts;
 
 namespace SolarTracker.SoCInterface.Tests.Presentation.Realtime;
 
 public sealed class SoCHubMethodBindingsUnitTests
 {
+    private const int SolarPanelId = 10;
+    private const int LinearMotorId = 30;
+
     [Fact]
     public async Task HandleMoveUpAsync_DrivesActuatorAndLogsCommandReceived()
     {
@@ -26,7 +30,7 @@ public sealed class SoCHubMethodBindingsUnitTests
         Mock<ILogger<SoCHubMethodBindings>> bindingsLogger = new();
         SoCHubMethodBindings sut = BuildBindings(bindingsLogger, actuator: actuator.Object);
 
-        await sut.HandleMoveUpAsync(new SteeringPinPair(17, 18), CancellationToken.None);
+        await sut.HandleMoveUpAsync(new LinearMotorHardwareRequest(SolarPanelId, LinearMotorId), CancellationToken.None);
 
         actuator.Verify(
             a => a.DriveAsync(It.IsAny<LinearMotorPinPair>(), SteeringDirection.Up, It.IsAny<CancellationToken>()),
@@ -43,13 +47,15 @@ public sealed class SoCHubMethodBindingsUnitTests
 
         Mock<ITiltSensor> sensor = new();
         sensor
-            .Setup(s => s.ReadAsync(It.Is<GpioPin>(p => p.Number == 17), It.IsAny<CancellationToken>()))
+            .Setup(s => s.ReadAsync(It.Is<I2cSensorEndpoint>(e => e.MultiplexerChannel == 0), It.IsAny<CancellationToken>()))
             .ReturnsAsync(measurement);
 
         Mock<ILogger<SoCHubMethodBindings>> bindingsLogger = new();
         SoCHubMethodBindings sut = BuildBindings(bindingsLogger, tiltSensor: sensor.Object);
 
-        TiltReadResponse response = await sut.HandleReadTiltAsync(17, CancellationToken.None);
+        TiltReadResponse response = await sut.HandleReadTiltAsync(
+            new SolarPanelHardwareRequest(SolarPanelId),
+            CancellationToken.None);
 
         Assert.Equal(42.5d, response.Degrees);
         Assert.Equal(sampledAt, response.TimestampUtc);
@@ -67,11 +73,11 @@ public sealed class SoCHubMethodBindingsUnitTests
 
         Mock<ITiltSensor> tiltSensor = new();
         tiltSensor
-            .Setup(s => s.ReadAsync(It.Is<GpioPin>(p => p.Number == 17), It.IsAny<CancellationToken>()))
+            .Setup(s => s.ReadAsync(It.Is<I2cSensorEndpoint>(e => e.MultiplexerChannel == 0), It.IsAny<CancellationToken>()))
             .ReturnsAsync(tilt);
         Mock<ICurrentSensor> currentSensor = new();
         currentSensor
-            .Setup(s => s.ReadAsync(It.Is<GpioPin>(p => p.Number == 18), It.IsAny<CancellationToken>()))
+            .Setup(s => s.ReadAsync(It.Is<I2cSensorEndpoint>(e => e.MultiplexerChannel == 1), It.IsAny<CancellationToken>()))
             .ReturnsAsync(current);
 
         Mock<ILogger<SoCHubMethodBindings>> bindingsLogger = new();
@@ -82,7 +88,7 @@ public sealed class SoCHubMethodBindingsUnitTests
             timeProvider: new FakeTimeProvider(sampledAt));
 
         ReadPanelInstrumentationResponse response = await sut.HandleReadPanelInstrumentationAsync(
-            new ReadPanelInstrumentationRequest(InstallationSiteId: 4, TiltGpioPin: 17, CurrentGpioPin: 18),
+            new ReadPanelInstrumentationRequest(InstallationSiteId: 4, SolarPanelId: SolarPanelId),
             CancellationToken.None);
 
         Assert.Equal(PanelInstrumentationSampleStatus.Complete, response.Status);
@@ -108,20 +114,23 @@ public sealed class SoCHubMethodBindingsUnitTests
         currentSensor ??= Mock.Of<ICurrentSensor>();
         stepClock ??= Mock.Of<IStepClock>();
         timeProvider ??= TimeProvider.System;
+        IGpioPinSetProvider pinSetProvider = BuildPinSetProvider();
 
-        ApplySteeringUseCase apply = new(actuator, NullLogger<ApplySteeringUseCase>.Instance);
-        StopSteeringUseCase stop = new(actuator, NullLogger<StopSteeringUseCase>.Instance);
-        ReadTiltUseCase readTilt = new(tiltSensor, NullLogger<ReadTiltUseCase>.Instance);
+        ApplySteeringUseCase apply = new(actuator, pinSetProvider, NullLogger<ApplySteeringUseCase>.Instance);
+        StopSteeringUseCase stop = new(actuator, pinSetProvider, NullLogger<StopSteeringUseCase>.Instance);
+        ReadTiltUseCase readTilt = new(tiltSensor, pinSetProvider, NullLogger<ReadTiltUseCase>.Instance);
         ReadPanelInstrumentationUseCase readInstrumentation = new(
             tiltSensor,
             currentSensor,
             Options.Create(new SoCInterfaceClientOptions()),
+            pinSetProvider,
             timeProvider,
             NullLogger<ReadPanelInstrumentationUseCase>.Instance);
         MovePanelToTargetUseCase movePanel = new(
             tiltSensor,
             actuator,
             stepClock,
+            pinSetProvider,
             NullLogger<MovePanelToTargetUseCase>.Instance);
 
         return new SoCHubMethodBindings(
@@ -131,6 +140,25 @@ public sealed class SoCHubMethodBindingsUnitTests
             readInstrumentation,
             movePanel,
             bindingsLogger.Object);
+    }
+
+    private static IGpioPinSetProvider BuildPinSetProvider()
+    {
+        SoCInterfaceClientOptions options = new()
+        {
+            PinSets =
+            [
+                new GpioPinSetOptions
+                {
+                    SolarPanelId = SolarPanelId,
+                    TiltSensor = new I2cSensorOptions { Type = "MPU6050", MultiplexerChannel = 0, DeviceAddress = 104 },
+                    CurrentSensor = new I2cSensorOptions { Type = "INA219", MultiplexerChannel = 1, DeviceAddress = 64 },
+                    LinearMotors = [new LinearMotorPinOptions { LinearMotorId = LinearMotorId, MoveUpPin = 22, MoveDownPin = 23 }],
+                },
+            ],
+        };
+
+        return new ConfiguredGpioPinSetProvider(Options.Create(options));
     }
 
     private static void VerifyInformationLogged<T>(Mock<ILogger<T>> loggerMock, int expectedEventId)

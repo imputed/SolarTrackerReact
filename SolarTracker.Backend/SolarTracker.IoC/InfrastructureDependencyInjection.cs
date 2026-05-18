@@ -10,6 +10,7 @@ using SolarTracker.Domain.Abstractions;
 using SolarTracker.Infrastructure.Authentication;
 using SolarTracker.Infrastructure.Calculators;
 using SolarTracker.Infrastructure.Persistence;
+using SolarTracker.Infrastructure.QueryHandlers.HardwareType;
 using SolarTracker.Infrastructure.QueryHandlers.CurrentMeasuringUnit;
 using SolarTracker.Infrastructure.QueryHandlers.InstallationSite;
 using SolarTracker.Infrastructure.QueryHandlers.LinearMotor;
@@ -43,6 +44,7 @@ public static class DependencyInjection
         services.AddScoped<IInstallationSiteGpioPinReader, InstallationSiteGpioPinReader>();
         services.AddScoped<ISolarOptimizationScheduleConfigurationRepository, SolarOptimizationScheduleConfigurationRepository>();
         services.AddScoped<ISolarTrackingConfigurationRepository, SolarTrackingConfigurationRepository>();
+        services.AddScoped<IHardwareTypeQueryHandler, HardwareTypeQueryHandler>();
         services.AddScoped<IInstallationSiteQueryHandler, InstallationSiteQueryHandler>();
         services.AddScoped<ISolarPanelQueryHandler, SolarPanelQueryHandler>();
         services.AddScoped<ILinearMotorQueryHandler, LinearMotorQueryHandler>();

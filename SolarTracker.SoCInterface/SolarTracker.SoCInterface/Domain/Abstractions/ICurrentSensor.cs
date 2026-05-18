@@ -4,5 +4,5 @@ namespace SolarTracker.SoCInterface.Domain.Abstractions;
 
 public interface ICurrentSensor
 {
-    ValueTask<CurrentMeasurement> ReadAsync(GpioPin pin, CancellationToken cancellationToken);
+    ValueTask<CurrentMeasurement> ReadAsync(I2cSensorEndpoint endpoint, CancellationToken cancellationToken);
 }

@@ -1,5 +1,5 @@
 using SolarTracker.Application.Authentication;
-using SolarTracker.Application.Dtos.SoCDevicePairing;
+using SolarTracker.SoCContracts.Pairing;
 
 namespace SolarTracker.Application.Mapping;
 

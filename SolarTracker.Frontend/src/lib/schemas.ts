@@ -8,6 +8,15 @@ export const lookupByIdFormSchema = z.object({
 
 export type LookupByIdFormValues = z.infer<typeof lookupByIdFormSchema>;
 
+export const hardwareTypeSchema = z.object({
+  id: z.number().int(),
+  displayName: z.string(),
+  category: z.string(),
+  description: z.string(),
+});
+
+export type HardwareType = z.infer<typeof hardwareTypeSchema>;
+
 export const linearMotorSchema = z.object({
   id: z.number().int(),
   solarPanelId: z.number().int(),

@@ -9,6 +9,7 @@ it is **not** containerized: reproducibility comes from a self-contained
 ## Runtime Model
 
 - One worker process per installation site, one installation site per SoC.
+- One configured GPIO pin set per solar module/panel attached to that SoC.
 - Outbound-only: no listening ports, no public address. The worker dials out
   to the Backend's `/hubs/soc-interface` over a WebSocket and authenticates
   with a bearer token obtained through the interactive pairing flow at
@@ -30,7 +31,8 @@ all of the above.
 Domain/
   Abstractions/        Hardware ports (ILinearMotorActuator, ITiltSensor,
                        ICurrentSensor, IStepClock). Pure interfaces; no I/O.
-  Sensing/             TiltMeasurement, CurrentMeasurement, GpioPin value objects.
+  Sensing/             TiltMeasurement, CurrentMeasurement, GpioPin,
+                       I2cSensorEndpoint value objects.
   Steering/            SteeringDirection, LinearMotor, LinearMotorPinPair,
                        ClosedLoopMoveBudget, StepDuration, ClosedLoopMoveResult,
                        ClosedLoopMoveOutcome, ClosedLoopMoveCoordinator
@@ -56,10 +58,9 @@ Infrastructure/
   Authentication/      FileDeviceTokenStore (atomic write, chmod 0600 on Unix).
   Pairing/             HttpSoCPairingClient (typed HttpClient bound to
                        SoCInterface:BackendUrl).
-  Hardware/            Real GPIO adapters (GpioLinearMotorActuator,
-                       GpioTiltSensor, GpioCurrentSensor, SystemStepClock) and
-                       deterministic fakes (FakeLinearMotorActuator,
-                       FakeTiltSensor, FakeCurrentSensor) selected by config.
+  Hardware/            Real GPIO/I2C adapters (GpioLinearMotorActuator,
+                       I2C-backed sensor readers, SystemStepClock) and
+                       deterministic fakes selected by config.
   Logging/             InfrastructureLog with source-generated [LoggerMessage].
   Errors/              InfrastructureTextCatalog.
 
@@ -67,7 +68,8 @@ Presentation/
   SoCInterfaceWorker         BackgroundService entry point.
   Composition/               Service-collection extensions wiring DI.
   Configuration/             Options types: SoCInterfaceClientOptions,
-                             SoCInterfaceMode, PanelSensorCapabilitiesOptions.
+                             SoCInterfaceMode, PanelSensorCapabilitiesOptions,
+                             GpioPinSetOptions, LinearMotorPinOptions.
   Realtime/                  SoCHubConnectionFactory builds the HubConnection;
                              SoCHubMethodBindings subscribes all hub-client
                              handlers via SoCInterfaceHubMethods.Client.*
@@ -76,9 +78,9 @@ Presentation/
 
 ## Domain Behaviour
 
-- A `TiltMeasuringUnit` reads from one GPIO pin and returns a
+- A `TiltMeasuringUnit` reads an MPU-6050 over I2C through a TCA9548A channel and returns a
   `TiltMeasurement` clamped to `0..90` deg.
-- A `CurrentMeasuringUnit` reads from one GPIO pin and returns a
+- A `CurrentMeasuringUnit` reads an INA219 over I2C through a TCA9548A channel and returns a
   `CurrentMeasurement` in milliamperes.
 - A `LinearMotor` is driven by exactly two GPIO pins (move-up and move-down).
   Only one of the pair may be high at any moment; a `Stop` drives both low.
@@ -93,15 +95,16 @@ Presentation/
 
 ## Wire-Contract Sharing
 
-The realtime wire contracts (`SoCInterfaceHubMethods`, all `Realtime/Contracts/*`
-records and enums) are owned by the Backend and live under
-`SolarTracker.Backend/SolarTracker.Application/Realtime/`. The SoC project
-references them through MSBuild `<Compile Include="..." LinkBase="..." />`
-items in `SolarTracker.SoCInterface.csproj`; no types are duplicated.
+The Backend-to-SoC wire contracts (`SoCInterfaceHubMethods`, realtime request
+and response records, pairing DTOs, and SoC hardware type DTOs) live in
+`SolarTracker.Contracts/SolarTracker.SoCContracts/`. The Backend and
+SoCInterface both reference that project; no types are duplicated and the
+SoC project does not use MSBuild source links into Backend projects.
 
 Hub-method names are referenced exclusively through
 `SoCInterfaceHubMethods.Client.*` and (currently empty)
-`SoCInterfaceHubMethods.Server.*` constants on both sides.
+`SoCInterfaceHubMethods.Server.*` constants from the contracts project on both
+sides.
 
 ## Hub Method Bindings
 
@@ -111,12 +114,12 @@ the result back into the wire shape.
 
 | Hub method (Client.*)     | Use case                          | Hardware path                                                       |
 | ------------------------- | --------------------------------- | ------------------------------------------------------------------- |
-| `MoveUp`                  | `ApplySteeringUseCase` (up)       | `ILinearMotorActuator` drives the up pin high, releases the down pin. |
-| `MoveDown`                | `ApplySteeringUseCase` (down)     | `ILinearMotorActuator` drives the down pin high, releases the up pin. |
-| `Stop`                    | `StopSteeringUseCase`             | `ILinearMotorActuator` releases both pins.                          |
-| `ReadTilt`                | `ReadTiltUseCase`                 | `ITiltSensor` reads one measurement and returns it as `TiltReadResponse`. |
-| `ReadPanelInstrumentation`| `ReadPanelInstrumentationUseCase` | Reads tilt and current in one round-trip; returns `PanelInstrumentationSampleStatus` (`Complete` / `PartialTiltOnly` / `PartialCurrentOnly` / `Unsupported`) based on `PanelSensorCapabilitiesOptions`. |
-| `MovePanelToTarget`       | `MovePanelToTargetUseCase`        | Composes one `ClosedLoopMoveCoordinator` iteration; returns `PanelMoveOutcome` plus the final tilt. |
+| `MoveUp`                  | `ApplySteeringUseCase` (up)       | Resolves the solar panel's local pin set and drives each configured motor up. |
+| `MoveDown`                | `ApplySteeringUseCase` (down)     | Resolves the solar panel's local pin set and drives each configured motor down. |
+| `Stop`                    | `StopSteeringUseCase`             | Resolves the solar panel's local pin set and releases all configured motor pins. |
+| `ReadTilt`                | `ReadTiltUseCase`                 | Resolves the solar panel's MPU-6050 endpoint, selects the TCA9548A channel, reads one measurement, and returns it as `TiltReadResponse`. |
+| `ReadPanelInstrumentation`| `ReadPanelInstrumentationUseCase` | Resolves the solar panel's MPU-6050 and INA219 endpoints, reads both in one round-trip, and returns `PanelInstrumentationSampleStatus` (`Complete` / `PartialTiltOnly` / `PartialCurrentOnly` / `Unsupported`) based on `PanelSensorCapabilitiesOptions`. |
+| `MovePanelToTarget`       | `MovePanelToTargetUseCase`        | Resolves the solar panel's local pin set, runs closed-loop movement, and returns `PanelMoveOutcome` plus the final tilt. |
 
 ## Capabilities
 
@@ -151,9 +154,9 @@ Selection between real GPIO and in-process fakes is driven exclusively by
 `SoCInterface:Mode = Real | Fake`. The worker never branches on
 `OperatingSystem.IsLinux()` or `RuntimeInformation` to pick an adapter.
 
-- `Real`: `GpioLinearMotorActuator`, `GpioTiltSensor`, `GpioCurrentSensor`,
-  `SystemStepClock`. Requires `System.Device.Gpio` access and membership in
-  the `gpio` group on the device.
+- `Real`: `GpioLinearMotorActuator`, I2C-backed tilt/current sensors, and
+  `SystemStepClock`. Requires GPIO/I2C device access and membership in the
+  `gpio` group on the device.
 - `Fake` (default): `FakeLinearMotorActuator`, `FakeTiltSensor`,
   `FakeCurrentSensor`. Deterministic, suitable for unit tests and a
   workstation without GPIO.
@@ -171,12 +174,48 @@ directly.
 | `SoCInterface__Mode`                           | no       | `Real` (GPIO) or `Fake` (default, in-process simulator).                                                                |
 | `SoCInterface__Capabilities__TiltEnabled`      | no       | Disable tilt readings (`true` default).                                                                                 |
 | `SoCInterface__Capabilities__CurrentEnabled`   | no       | Disable current readings (`true` default).                                                                              |
+| `SoCInterface__I2c__BusId`                     | yes      | Raspberry Pi I2C bus id. Bus `1` uses SDA on physical pin 3 and SCL on physical pin 5.                                  |
+| `SoCInterface__I2c__Multiplexer__Type`         | yes      | I2C multiplexer type. Current hardware uses `TCA9548A`.                                                                  |
+| `SoCInterface__I2c__Multiplexer__Address`      | yes      | TCA9548A I2C address as decimal (`112` = `0x70`).                                                                        |
+| `SoCInterface__PinSets__{n}__SolarPanelId`     | yes      | Backend solar panel id for the local module represented by pin set index `{n}`.                                          |
+| `SoCInterface__PinSets__{n}__TiltSensor__Type` | yes      | Tilt sensor type. Current hardware uses `MPU6050`.                                                                       |
+| `SoCInterface__PinSets__{n}__TiltSensor__MultiplexerChannel` | yes | TCA9548A channel for the MPU-6050 (`0` for SD0/SC0).                                                       |
+| `SoCInterface__PinSets__{n}__TiltSensor__DeviceAddress` | yes | MPU-6050 I2C address as decimal (`104` = `0x68`).                                                             |
+| `SoCInterface__PinSets__{n}__CurrentSensor__Type` | yes   | Current sensor type. Current hardware uses `INA219`.                                                                     |
+| `SoCInterface__PinSets__{n}__CurrentSensor__MultiplexerChannel` | yes | TCA9548A channel for the INA219 (`1` for SD1/SC1).                                                       |
+| `SoCInterface__PinSets__{n}__CurrentSensor__DeviceAddress` | yes | INA219 I2C address as decimal (`64` = `0x40`).                                                                 |
+| `SoCInterface__PinSets__{n}__LinearMotors__{m}__Type` | yes | Linear motor driver type. Current hardware uses `L298N`.                                                       |
+| `SoCInterface__PinSets__{n}__LinearMotors__{m}__LinearMotorId` | yes | Backend linear motor id for the local motor represented by motor index `{m}`.                                 |
+| `SoCInterface__PinSets__{n}__LinearMotors__{m}__MoveUpPin`   | yes | Local GPIO pin that drives linear motor `{m}` upward.                                                        |
+| `SoCInterface__PinSets__{n}__LinearMotors__{m}__MoveDownPin` | yes | Local GPIO pin that drives linear motor `{m}` downward.                                                      |
 
 The token must never live in the repository or in shell history. After
 pairing, the worker writes the plaintext token to `DeviceTokenStorePath` with
 `chmod 0600` on Unix. Local development can rely on the pairing flow (a fresh
 checkout boots straight into pairing) or, for headless test setups, on
 `dotnet user-secrets` keyed by the project's `UserSecretsId`.
+
+Each pin set is complete: one MPU-6050 endpoint, one INA219 endpoint, and one
+or more L298N motor pin pairs. `SolarPanelId` must match the solar
+panel/module under the installation site selected during pairing.
+`LinearMotorId` keeps manual steering targeted to one motor while the physical
+pins and I2C channels stay local to the SoC. The Backend sends these logical
+ids over SignalR; the SoCInterface resolves hardware wiring locally from the
+configured pin set.
+
+During interactive pairing, the worker reads `GET /api/v1/soc/hardware-types` from
+the Backend and verifies that every configured hardware `Type` key exists in
+that catalog. Missing keys stop pairing on the SoC side before a user code is
+shown, so operators see configuration drift before the device is approved.
+
+The reference wiring is:
+
+| Component | Wiring |
+| --------- | ------ |
+| TCA9548A | `VIN` to Raspberry Pi physical pin 1 (`3.3V`), `GND` to physical pin 6, `SDA` to physical pin 3, `SCL` to physical pin 5. |
+| MPU-6050 | `VCC` to physical pin 1, `GND` to physical pin 6, `SDA`/`SCL` to TCA9548A channel SD0/SC0. |
+| INA219 | `VCC` to physical pin 1, `GND` to physical pin 6, `SDA`/`SCL` to TCA9548A channel SD1/SC1. |
+| L298N | `IN1` to physical pin 11 (`GPIO 17`), `IN2` to physical pin 13 (`GPIO 27`), `GND` to physical pin 9 with common ground. |
 
 ## Network Exposure
 
@@ -190,12 +229,13 @@ boundary explicit:
 | Host port (default) | Purpose                                | Reachable surface                                                                              |
 | ------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `BACKEND_PORT` (8080) | Operator/dev: full `/api/v1/...`, Scalar, `/health`. **Not** exposed publicly in production. | Full Backend API.                                                                              |
-| `SOC_EDGE_PORT` (8081) | External SoC devices. The only surface the SoC worker is ever pointed at. | `POST /api/v1/soc-pairings/start`, `POST /api/v1/soc-pairings/token`, `/hubs/soc-interface/*`. |
+| `SOC_EDGE_PORT` (8081) | External SoC devices. The only surface the SoC worker is ever pointed at. | `GET /api/v1/soc/hardware-types`, `POST /api/v1/soc-pairings/start`, `POST /api/v1/soc-pairings/token`, `/hubs/soc-interface/*`. |
 
 The edge proxy returns `404` for every path outside the allowlist. The
 SignalR location preserves `Upgrade`/`Connection` headers so WebSocket
 negotiation works end-to-end. Pairing locations are method-restricted
-(`POST` only); the hub location accepts the full set of methods SignalR
+(`POST` only), the hardware type catalog location is method-restricted
+(`GET` only), and the hub location accepts the full set of methods SignalR
 needs (GET/POST/DELETE/OPTIONS plus WebSocket upgrade).
 
 The SoC worker must therefore set `SoCInterface__BackendUrl` to the **edge**
@@ -214,14 +254,18 @@ Production deployment recommendations:
 
 ## Boot Flow
 
-On every startup `SoCInterfaceWorker` resolves the token in this order:
+On every startup `SoCInterfaceWorker` shows a console menu:
 
-1. **Configuration override** (`SoCInterface__DeviceToken` set to a non-empty
-   value). Used as-is. `ApplicationLog.DeviceTokenLoadedFromConfiguration`.
-2. **Persisted store** (`DeviceTokenStorePath` exists and contains a non-empty
-   line). `ApplicationLog.DeviceTokenLoadedFromStore`.
-3. **Interactive pairing** (no token from either source above). The worker
-   logs `ApplicationLog.PairingFlowEntering` and starts the pairing flow.
+1. **Pairing** starts the interactive pairing flow. After approval the worker
+   persists the received token, seeds `DeviceTokenHolder`, and opens the
+   SignalR hub connection.
+2. **Manual Steering** lists the configured linear motors by `SolarPanelId` and
+   `LinearMotorId`. The operator selects one motor and can issue `Move Up`,
+   `Move Down`, or `Stop` commands directly against the local actuator. The
+   move period defaults to 1 second and can be changed from the menu on demand.
+   Each move auto-stops the motor after the selected period and prints feedback,
+   for example `Motor MoveUp executed for 1 second`. Exiting manual steering
+   stops the worker.
 
 Pairing flow:
 
@@ -274,6 +318,20 @@ paired token takes effect on the next reconnect without restarting the host.
    SoCInterface__Mode=Real
    SoCInterface__Capabilities__TiltEnabled=true
    SoCInterface__Capabilities__CurrentEnabled=true
+   SoCInterface__I2c__BusId=1
+   SoCInterface__I2c__Multiplexer__Type=TCA9548A
+   SoCInterface__I2c__Multiplexer__Address=112
+   SoCInterface__PinSets__0__SolarPanelId=1
+   SoCInterface__PinSets__0__TiltSensor__Type=MPU6050
+   SoCInterface__PinSets__0__TiltSensor__MultiplexerChannel=0
+   SoCInterface__PinSets__0__TiltSensor__DeviceAddress=104
+   SoCInterface__PinSets__0__CurrentSensor__Type=INA219
+   SoCInterface__PinSets__0__CurrentSensor__MultiplexerChannel=1
+   SoCInterface__PinSets__0__CurrentSensor__DeviceAddress=64
+   SoCInterface__PinSets__0__LinearMotors__0__Type=L298N
+   SoCInterface__PinSets__0__LinearMotors__0__LinearMotorId=1
+   SoCInterface__PinSets__0__LinearMotors__0__MoveUpPin=17
+   SoCInterface__PinSets__0__LinearMotors__0__MoveDownPin=27
    EOF
    sudo systemctl daemon-reload
    sudo systemctl enable --now solartracker-soc.service

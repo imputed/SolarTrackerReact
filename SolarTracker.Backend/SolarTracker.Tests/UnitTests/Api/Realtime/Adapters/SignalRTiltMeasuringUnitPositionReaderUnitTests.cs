@@ -6,15 +6,17 @@ using SolarTracker.Api.Realtime;
 using SolarTracker.Api.Realtime.Adapters;
 using SolarTracker.Application.Interfaces.Realtime;
 using SolarTracker.Application.Realtime;
-using SolarTracker.Application.Realtime.Contracts;
 using SolarTracker.Domain.Entities;
 using SolarTracker.Domain.ValueObjects;
+using SolarTracker.SoCContracts.Realtime;
+using SolarTracker.SoCContracts.Realtime.Contracts;
 
 namespace SolarTracker.Tests.UnitTests.Api.Realtime.Adapters;
 
 public sealed class SignalRTiltMeasuringUnitPositionReaderUnitTests
 {
     private const int InstallationSiteId = 4;
+    private const int SolarPanelId = 10;
     private const string ConnectionId = "conn-soc-1";
 
     [Fact]
@@ -29,7 +31,7 @@ public sealed class SignalRTiltMeasuringUnitPositionReaderUnitTests
             hubContext.Object,
             registry.Object,
             NullLogger<SignalRTiltMeasuringUnitPositionReader>.Instance);
-        TiltMeasuringUnit unit = new() { Id = 3, SolarPanelId = 10, GpioPin = 17 };
+        TiltMeasuringUnit unit = new() { Id = 3, SolarPanelId = SolarPanelId, GpioPin = 17 };
 
         SoCDeviceNotConnectedException exception = await Assert.ThrowsAsync<SoCDeviceNotConnectedException>(
             () => sut.GetCurrentPositionAsync(unit, InstallationSiteId, CancellationToken.None).AsTask());
@@ -56,12 +58,12 @@ public sealed class SignalRTiltMeasuringUnitPositionReaderUnitTests
         hubClients.Setup(x => x.Client(ConnectionId)).Returns(proxy.Object);
         proxy.Setup(x => x.InvokeCoreAsync<TiltReadResponse>(
                 SoCInterfaceHubMethods.Client.ReadTilt,
-                It.Is<object?[]>(args => MatchesGpioPin(args, 17)),
+                It.Is<object?[]>(args => MatchesSolarPanelRequest(args, SolarPanelId)),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(response);
 
         SignalRTiltMeasuringUnitPositionReader sut = new(hubContext.Object, registry.Object, loggerMock.Object);
-        TiltMeasuringUnit unit = new() { Id = 3, SolarPanelId = 10, GpioPin = 17 };
+        TiltMeasuringUnit unit = new() { Id = 3, SolarPanelId = SolarPanelId, GpioPin = 17 };
 
         TiltMeasurement measurement = await sut.GetCurrentPositionAsync(unit, InstallationSiteId, CancellationToken.None);
 
@@ -72,8 +74,10 @@ public sealed class SignalRTiltMeasuringUnitPositionReaderUnitTests
         VerifyInformationLogged(loggerMock, expectedEventId: 3202);
     }
 
-    private static bool MatchesGpioPin(object?[] args, int expectedGpioPin) =>
-        args.Length == 1 && args[0] is int pin && pin == expectedGpioPin;
+    private static bool MatchesSolarPanelRequest(object?[] args, int expectedSolarPanelId) =>
+        args.Length == 1
+        && args[0] is SolarPanelHardwareRequest request
+        && request.SolarPanelId == expectedSolarPanelId;
 
     private static void VerifyInformationLogged<T>(Mock<ILogger<T>> loggerMock, int expectedEventId)
     {

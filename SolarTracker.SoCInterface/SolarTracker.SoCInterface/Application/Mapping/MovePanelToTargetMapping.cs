@@ -1,26 +1,11 @@
-using SolarTracker.Application.Realtime.Contracts;
 using SolarTracker.SoCInterface.Domain.Sensing;
 using SolarTracker.SoCInterface.Domain.Steering;
+using SolarTracker.SoCContracts.Realtime.Contracts;
 
 namespace SolarTracker.SoCInterface.Application.Mapping;
 
 internal static class MovePanelToTargetMapping
 {
-    internal static GpioPin ToTiltPin(this MovePanelToTargetRequest request) =>
-        new(request.TiltSensorGpioPin);
-
-    internal static IReadOnlyList<LinearMotor> ToMotors(this MovePanelToTargetRequest request)
-    {
-        IReadOnlyList<MotorPinAssignment> assignments = request.Motors;
-        LinearMotor[] motors = new LinearMotor[assignments.Count];
-        for (int i = 0; i < assignments.Count; i++)
-        {
-            MotorPinAssignment assignment = assignments[i];
-            motors[i] = new LinearMotor(assignment.MotorId, new LinearMotorPinPair(assignment.MoveUpPin, assignment.MoveDownPin));
-        }
-        return motors;
-    }
-
     internal static ClosedLoopMoveBudget ToBudget(this MovePanelToTargetRequest request) =>
         new(
             thresholdDegrees: request.ThresholdDegrees,
@@ -30,7 +15,7 @@ internal static class MovePanelToTargetMapping
     internal static MovePanelToTargetResponse ToWire(this ClosedLoopMoveResult result)
     {
         TiltMeasurement measurement = result.FinalMeasurement
-            ?? throw new InvalidOperationException("Closed-loop result is missing the final measurement.");
+            ?? throw new InvalidOperationException(MovePanelToTargetMappingTextCatalog.FinalMeasurementMissing);
 
         return new MovePanelToTargetResponse(
             Outcome: ToWireOutcome(result.Outcome),
@@ -48,6 +33,9 @@ internal static class MovePanelToTargetMapping
         ClosedLoopMoveOutcome.MovementFailed => PanelMoveOutcome.MovementFailed,
         ClosedLoopMoveOutcome.MovementStepReverted => PanelMoveOutcome.MovementStepReverted,
         ClosedLoopMoveOutcome.MovementRecoveryFailed => PanelMoveOutcome.MovementRecoveryFailed,
-        _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "Unknown closed-loop outcome."),
+        _ => throw new ArgumentOutOfRangeException(
+            nameof(outcome),
+            outcome,
+            MovePanelToTargetMappingTextCatalog.UnknownClosedLoopOutcome(outcome)),
     };
 }

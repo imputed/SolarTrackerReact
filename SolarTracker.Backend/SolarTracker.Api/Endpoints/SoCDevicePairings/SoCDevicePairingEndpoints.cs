@@ -1,4 +1,5 @@
-using SolarTracker.Application.Dtos.SoCDevicePairing;
+using SolarTracker.SoCContracts.Api;
+using SolarTracker.SoCContracts.Pairing;
 
 namespace SolarTracker.Api.Endpoints.SoCDevicePairings;
 
@@ -6,7 +7,7 @@ internal static class SoCDevicePairingEndpoints
 {
     internal static IEndpointRouteBuilder MapSoCDevicePairingEndpoints(this IEndpointRouteBuilder app)
     {
-        RouteGroupBuilder group = app.MapGroup("/api/v1/soc-pairings")
+        RouteGroupBuilder group = app.MapGroup(SoCApiRouteCatalog.SoCPairingsPath)
             .WithTags("SoCDevicePairings");
 
         group.MapPost("/start", SoCDevicePairingHandlers.StartAsync)

@@ -3,10 +3,11 @@ using Microsoft.Extensions.Logging;
 using SolarTracker.Api.Realtime.Logging;
 using SolarTracker.Application.Interfaces.Realtime;
 using SolarTracker.Application.Realtime;
-using SolarTracker.Application.Realtime.Contracts;
 using SolarTracker.Domain.Abstractions;
 using SolarTracker.Domain.Entities;
 using SolarTracker.Domain.ValueObjects;
+using SolarTracker.SoCContracts.Realtime;
+using SolarTracker.SoCContracts.Realtime.Contracts;
 
 namespace SolarTracker.Api.Realtime.Adapters;
 
@@ -28,20 +29,12 @@ internal sealed class SignalRPanelMovementExecutor(
         if (connectionId is null)
             throw new SoCDeviceNotConnectedException(panel.InstallationSiteId);
 
-        if (panel.TiltMeasuringUnit is null)
-            throw new InvalidOperationException($"Solar panel {panel.Id} is missing a tilt measuring unit.");
-
-        MotorPinAssignment[] motors = [.. panel.LinearMotors
-            .OrderBy(static motor => motor.Id)
-            .Select(static motor => new MotorPinAssignment(motor.Id, motor.MoveUpGpioPin, motor.MoveDownGpioPin))];
-
         var request = new MovePanelToTargetRequest(
+            SolarPanelId: panel.Id,
             TargetDegrees: targetDegrees,
             ThresholdDegrees: panel.SolarTrackingConfiguration.PositionThresholdDegrees,
             StepDurationMs: panel.SolarTrackingConfiguration.StepDurationMs,
-            MaxAdjustmentSteps: panel.SolarTrackingConfiguration.MaxAdjustmentSteps,
-            TiltSensorGpioPin: panel.TiltMeasuringUnit.GpioPin,
-            Motors: motors);
+            MaxAdjustmentSteps: panel.SolarTrackingConfiguration.MaxAdjustmentSteps);
 
         RealtimeLog.BackendQueryInvoked(
             logger,

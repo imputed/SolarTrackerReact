@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using SolarTracker.SoCInterface.Application.Authentication;
+using SolarTracker.SoCInterface.Application.Configuration;
+using SolarTracker.SoCInterface.Application.HardwareTypes;
 using SolarTracker.SoCInterface.Application.Pairing;
 using SolarTracker.SoCInterface.Application.UseCases;
 
@@ -14,6 +16,8 @@ internal static class ApplicationServiceCollectionExtensions
         services.AddSingleton<ReadTiltUseCase>();
         services.AddSingleton<ReadPanelInstrumentationUseCase>();
         services.AddSingleton<MovePanelToTargetUseCase>();
+        services.AddSingleton<IGpioPinSetProvider, ConfiguredGpioPinSetProvider>();
+        services.AddSingleton<IHardwareTypeCatalogValidator, HardwareTypeCatalogValidator>();
         services.AddSingleton<DeviceTokenHolder>();
         services.AddSingleton<PairingFlow>();
         return services;

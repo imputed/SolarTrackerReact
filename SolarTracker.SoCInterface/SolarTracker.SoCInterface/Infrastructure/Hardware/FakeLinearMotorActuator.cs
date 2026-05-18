@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 using SolarTracker.SoCInterface.Domain.Abstractions;
 using SolarTracker.SoCInterface.Domain.Steering;
-using SolarTracker.SoCInterface.Infrastructure.Logging;
+using SolarTracker.SoCInterface.Logging;
 
 namespace SolarTracker.SoCInterface.Infrastructure.Hardware;
 
@@ -10,14 +10,14 @@ internal sealed class FakeLinearMotorActuator(ILogger<FakeLinearMotorActuator> l
     public ValueTask DriveAsync(LinearMotorPinPair pins, SteeringDirection direction, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        InfrastructureLog.FakeDrive(logger, direction, pins.MoveUpPin, pins.MoveDownPin);
+        SoCInterfaceLog.Infrastructure.FakeDrive(logger, direction, pins.MoveUpPin, pins.MoveDownPin);
         return ValueTask.CompletedTask;
     }
 
     public ValueTask StopAsync(LinearMotorPinPair pins, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        InfrastructureLog.FakeStop(logger, pins.MoveUpPin, pins.MoveDownPin);
+        SoCInterfaceLog.Infrastructure.FakeStop(logger, pins.MoveUpPin, pins.MoveDownPin);
         return ValueTask.CompletedTask;
     }
 }

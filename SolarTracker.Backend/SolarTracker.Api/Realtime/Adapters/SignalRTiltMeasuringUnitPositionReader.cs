@@ -3,10 +3,11 @@ using Microsoft.Extensions.Logging;
 using SolarTracker.Api.Realtime.Logging;
 using SolarTracker.Application.Interfaces.Realtime;
 using SolarTracker.Application.Realtime;
-using SolarTracker.Application.Realtime.Contracts;
 using SolarTracker.Domain.Abstractions;
 using SolarTracker.Domain.Entities;
 using SolarTracker.Domain.ValueObjects;
+using SolarTracker.SoCContracts.Realtime;
+using SolarTracker.SoCContracts.Realtime.Contracts;
 
 namespace SolarTracker.Api.Realtime.Adapters;
 
@@ -25,7 +26,7 @@ internal sealed class SignalRTiltMeasuringUnitPositionReader(
         string connectionId = registry.GetConnectionIdByInstallationSite(installationSiteId)
             ?? throw new SoCDeviceNotConnectedException(installationSiteId);
 
-        var request = new { GpioPin = unit.GpioPin };
+        SolarPanelHardwareRequest request = new(unit.SolarPanelId);
 
         RealtimeLog.BackendQueryInvoked(
             logger,
@@ -37,7 +38,7 @@ internal sealed class SignalRTiltMeasuringUnitPositionReader(
             .Client(connectionId)
             .InvokeAsync<TiltReadResponse>(
                 SoCInterfaceHubMethods.Client.ReadTilt,
-                unit.GpioPin,
+                request,
                 cancellationToken)
             .ConfigureAwait(false);
 

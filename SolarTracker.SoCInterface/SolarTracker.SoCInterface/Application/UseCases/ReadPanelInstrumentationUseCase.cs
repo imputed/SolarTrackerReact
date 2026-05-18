@@ -1,10 +1,11 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using SolarTracker.Application.Realtime.Contracts;
-using SolarTracker.SoCInterface.Application.Logging;
+using SolarTracker.SoCInterface.Application.Configuration;
 using SolarTracker.SoCInterface.Domain.Abstractions;
 using SolarTracker.SoCInterface.Domain.Sensing;
+using SolarTracker.SoCInterface.Logging;
 using SolarTracker.SoCInterface.Presentation.Configuration;
+using SolarTracker.SoCContracts.Realtime.Contracts;
 
 namespace SolarTracker.SoCInterface.Application.UseCases;
 
@@ -12,6 +13,7 @@ internal sealed class ReadPanelInstrumentationUseCase(
     ITiltSensor tiltSensor,
     ICurrentSensor currentSensor,
     IOptions<SoCInterfaceClientOptions> options,
+    IGpioPinSetProvider pinSetProvider,
     TimeProvider timeProvider,
     ILogger<ReadPanelInstrumentationUseCase> logger)
 {
@@ -22,6 +24,7 @@ internal sealed class ReadPanelInstrumentationUseCase(
         PanelSensorCapabilitiesOptions caps = options.Value.Capabilities;
         bool tiltCap = caps.TiltEnabled;
         bool currentCap = caps.CurrentEnabled;
+        ConfiguredGpioPinSet pinSet = pinSetProvider.GetRequired(request.SolarPanelId);
 
         DateTime timestampUtc = timeProvider.GetUtcNow().UtcDateTime;
         double? tiltDegrees = null;
@@ -30,7 +33,7 @@ internal sealed class ReadPanelInstrumentationUseCase(
         if (tiltCap)
         {
             TiltMeasurement tilt = await tiltSensor
-                .ReadAsync(new GpioPin(request.TiltGpioPin), cancellationToken)
+                .ReadAsync(pinSet.TiltSensor, cancellationToken)
                 .ConfigureAwait(false);
             tiltDegrees = tilt.Degrees;
         }
@@ -38,7 +41,7 @@ internal sealed class ReadPanelInstrumentationUseCase(
         if (currentCap)
         {
             CurrentMeasurement current = await currentSensor
-                .ReadAsync(new GpioPin(request.CurrentGpioPin), cancellationToken)
+                .ReadAsync(pinSet.CurrentSensor, cancellationToken)
                 .ConfigureAwait(false);
             currentMilliamps = current.Milliamps;
         }
@@ -50,17 +53,17 @@ internal sealed class ReadPanelInstrumentationUseCase(
         }
         else if (tiltCap && !currentCap)
         {
-            ApplicationLog.PanelInstrumentationPartialTiltOnly(logger, request.InstallationSiteId);
+            SoCInterfaceLog.Application.PanelInstrumentationPartialTiltOnly(logger, request.InstallationSiteId);
             status = PanelInstrumentationSampleStatus.PartialTiltOnly;
         }
         else if (!tiltCap && currentCap)
         {
-            ApplicationLog.PanelInstrumentationPartialCurrentOnly(logger, request.InstallationSiteId);
+            SoCInterfaceLog.Application.PanelInstrumentationPartialCurrentOnly(logger, request.InstallationSiteId);
             status = PanelInstrumentationSampleStatus.PartialCurrentOnly;
         }
         else
         {
-            ApplicationLog.PanelInstrumentationUnsupported(logger, request.InstallationSiteId);
+            SoCInterfaceLog.Application.PanelInstrumentationUnsupported(logger, request.InstallationSiteId);
             status = PanelInstrumentationSampleStatus.Unsupported;
         }
 

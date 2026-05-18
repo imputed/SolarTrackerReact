@@ -41,6 +41,74 @@ namespace SolarTracker.Infrastructure.Migrations
                     b.ToTable("CurrentMeasuringUnits", (string)null);
                 });
 
+            modelBuilder.Entity("SolarTracker.Infrastructure.Persistence.Entities.HardwareTypeDb", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Key")
+                        .IsUnique();
+
+                    b.ToTable("HardwareTypes", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Category = "TiltSensor",
+                            Description = "I2C accelerometer and gyroscope module used for tilt sensing.",
+                            DisplayName = "MPU-6050",
+                            Key = "MPU6050"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Category = "CurrentSensor",
+                            Description = "I2C current and voltage monitor used for solar panel instrumentation.",
+                            DisplayName = "INA219",
+                            Key = "INA219"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Category = "I2cMultiplexer",
+                            Description = "I2C multiplexer used to isolate sensor channels on the SoC bus.",
+                            DisplayName = "TCA9548A",
+                            Key = "TCA9548A"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Category = "MotorDriver",
+                            Description = "Dual H-bridge motor driver used to control linear motor movement.",
+                            DisplayName = "L298N",
+                            Key = "L298N"
+                        });
+                });
+
             modelBuilder.Entity("SolarTracker.Infrastructure.Persistence.Entities.InstallationSiteDb", b =>
                 {
                     b.Property<int>("Id")

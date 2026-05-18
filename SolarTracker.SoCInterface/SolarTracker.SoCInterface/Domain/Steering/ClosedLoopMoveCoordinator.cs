@@ -7,7 +7,7 @@ namespace SolarTracker.SoCInterface.Domain.Steering;
 public static class ClosedLoopMoveCoordinator
 {
     public static async ValueTask<ClosedLoopMoveResult> MoveAsync(
-        GpioPin tiltSensorPin,
+        I2cSensorEndpoint tiltSensor,
         IReadOnlyList<LinearMotor> motors,
         double targetDegrees,
         ClosedLoopMoveBudget budget,
@@ -26,7 +26,7 @@ public static class ClosedLoopMoveCoordinator
 
         IReadOnlyList<LinearMotor> orderedMotors = OrderById(motors);
 
-        TiltMeasurement measurement = await sensor.ReadAsync(tiltSensorPin, cancellationToken).ConfigureAwait(false);
+        TiltMeasurement measurement = await sensor.ReadAsync(tiltSensor, cancellationToken).ConfigureAwait(false);
 
         for (int step = 0; step < budget.MaxSteps; step++)
         {
@@ -47,7 +47,7 @@ public static class ClosedLoopMoveCoordinator
             if (stepFailure is not null)
                 return stepFailure;
 
-            measurement = await sensor.ReadAsync(tiltSensorPin, cancellationToken).ConfigureAwait(false);
+            measurement = await sensor.ReadAsync(tiltSensor, cancellationToken).ConfigureAwait(false);
         }
 
         return ClosedLoopMoveResult.ThresholdNotMet(measurement);

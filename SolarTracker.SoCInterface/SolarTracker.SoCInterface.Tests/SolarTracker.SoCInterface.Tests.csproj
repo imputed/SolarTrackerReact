@@ -28,6 +28,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\SolarTracker.Contracts\SolarTracker.SoCContracts\SolarTracker.SoCContracts.csproj" />
     <ProjectReference Include="..\SolarTracker.SoCInterface\SolarTracker.SoCInterface.csproj" />
   </ItemGroup>
 

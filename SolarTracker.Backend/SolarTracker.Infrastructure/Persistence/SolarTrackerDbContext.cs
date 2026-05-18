@@ -22,6 +22,8 @@ public sealed class SolarTrackerDbContext(DbContextOptions<SolarTrackerDbContext
 
     public DbSet<SoCDeviceDb> SoCDevices => Set<SoCDeviceDb>();
 
+    public DbSet<HardwareTypeDb> HardwareTypes => Set<HardwareTypeDb>();
+
     public DbSet<PanelInstrumentationSampleDb> PanelInstrumentationSamples => Set<PanelInstrumentationSampleDb>();
 
     public DbSet<PanelInstrumentationCaptureScheduleConfigurationDb> PanelInstrumentationCaptureScheduleConfigurations =>

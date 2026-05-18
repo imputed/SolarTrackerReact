@@ -6,9 +6,10 @@ using SolarTracker.Api.Realtime;
 using SolarTracker.Api.Realtime.Adapters;
 using SolarTracker.Application.Interfaces.Realtime;
 using SolarTracker.Application.Realtime;
-using SolarTracker.Application.Realtime.Contracts;
 using SolarTracker.Domain.Entities;
 using SolarTracker.Domain.ValueObjects;
+using SolarTracker.SoCContracts.Realtime;
+using SolarTracker.SoCContracts.Realtime.Contracts;
 
 namespace SolarTracker.Tests.UnitTests.Api.Realtime.Adapters;
 
@@ -38,7 +39,7 @@ public sealed class SignalRPanelMovementExecutorUnitTests
     }
 
     [Fact]
-    public async Task MoveToTargetAsync_ShouldDispatchOrderedMotorPinAssignmentsAndUnwrapSuccessResponse_WhenDeviceConnected()
+    public async Task MoveToTargetAsync_ShouldDispatchSolarPanelRequestAndUnwrapSuccessResponse_WhenDeviceConnected()
     {
         DateTime sampledAt = new(2026, 5, 13, 12, 0, 0, DateTimeKind.Utc);
         MovePanelToTargetResponse response = new(
@@ -155,14 +156,12 @@ public sealed class SignalRPanelMovementExecutorUnitTests
             || request.ThresholdDegrees != config.PositionThresholdDegrees
             || request.StepDurationMs != config.StepDurationMs
             || request.MaxAdjustmentSteps != config.MaxAdjustmentSteps
-            || request.TiltSensorGpioPin != panel.TiltMeasuringUnit!.GpioPin)
+            || request.SolarPanelId != panel.Id)
         {
             return false;
         }
 
-        return request.Motors.Count == 2
-            && request.Motors[0] == new MotorPinAssignment(30, 11, 12)
-            && request.Motors[1] == new MotorPinAssignment(31, 13, 14);
+        return true;
     }
 
     private static void VerifyInformationLogged<T>(Mock<ILogger<T>> loggerMock, int expectedEventId)

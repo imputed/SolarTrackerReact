@@ -3,8 +3,9 @@ using Microsoft.Extensions.Logging;
 using SolarTracker.Api.Realtime.Logging;
 using SolarTracker.Application.Interfaces.Realtime;
 using SolarTracker.Application.Realtime;
-using SolarTracker.Application.Realtime.Contracts;
 using SolarTracker.Domain.Abstractions;
+using SolarTracker.SoCContracts.Realtime;
+using SolarTracker.SoCContracts.Realtime.Contracts;
 
 namespace SolarTracker.Api.Realtime.Adapters;
 
@@ -15,36 +16,36 @@ internal sealed class SignalRSteeringCommandReceiver(
 {
     public ValueTask MoveUpAsync(
         int installationSiteId,
-        int moveUpPin,
-        int moveDownPin,
+        int solarPanelId,
+        int linearMotorId,
         CancellationToken cancellationToken) =>
-        SendAsync(installationSiteId, SoCInterfaceHubMethods.Client.MoveUp, moveUpPin, moveDownPin, cancellationToken);
+        SendAsync(installationSiteId, SoCInterfaceHubMethods.Client.MoveUp, solarPanelId, linearMotorId, cancellationToken);
 
     public ValueTask MoveDownAsync(
         int installationSiteId,
-        int moveUpPin,
-        int moveDownPin,
+        int solarPanelId,
+        int linearMotorId,
         CancellationToken cancellationToken) =>
-        SendAsync(installationSiteId, SoCInterfaceHubMethods.Client.MoveDown, moveUpPin, moveDownPin, cancellationToken);
+        SendAsync(installationSiteId, SoCInterfaceHubMethods.Client.MoveDown, solarPanelId, linearMotorId, cancellationToken);
 
     public ValueTask StopAsync(
         int installationSiteId,
-        int moveUpPin,
-        int moveDownPin,
+        int solarPanelId,
+        int linearMotorId,
         CancellationToken cancellationToken) =>
-        SendAsync(installationSiteId, SoCInterfaceHubMethods.Client.Stop, moveUpPin, moveDownPin, cancellationToken);
+        SendAsync(installationSiteId, SoCInterfaceHubMethods.Client.Stop, solarPanelId, linearMotorId, cancellationToken);
 
     private async ValueTask SendAsync(
         int installationSiteId,
         string methodName,
-        int moveUpPin,
-        int moveDownPin,
+        int solarPanelId,
+        int linearMotorId,
         CancellationToken cancellationToken)
     {
         string connectionId = registry.GetConnectionIdByInstallationSite(installationSiteId)
             ?? throw new SoCDeviceNotConnectedException(installationSiteId);
 
-        SteeringPinPair payload = new(moveUpPin, moveDownPin);
+        LinearMotorHardwareRequest payload = new(solarPanelId, linearMotorId);
 
         RealtimeLog.BackendCommandSent(logger, methodName, installationSiteId, payload);
 

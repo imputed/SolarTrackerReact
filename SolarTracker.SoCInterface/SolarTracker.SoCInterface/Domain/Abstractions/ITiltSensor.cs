@@ -4,5 +4,5 @@ namespace SolarTracker.SoCInterface.Domain.Abstractions;
 
 public interface ITiltSensor
 {
-    ValueTask<TiltMeasurement> ReadAsync(GpioPin pin, CancellationToken cancellationToken);
+    ValueTask<TiltMeasurement> ReadAsync(I2cSensorEndpoint endpoint, CancellationToken cancellationToken);
 }

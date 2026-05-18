@@ -6,24 +6,24 @@ namespace SolarTracker.Infrastructure.Hardware;
 
 public sealed class FakeLinearMotorActuator(ILogger<FakeLinearMotorActuator> logger) : ISteeringCommandReceiver
 {
-    public ValueTask MoveUpAsync(int installationSiteId, int moveUpPin, int moveDownPin, CancellationToken cancellationToken)
+    public ValueTask MoveUpAsync(int installationSiteId, int solarPanelId, int linearMotorId, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        InfrastructureLog.SimulatingMoveUp(logger, installationSiteId, moveUpPin, moveDownPin);
+        InfrastructureLog.SimulatingMoveUp(logger, installationSiteId, solarPanelId, linearMotorId);
         return ValueTask.CompletedTask;
     }
 
-    public ValueTask MoveDownAsync(int installationSiteId, int moveUpPin, int moveDownPin, CancellationToken cancellationToken)
+    public ValueTask MoveDownAsync(int installationSiteId, int solarPanelId, int linearMotorId, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        InfrastructureLog.SimulatingMoveDown(logger, installationSiteId, moveUpPin, moveDownPin);
+        InfrastructureLog.SimulatingMoveDown(logger, installationSiteId, solarPanelId, linearMotorId);
         return ValueTask.CompletedTask;
     }
 
-    public ValueTask StopAsync(int installationSiteId, int moveUpPin, int moveDownPin, CancellationToken cancellationToken)
+    public ValueTask StopAsync(int installationSiteId, int solarPanelId, int linearMotorId, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        InfrastructureLog.SimulatingStop(logger, installationSiteId, moveUpPin, moveDownPin);
+        InfrastructureLog.SimulatingStop(logger, installationSiteId, solarPanelId, linearMotorId);
         return ValueTask.CompletedTask;
     }
 }

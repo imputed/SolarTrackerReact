@@ -24,18 +24,8 @@
     <PackageReference Include="System.Device.Gpio" />
   </ItemGroup>
 
-  <!--
-    Realtime wire contracts are owned by the Backend's Application layer and shared
-    as MSBuild compile links so both sides agree on a single source of truth
-    without a deployable Contracts project. See SolarTracker.SoCInterface/.cursor/rules/20-realtime-contracts.mdc.
-  -->
   <ItemGroup>
-    <Compile Include="..\..\SolarTracker.Backend\SolarTracker.Application\Realtime\SoCInterfaceHubMethods.cs"
-             LinkBase="External\Realtime" />
-    <Compile Include="..\..\SolarTracker.Backend\SolarTracker.Application\Realtime\Contracts\*.cs"
-             LinkBase="External\Realtime\Contracts" />
-    <Compile Include="..\..\SolarTracker.Backend\SolarTracker.Application\Dtos\SoCDevicePairing\*.cs"
-             LinkBase="External\Pairing\Contracts" />
+    <ProjectReference Include="..\..\SolarTracker.Contracts\SolarTracker.SoCContracts\SolarTracker.SoCContracts.csproj" />
   </ItemGroup>
 
 </Project>

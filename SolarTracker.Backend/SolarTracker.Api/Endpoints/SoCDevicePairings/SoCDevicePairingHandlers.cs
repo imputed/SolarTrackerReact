@@ -2,9 +2,9 @@ using FluentValidation;
 using Microsoft.AspNetCore.Http.HttpResults;
 using SolarTracker.Api.Errors;
 using SolarTracker.Api.Infrastructure;
-using SolarTracker.Application.Dtos.SoCDevicePairing;
 using SolarTracker.Application.Interfaces.Services;
 using SolarTracker.Application.Results;
+using SolarTracker.SoCContracts.Pairing;
 
 namespace SolarTracker.Api.Endpoints.SoCDevicePairings;
 

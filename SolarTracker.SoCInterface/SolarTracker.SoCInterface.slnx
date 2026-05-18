@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="../SolarTracker.Contracts/SolarTracker.SoCContracts/SolarTracker.SoCContracts.csproj" />
   <Project Path="SolarTracker.SoCInterface/SolarTracker.SoCInterface.csproj" />
   <Project Path="SolarTracker.SoCInterface.Tests/SolarTracker.SoCInterface.Tests.csproj" />
 </Solution>

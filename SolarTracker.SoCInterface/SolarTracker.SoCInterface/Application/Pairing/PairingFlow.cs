@@ -1,12 +1,14 @@
 using Microsoft.Extensions.Logging;
-using SolarTracker.Application.Dtos.SoCDevicePairing;
 using SolarTracker.SoCInterface.Application.Authentication;
-using SolarTracker.SoCInterface.Application.Logging;
+using SolarTracker.SoCInterface.Application.HardwareTypes;
+using SolarTracker.SoCInterface.Logging;
+using SolarTracker.SoCContracts.Pairing;
 
 namespace SolarTracker.SoCInterface.Application.Pairing;
 
 public sealed class PairingFlow(
     ISoCPairingClient client,
+    IHardwareTypeCatalogValidator hardwareTypeCatalogValidator,
     IDeviceTokenStore store,
     DeviceTokenHolder holder,
     TimeProvider timeProvider,
@@ -18,7 +20,7 @@ public sealed class PairingFlow(
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        ApplicationLog.PairingFlowEntering(logger);
+        SoCInterfaceLog.Application.PairingFlowEntering(logger);
 
         int consecutiveTransportFailures = 0;
 
@@ -36,18 +38,25 @@ public sealed class PairingFlow(
             {
                 throw;
             }
+            catch (HardwareTypeCatalogValidationException ex)
+            {
+                SoCInterfaceLog.Application.PairingFlowHardwareTypesMissing(
+                    logger,
+                    string.Join(", ", ex.MissingHardwareTypeKeys));
+                throw;
+            }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
             {
                 consecutiveTransportFailures++;
                 if (consecutiveTransportFailures >= MaxConsecutiveTransportFailures)
                 {
-                    ApplicationLog.PairingFlowBackendUnreachableGivingUp(
+                    SoCInterfaceLog.Application.PairingFlowBackendUnreachableGivingUp(
                         logger,
                         MaxConsecutiveTransportFailures);
                     throw new BackendUnreachableException(MaxConsecutiveTransportFailures);
                 }
 
-                ApplicationLog.PairingFlowBackendUnreachable(
+                SoCInterfaceLog.Application.PairingFlowBackendUnreachable(
                     logger,
                     consecutiveTransportFailures,
                     MaxConsecutiveTransportFailures);
@@ -56,7 +65,7 @@ public sealed class PairingFlow(
             }
             catch (Exception ex)
             {
-                ApplicationLog.PairingFlowTransportFailed(logger, ex);
+                SoCInterfaceLog.Application.PairingFlowTransportFailed(logger, ex);
                 await Task.Delay(TransportFailureBackoff, timeProvider, cancellationToken).ConfigureAwait(false);
                 continue;
             }
@@ -68,8 +77,10 @@ public sealed class PairingFlow(
 
     private async Task<PairingAttemptOutcome> TryPairOnceAsync(CancellationToken cancellationToken)
     {
+        await hardwareTypeCatalogValidator.ValidateAsync(cancellationToken).ConfigureAwait(false);
+
         PairingStartResponseDto start = await client.StartAsync(cancellationToken).ConfigureAwait(false);
-        ApplicationLog.PairingFlowAwaitingApproval(
+        SoCInterfaceLog.Application.PairingFlowAwaitingApproval(
             logger,
             start.FormattedUserCode,
             start.VerificationUri,
@@ -90,24 +101,24 @@ public sealed class PairingFlow(
                 case PairingTokenStatus.Approved:
                     if (string.IsNullOrEmpty(result.Token))
                     {
-                        ApplicationLog.PairingFlowMissingToken(logger);
+                        SoCInterfaceLog.Application.PairingFlowMissingToken(logger);
                         return PairingAttemptOutcome.MissingToken;
                     }
                     await store.SaveAsync(result.Token, cancellationToken).ConfigureAwait(false);
                     holder.Set(result.Token);
-                    ApplicationLog.PairingFlowApproved(logger);
+                    SoCInterfaceLog.Application.PairingFlowApproved(logger);
                     return PairingAttemptOutcome.Approved;
                 case PairingTokenStatus.Denied:
-                    ApplicationLog.PairingFlowDenied(logger, start.FormattedUserCode);
+                    SoCInterfaceLog.Application.PairingFlowDenied(logger, start.FormattedUserCode);
                     return PairingAttemptOutcome.Denied;
                 case PairingTokenStatus.Expired:
-                    ApplicationLog.PairingFlowExpired(logger, start.FormattedUserCode);
+                    SoCInterfaceLog.Application.PairingFlowExpired(logger, start.FormattedUserCode);
                     return PairingAttemptOutcome.Expired;
             }
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        ApplicationLog.PairingFlowExpired(logger, start.FormattedUserCode);
+        SoCInterfaceLog.Application.PairingFlowExpired(logger, start.FormattedUserCode);
         return PairingAttemptOutcome.Expired;
     }
 }

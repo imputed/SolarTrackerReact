@@ -1,6 +1,6 @@
 using FluentValidation;
 using SolarTracker.Application.Authentication;
-using SolarTracker.Application.Dtos.SoCDevicePairing;
+using SolarTracker.SoCContracts.Pairing;
 
 namespace SolarTracker.Api.Validation.SoCDevicePairing;
 

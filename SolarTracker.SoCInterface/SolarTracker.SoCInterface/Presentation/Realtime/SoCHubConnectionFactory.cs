@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.Options;
-using SolarTracker.Application.Realtime;
 using SolarTracker.SoCInterface.Application.Authentication;
 using SolarTracker.SoCInterface.Presentation.Configuration;
+using SolarTracker.SoCContracts.Api;
 
 namespace SolarTracker.SoCInterface.Presentation.Realtime;
 
@@ -14,7 +14,7 @@ internal sealed class SoCHubConnectionFactory(
     internal HubConnection Create()
     {
         SoCInterfaceClientOptions value = options.Value;
-        string hubUrl = $"{value.BackendUrl.TrimEnd('/')}{SoCInterfaceHubMethods.HubPath}";
+        string hubUrl = $"{value.BackendUrl.TrimEnd('/')}{SoCApiRouteCatalog.SoCInterfaceHubPath}";
 
         return new HubConnectionBuilder()
             .WithUrl(hubUrl, httpOptions =>

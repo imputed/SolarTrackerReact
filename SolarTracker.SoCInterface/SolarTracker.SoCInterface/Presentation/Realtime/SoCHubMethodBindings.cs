@@ -1,10 +1,11 @@
 using Microsoft.AspNetCore.SignalR.Client;
-using SolarTracker.Application.Realtime;
-using SolarTracker.Application.Realtime.Contracts;
 using SolarTracker.SoCInterface.Application.Mapping;
 using SolarTracker.SoCInterface.Application.UseCases;
 using SolarTracker.SoCInterface.Domain.Sensing;
 using SolarTracker.SoCInterface.Domain.Steering;
+using SolarTracker.SoCInterface.Logging;
+using SolarTracker.SoCContracts.Realtime;
+using SolarTracker.SoCContracts.Realtime.Contracts;
 
 namespace SolarTracker.SoCInterface.Presentation.Realtime;
 
@@ -20,17 +21,17 @@ internal sealed class SoCHubMethodBindings(
     {
         return new[]
         {
-            connection.On<SteeringPinPair>(SoCInterfaceHubMethods.Client.MoveUp, pair =>
-                HandleMoveUpAsync(pair, stoppingToken)),
+            connection.On<LinearMotorHardwareRequest>(SoCInterfaceHubMethods.Client.MoveUp, request =>
+                HandleMoveUpAsync(request, stoppingToken)),
 
-            connection.On<SteeringPinPair>(SoCInterfaceHubMethods.Client.MoveDown, pair =>
-                HandleMoveDownAsync(pair, stoppingToken)),
+            connection.On<LinearMotorHardwareRequest>(SoCInterfaceHubMethods.Client.MoveDown, request =>
+                HandleMoveDownAsync(request, stoppingToken)),
 
-            connection.On<SteeringPinPair>(SoCInterfaceHubMethods.Client.Stop, pair =>
-                HandleStopAsync(pair, stoppingToken)),
+            connection.On<LinearMotorHardwareRequest>(SoCInterfaceHubMethods.Client.Stop, request =>
+                HandleStopAsync(request, stoppingToken)),
 
-            connection.On<int, TiltReadResponse>(SoCInterfaceHubMethods.Client.ReadTilt, gpioPin =>
-                HandleReadTiltAsync(gpioPin, stoppingToken)),
+            connection.On<SolarPanelHardwareRequest, TiltReadResponse>(SoCInterfaceHubMethods.Client.ReadTilt, request =>
+                HandleReadTiltAsync(request, stoppingToken)),
 
             connection.On<ReadPanelInstrumentationRequest, ReadPanelInstrumentationResponse>(
                 SoCInterfaceHubMethods.Client.ReadPanelInstrumentation,
@@ -42,36 +43,37 @@ internal sealed class SoCHubMethodBindings(
         };
     }
 
-    internal Task HandleMoveUpAsync(SteeringPinPair pair, CancellationToken cancellationToken)
+    internal Task HandleMoveUpAsync(LinearMotorHardwareRequest request, CancellationToken cancellationToken)
     {
-        RealtimeLog.CommandReceived(logger, SoCInterfaceHubMethods.Client.MoveUp, pair);
+        SoCInterfaceLog.Realtime.CommandReceived(logger, SoCInterfaceHubMethods.Client.MoveUp, request);
         return RunAsync(SoCInterfaceHubMethods.Client.MoveUp, () =>
-            applySteering.ExecuteAsync(pair.ToDomain(), SteeringDirection.Up, cancellationToken).AsTask());
+            applySteering.ExecuteAsync(request.SolarPanelId, request.LinearMotorId, SteeringDirection.Up, cancellationToken).AsTask());
     }
 
-    internal Task HandleMoveDownAsync(SteeringPinPair pair, CancellationToken cancellationToken)
+    internal Task HandleMoveDownAsync(LinearMotorHardwareRequest request, CancellationToken cancellationToken)
     {
-        RealtimeLog.CommandReceived(logger, SoCInterfaceHubMethods.Client.MoveDown, pair);
+        SoCInterfaceLog.Realtime.CommandReceived(logger, SoCInterfaceHubMethods.Client.MoveDown, request);
         return RunAsync(SoCInterfaceHubMethods.Client.MoveDown, () =>
-            applySteering.ExecuteAsync(pair.ToDomain(), SteeringDirection.Down, cancellationToken).AsTask());
+            applySteering.ExecuteAsync(request.SolarPanelId, request.LinearMotorId, SteeringDirection.Down, cancellationToken).AsTask());
     }
 
-    internal Task HandleStopAsync(SteeringPinPair pair, CancellationToken cancellationToken)
+    internal Task HandleStopAsync(LinearMotorHardwareRequest request, CancellationToken cancellationToken)
     {
-        RealtimeLog.CommandReceived(logger, SoCInterfaceHubMethods.Client.Stop, pair);
+        SoCInterfaceLog.Realtime.CommandReceived(logger, SoCInterfaceHubMethods.Client.Stop, request);
         return RunAsync(SoCInterfaceHubMethods.Client.Stop, () =>
-            stopSteering.ExecuteAsync(pair.ToDomain(), cancellationToken).AsTask());
+            stopSteering.ExecuteAsync(request.SolarPanelId, request.LinearMotorId, cancellationToken).AsTask());
     }
 
-    internal async Task<TiltReadResponse> HandleReadTiltAsync(int gpioPin, CancellationToken cancellationToken)
+    internal async Task<TiltReadResponse> HandleReadTiltAsync(
+        SolarPanelHardwareRequest request,
+        CancellationToken cancellationToken)
     {
-        RealtimeLog.QueryReceived(logger, SoCInterfaceHubMethods.Client.ReadTilt, new { GpioPin = gpioPin });
-        GpioPin pin = gpioPin.ToDomainGpioPin();
+        SoCInterfaceLog.Realtime.QueryReceived(logger, SoCInterfaceHubMethods.Client.ReadTilt, request);
         TiltMeasurement measurement = await readTilt
-            .ExecuteAsync(pin, cancellationToken)
+            .ExecuteAsync(request.SolarPanelId, cancellationToken)
             .ConfigureAwait(false);
         TiltReadResponse response = measurement.ToWire();
-        RealtimeLog.QueryResponseReturned(logger, SoCInterfaceHubMethods.Client.ReadTilt, response);
+        SoCInterfaceLog.Realtime.QueryResponseReturned(logger, SoCInterfaceHubMethods.Client.ReadTilt, response);
         return response;
     }
 
@@ -79,11 +81,11 @@ internal sealed class SoCHubMethodBindings(
         ReadPanelInstrumentationRequest request,
         CancellationToken cancellationToken)
     {
-        RealtimeLog.QueryReceived(logger, SoCInterfaceHubMethods.Client.ReadPanelInstrumentation, request);
+        SoCInterfaceLog.Realtime.QueryReceived(logger, SoCInterfaceHubMethods.Client.ReadPanelInstrumentation, request);
         ReadPanelInstrumentationResponse response = await readPanelInstrumentation
             .ExecuteAsync(request, cancellationToken)
             .ConfigureAwait(false);
-        RealtimeLog.QueryResponseReturned(logger, SoCInterfaceHubMethods.Client.ReadPanelInstrumentation, response);
+        SoCInterfaceLog.Realtime.QueryResponseReturned(logger, SoCInterfaceHubMethods.Client.ReadPanelInstrumentation, response);
         return response;
     }
 
@@ -91,13 +93,13 @@ internal sealed class SoCHubMethodBindings(
         MovePanelToTargetRequest request,
         CancellationToken cancellationToken)
     {
-        RealtimeLog.QueryReceived(logger, SoCInterfaceHubMethods.Client.MovePanelToTarget, request);
+        SoCInterfaceLog.Realtime.QueryReceived(logger, SoCInterfaceHubMethods.Client.MovePanelToTarget, request);
         try
         {
             MovePanelToTargetResponse response = await movePanelToTarget
                 .ExecuteAsync(request, cancellationToken)
                 .ConfigureAwait(false);
-            RealtimeLog.QueryResponseReturned(logger, SoCInterfaceHubMethods.Client.MovePanelToTarget, response);
+            SoCInterfaceLog.Realtime.QueryResponseReturned(logger, SoCInterfaceHubMethods.Client.MovePanelToTarget, response);
             return response;
         }
         catch (OperationCanceledException)
@@ -106,7 +108,7 @@ internal sealed class SoCHubMethodBindings(
         }
         catch (Exception ex)
         {
-            RealtimeLog.HandlerFailed(logger, SoCInterfaceHubMethods.Client.MovePanelToTarget, ex);
+            SoCInterfaceLog.Realtime.HandlerFailed(logger, SoCInterfaceHubMethods.Client.MovePanelToTarget, ex);
             throw;
         }
     }
@@ -123,7 +125,7 @@ internal sealed class SoCHubMethodBindings(
         }
         catch (Exception ex)
         {
-            RealtimeLog.HandlerFailed(logger, method, ex);
+            SoCInterfaceLog.Realtime.HandlerFailed(logger, method, ex);
             throw;
         }
     }

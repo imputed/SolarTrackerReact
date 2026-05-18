@@ -1,18 +1,21 @@
 using Microsoft.Extensions.Logging;
-using SolarTracker.SoCInterface.Application.Logging;
+using SolarTracker.SoCInterface.Application.Configuration;
 using SolarTracker.SoCInterface.Domain.Abstractions;
 using SolarTracker.SoCInterface.Domain.Sensing;
+using SolarTracker.SoCInterface.Logging;
 
 namespace SolarTracker.SoCInterface.Application.UseCases;
 
 internal sealed class ReadTiltUseCase(
     ITiltSensor sensor,
+    IGpioPinSetProvider pinSetProvider,
     ILogger<ReadTiltUseCase> logger)
 {
-    internal async ValueTask<TiltMeasurement> ExecuteAsync(GpioPin pin, CancellationToken cancellationToken)
+    internal async ValueTask<TiltMeasurement> ExecuteAsync(int solarPanelId, CancellationToken cancellationToken)
     {
-        TiltMeasurement measurement = await sensor.ReadAsync(pin, cancellationToken).ConfigureAwait(false);
-        ApplicationLog.ReadTilt(logger, measurement.Degrees, pin.Number);
+        I2cSensorEndpoint endpoint = pinSetProvider.GetRequired(solarPanelId).TiltSensor;
+        TiltMeasurement measurement = await sensor.ReadAsync(endpoint, cancellationToken).ConfigureAwait(false);
+        SoCInterfaceLog.Application.ReadTilt(logger, measurement.Degrees, endpoint.MultiplexerChannel);
         return measurement;
     }
 }

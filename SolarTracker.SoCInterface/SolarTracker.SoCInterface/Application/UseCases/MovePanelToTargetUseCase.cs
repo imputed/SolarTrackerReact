@@ -1,10 +1,11 @@
 using Microsoft.Extensions.Logging;
-using SolarTracker.Application.Realtime.Contracts;
-using SolarTracker.SoCInterface.Application.Logging;
+using SolarTracker.SoCInterface.Application.Configuration;
 using SolarTracker.SoCInterface.Application.Mapping;
 using SolarTracker.SoCInterface.Domain.Abstractions;
 using SolarTracker.SoCInterface.Domain.Sensing;
 using SolarTracker.SoCInterface.Domain.Steering;
+using SolarTracker.SoCInterface.Logging;
+using SolarTracker.SoCContracts.Realtime.Contracts;
 
 namespace SolarTracker.SoCInterface.Application.UseCases;
 
@@ -12,6 +13,7 @@ internal sealed class MovePanelToTargetUseCase(
     ITiltSensor sensor,
     ILinearMotorActuator actuator,
     IStepClock clock,
+    IGpioPinSetProvider pinSetProvider,
     ILogger<MovePanelToTargetUseCase> logger)
 {
     internal async ValueTask<MovePanelToTargetResponse> ExecuteAsync(
@@ -20,14 +22,15 @@ internal sealed class MovePanelToTargetUseCase(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        GpioPin tiltSensorPin = request.ToTiltPin();
-        IReadOnlyList<LinearMotor> motors = request.ToMotors();
+        ConfiguredGpioPinSet pinSet = pinSetProvider.GetRequired(request.SolarPanelId);
+        I2cSensorEndpoint tiltSensor = pinSet.TiltSensor;
+        IReadOnlyList<LinearMotor> motors = pinSet.LinearMotors;
         ClosedLoopMoveBudget budget = request.ToBudget();
 
-        ApplicationLog.MovePanelStarted(logger, request.TargetDegrees, motors.Count, budget.MaxSteps);
+        SoCInterfaceLog.Application.MovePanelStarted(logger, request.TargetDegrees, motors.Count, budget.MaxSteps);
 
         ClosedLoopMoveResult result = await ClosedLoopMoveCoordinator
-            .MoveAsync(tiltSensorPin, motors, request.TargetDegrees, budget, sensor, actuator, clock, cancellationToken)
+            .MoveAsync(tiltSensor, motors, request.TargetDegrees, budget, sensor, actuator, clock, cancellationToken)
             .ConfigureAwait(false);
 
         LogResult(result);
@@ -39,15 +42,15 @@ internal sealed class MovePanelToTargetUseCase(
         switch (result.Outcome)
         {
             case ClosedLoopMoveOutcome.Success:
-                ApplicationLog.MovePanelSucceeded(logger, result.FinalMeasurement!.Value.Degrees);
+                SoCInterfaceLog.Application.MovePanelSucceeded(logger, result.FinalMeasurement!.Value.Degrees);
                 break;
             case ClosedLoopMoveOutcome.ThresholdNotMet:
-                ApplicationLog.MovePanelThresholdNotMet(logger, result.FinalMeasurement!.Value.Degrees);
+                SoCInterfaceLog.Application.MovePanelThresholdNotMet(logger, result.FinalMeasurement!.Value.Degrees);
                 break;
             case ClosedLoopMoveOutcome.MovementFailed:
             case ClosedLoopMoveOutcome.MovementStepReverted:
             case ClosedLoopMoveOutcome.MovementRecoveryFailed:
-                ApplicationLog.MovePanelMotorFailed(
+                SoCInterfaceLog.Application.MovePanelMotorFailed(
                     logger,
                     result.Outcome,
                     result.FailedMotorId ?? 0,

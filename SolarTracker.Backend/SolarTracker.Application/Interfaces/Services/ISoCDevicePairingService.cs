@@ -1,5 +1,5 @@
-using SolarTracker.Application.Dtos.SoCDevicePairing;
 using SolarTracker.Application.Results;
+using SolarTracker.SoCContracts.Pairing;
 
 namespace SolarTracker.Application.Interfaces.Services;
 

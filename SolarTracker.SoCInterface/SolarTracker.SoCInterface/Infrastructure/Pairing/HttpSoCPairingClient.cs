@@ -1,19 +1,17 @@
 using System.Net.Http.Json;
-using SolarTracker.Application.Dtos.SoCDevicePairing;
 using SolarTracker.SoCInterface.Application.Pairing;
 using SolarTracker.SoCInterface.Infrastructure.Errors;
+using SolarTracker.SoCContracts.Api;
+using SolarTracker.SoCContracts.Pairing;
 
 namespace SolarTracker.SoCInterface.Infrastructure.Pairing;
 
 public sealed class HttpSoCPairingClient(HttpClient httpClient) : ISoCPairingClient
 {
-    private const string StartPath = "/api/v1/soc-pairings/start";
-    private const string TokenPath = "/api/v1/soc-pairings/token";
-
     public async ValueTask<PairingStartResponseDto> StartAsync(CancellationToken cancellationToken)
     {
         using HttpResponseMessage response = await httpClient
-            .PostAsync(StartPath, content: null, cancellationToken)
+            .PostAsync(SoCApiRouteCatalog.SoCPairingStartPath, content: null, cancellationToken)
             .ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
 
@@ -29,7 +27,7 @@ public sealed class HttpSoCPairingClient(HttpClient httpClient) : ISoCPairingCli
 
         PairingTokenRequestDto request = new(deviceCode);
         using HttpResponseMessage response = await httpClient
-            .PostAsJsonAsync(TokenPath, request, cancellationToken)
+            .PostAsJsonAsync(SoCApiRouteCatalog.SoCPairingTokenPath, request, cancellationToken)
             .ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
 

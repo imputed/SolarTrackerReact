@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 using SolarTracker.SoCInterface.Application.Authentication;
 using SolarTracker.SoCInterface.Infrastructure.Errors;
-using SolarTracker.SoCInterface.Infrastructure.Logging;
+using SolarTracker.SoCInterface.Logging;
 
 namespace SolarTracker.SoCInterface.Infrastructure.Authentication;
 
@@ -26,7 +26,7 @@ public sealed class FileDeviceTokenStore(string path, ILogger<FileDeviceTokenSto
         }
         catch (Exception ex)
         {
-            InfrastructureLog.DeviceTokenLoadFailed(logger, path, ex);
+            SoCInterfaceLog.Infrastructure.DeviceTokenLoadFailed(logger, path, ex);
             return null;
         }
     }
@@ -45,7 +45,7 @@ public sealed class FileDeviceTokenStore(string path, ILogger<FileDeviceTokenSto
 
         File.Move(tempPath, path, overwrite: true);
         TryRestrictPermissions(path);
-        InfrastructureLog.DeviceTokenPersisted(logger, path);
+        SoCInterfaceLog.Infrastructure.DeviceTokenPersisted(logger, path);
     }
 
     private void TryRestrictPermissions(string filePath)
@@ -59,7 +59,7 @@ public sealed class FileDeviceTokenStore(string path, ILogger<FileDeviceTokenSto
         }
         catch (Exception ex)
         {
-            InfrastructureLog.DeviceTokenPermissionAdjustFailed(logger, filePath, ex);
+            SoCInterfaceLog.Infrastructure.DeviceTokenPermissionAdjustFailed(logger, filePath, ex);
         }
     }
 }

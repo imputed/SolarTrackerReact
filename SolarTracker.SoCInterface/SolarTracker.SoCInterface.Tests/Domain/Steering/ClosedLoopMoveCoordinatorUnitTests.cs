@@ -7,6 +7,7 @@ namespace SolarTracker.SoCInterface.Tests.Domain.Steering;
 public sealed class ClosedLoopMoveCoordinatorUnitTests
 {
     private static readonly DateTime BaseTimestamp = new(2026, 5, 13, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly I2cSensorEndpoint TiltSensor = new("MPU6050", 0, 104);
 
     [Fact]
     public async Task MoveAsync_FirstReadingWithinThreshold_ReturnsSuccessWithoutDriving()
@@ -17,7 +18,7 @@ public sealed class ClosedLoopMoveCoordinatorUnitTests
         IReadOnlyList<LinearMotor> motors = [new LinearMotor(30, new LinearMotorPinPair(11, 12))];
 
         ClosedLoopMoveResult result = await ClosedLoopMoveCoordinator.MoveAsync(
-            tiltSensorPin: new GpioPin(17),
+            tiltSensor: TiltSensor,
             motors: motors,
             targetDegrees: 10.0d,
             budget: new ClosedLoopMoveBudget(0.5d, new StepDuration(50), 5),
@@ -44,7 +45,7 @@ public sealed class ClosedLoopMoveCoordinatorUnitTests
         IReadOnlyList<LinearMotor> motors = [new LinearMotor(30, new LinearMotorPinPair(11, 12))];
 
         ClosedLoopMoveResult result = await ClosedLoopMoveCoordinator.MoveAsync(
-            tiltSensorPin: new GpioPin(17),
+            tiltSensor: TiltSensor,
             motors: motors,
             targetDegrees: 45d,
             budget: new ClosedLoopMoveBudget(0.5d, new StepDuration(50), 5),
@@ -72,7 +73,7 @@ public sealed class ClosedLoopMoveCoordinatorUnitTests
         IReadOnlyList<LinearMotor> motors = [new LinearMotor(30, new LinearMotorPinPair(11, 12))];
 
         ClosedLoopMoveResult result = await ClosedLoopMoveCoordinator.MoveAsync(
-            tiltSensorPin: new GpioPin(17),
+            tiltSensor: TiltSensor,
             motors: motors,
             targetDegrees: 45d,
             budget: new ClosedLoopMoveBudget(0.5d, new StepDuration(50), 1),
@@ -103,7 +104,7 @@ public sealed class ClosedLoopMoveCoordinatorUnitTests
         ];
 
         ClosedLoopMoveResult result = await ClosedLoopMoveCoordinator.MoveAsync(
-            tiltSensorPin: new GpioPin(17),
+            tiltSensor: TiltSensor,
             motors: motors,
             targetDegrees: 45d,
             budget: new ClosedLoopMoveBudget(0.5d, new StepDuration(50), 5),
@@ -135,7 +136,7 @@ public sealed class ClosedLoopMoveCoordinatorUnitTests
         ];
 
         ClosedLoopMoveResult result = await ClosedLoopMoveCoordinator.MoveAsync(
-            tiltSensorPin: new GpioPin(17),
+            tiltSensor: TiltSensor,
             motors: motors,
             targetDegrees: 45d,
             budget: new ClosedLoopMoveBudget(0.5d, new StepDuration(50), 5),
@@ -170,7 +171,7 @@ public sealed class ClosedLoopMoveCoordinatorUnitTests
         ];
 
         ClosedLoopMoveResult result = await ClosedLoopMoveCoordinator.MoveAsync(
-            tiltSensorPin: new GpioPin(17),
+            tiltSensor: TiltSensor,
             motors: motors,
             targetDegrees: 45d,
             budget: new ClosedLoopMoveBudget(0.5d, new StepDuration(50), 5),
@@ -191,7 +192,7 @@ public sealed class ClosedLoopMoveCoordinatorUnitTests
         FakeTiltSensor sensor = new(new TiltMeasurement(0d, BaseTimestamp));
         await Assert.ThrowsAsync<ArgumentException>(() =>
             ClosedLoopMoveCoordinator.MoveAsync(
-                tiltSensorPin: new GpioPin(17),
+                tiltSensor: TiltSensor,
                 motors: Array.Empty<LinearMotor>(),
                 targetDegrees: 10d,
                 budget: new ClosedLoopMoveBudget(0.5d, new StepDuration(50), 5),
@@ -213,7 +214,7 @@ public sealed class ClosedLoopMoveCoordinatorUnitTests
 
         await Assert.ThrowsAsync<ArgumentException>(() =>
             ClosedLoopMoveCoordinator.MoveAsync(
-                tiltSensorPin: new GpioPin(17),
+                tiltSensor: TiltSensor,
                 motors: motors,
                 targetDegrees: 45d,
                 budget: new ClosedLoopMoveBudget(0.5d, new StepDuration(50), 5),
@@ -236,7 +237,7 @@ public sealed class ClosedLoopMoveCoordinatorUnitTests
 
         internal int ReadCount { get; private set; }
 
-        public ValueTask<TiltMeasurement> ReadAsync(GpioPin pin, CancellationToken cancellationToken)
+        public ValueTask<TiltMeasurement> ReadAsync(I2cSensorEndpoint endpoint, CancellationToken cancellationToken)
         {
             ReadCount++;
             cancellationToken.ThrowIfCancellationRequested();

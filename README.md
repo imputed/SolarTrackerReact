@@ -1,15 +1,17 @@
 # SolarTracker
 
-Solartracking-Plattform aus drei eigenstaendigen Sub-Projekten. Backend und
-Frontend laufen gemeinsam per Docker Compose; der **SoC-Interface-Worker**
-laeuft nativ auf der Hardware vor Ort (z. B. Raspberry Pi) und verbindet sich
-per SignalR zurueck zum Backend.
+Solartracking-Plattform aus drei eigenstaendigen Laufzeit-Sub-Projekten plus
+einem gemeinsam genutzten Contracts-Projekt. Backend und Frontend laufen
+gemeinsam per Docker Compose; der **SoC-Interface-Worker** laeuft nativ auf der
+Hardware vor Ort (z. B. Raspberry Pi) und verbindet sich per SignalR zurueck
+zum Backend.
 
 | Sub-Projekt    | Stack                                                                                       | Laufzeit                | Pfad                                                          |
 | -------------- | ------------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------- |
 | Backend        | .NET 10 Minimal API, EF Core (SQLite), FluentValidation, OpenAPI/Scalar, SignalR            | Docker Compose          | [SolarTracker.Backend/](SolarTracker.Backend/)                |
 | Frontend       | Next.js 16 (App Router) + React 19 + TypeScript (strict), Tailwind + shadcn, TanStack Query | Docker Compose          | [SolarTracker.Frontend/](SolarTracker.Frontend/)              |
 | SoC-Interface  | .NET 10 Worker, `System.Device.Gpio`, SignalR-Client                                        | systemd (nativ on-host) | [SolarTracker.SoCInterface/](SolarTracker.SoCInterface/)      |
+| SoC-Contracts  | .NET 10 shared transport contracts for Backend <-> SoCInterface                            | library                 | [SolarTracker.Contracts/](SolarTracker.Contracts/)            |
 
 ## Voraussetzungen
 
@@ -57,6 +59,7 @@ Die folgenden Ports werden ueber die `.env` konfiguriert (Defaults in Klammern):
 SoC-Worker erreichen muss. Der `soc-edge`-Service (nginx) gibt dort genau
 diese Pfade frei:
 
+- `GET /api/v1/soc/hardware-types`
 - `POST /api/v1/soc-pairings/start`
 - `POST /api/v1/soc-pairings/token`
 - `/hubs/soc-interface` (SignalR, inklusive WebSocket-Upgrade)
@@ -85,7 +88,7 @@ flowchart LR
     end
 
     subgraph Edge["SoC Edge - nginx (Container)<br/>Reverse Proxy, Port 8081 (publik)"]
-        Allow["Allowlist<br/>POST /api/v1/soc-pairings/start<br/>POST /api/v1/soc-pairings/token<br/>/hubs/soc-interface"]
+        Allow["Allowlist<br/>GET /api/v1/soc/hardware-types<br/>POST /api/v1/soc-pairings/start<br/>POST /api/v1/soc-pairings/token<br/>/hubs/soc-interface"]
     end
 
     subgraph SoC["SoC Interface Worker - native auf Geraet<br/>linux-arm64, systemd, kein Docker"]
@@ -163,7 +166,7 @@ Details, Build- und Deployment-Schritte: [Documentation/SoCInterface/README.md](
 - `API_BASE_URL` ist server-only. Wird die Variable jemals mit `NEXT_PUBLIC_` praefixiert, leakt sie in den Browser-Bundle und untergraebt die BFF-Trennung.
 - Die BFF leitet Backend-Antworten unveraendert weiter (Statuscode, `Content-Type`, Body). Sie erfindet keine eigenen Fehlerformate.
 - Das Backend ist im Compose-Netz `solartracker_net` erreichbar; ein extern publizierter `BACKEND_PORT` ist ausschliesslich fuer lokale Debug- und API-Doku-Zwecke gedacht und gehoert in Produktion **nicht** ins oeffentliche Internet.
-- Externe SoC-Geraete erreichen das Backend ausschliesslich ueber den `soc-edge`-Service (`SOC_EDGE_PORT`, Default `8081`). Dieser nginx-Proxy erlaubt nur die Pairing-Endpunkte und den `/hubs/soc-interface`-Prefix; alle anderen Pfade beantwortet er mit `404`.
+- Externe SoC-Geraete erreichen das Backend ausschliesslich ueber den `soc-edge`-Service (`SOC_EDGE_PORT`, Default `8081`). Dieser nginx-Proxy erlaubt nur den Hardware-Type-Katalog, die Pairing-Endpunkte und den `/hubs/soc-interface`-Prefix; alle anderen Pfade beantwortet er mit `404`.
 - SoC-Geraete authentifizieren sich am `/hubs/soc-interface`-Hub ueber einen per-Geraet ausgestellten Bearer-Token. Klartext-Token werden ausschliesslich einmalig zum Erstellungszeitpunkt zurueckgegeben; persistiert wird nur der Hash. Token kompromittiert: `DELETE /api/v1/soc-devices/{id}` und neu ausstellen.
 
 ## Wichtige Kommandos

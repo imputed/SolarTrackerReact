@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 using SolarTracker.SoCInterface.Domain.Abstractions;
 using SolarTracker.SoCInterface.Domain.Sensing;
-using SolarTracker.SoCInterface.Infrastructure.Logging;
+using SolarTracker.SoCInterface.Logging;
 
 namespace SolarTracker.SoCInterface.Infrastructure.Hardware;
 
@@ -11,10 +11,10 @@ internal sealed class FakeTiltSensor(
 {
     private const double FixedDegrees = 45d;
 
-    public ValueTask<TiltMeasurement> ReadAsync(GpioPin pin, CancellationToken cancellationToken)
+    public ValueTask<TiltMeasurement> ReadAsync(I2cSensorEndpoint endpoint, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        InfrastructureLog.FakeTiltRead(logger, FixedDegrees, pin.Number);
+        SoCInterfaceLog.Infrastructure.FakeTiltRead(logger, FixedDegrees, endpoint.MultiplexerChannel, endpoint.DeviceAddress);
         TiltMeasurement measurement = TiltMeasurement.Clamp(FixedDegrees, timeProvider.GetUtcNow().UtcDateTime);
         return ValueTask.FromResult(measurement);
     }

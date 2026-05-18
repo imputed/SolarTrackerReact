@@ -7,18 +7,26 @@ using SolarTracker.Application.Analysis.LinearMotor;
 using SolarTracker.Application.Analysis.SolarPanel;
 using SolarTracker.Application.Analysis.TiltMeasuringUnit;
 using SolarTracker.Application.Dtos.CurrentMeasuringUnit;
+using SolarTracker.Application.Dtos.HardwareType;
 using SolarTracker.Application.Dtos.InstallationSite;
 using SolarTracker.Application.Dtos.LinearMotor;
 using SolarTracker.Application.Dtos.SoCDevice;
-using SolarTracker.Application.Dtos.SoCDevicePairing;
 using SolarTracker.Application.Dtos.SolarOptimizationScheduleConfiguration;
 using SolarTracker.Application.Dtos.SolarPanel;
 using SolarTracker.Application.Dtos.SolarTrackingConfiguration;
 using SolarTracker.Application.Dtos.TiltMeasuringUnit;
+using SolarTracker.SoCContracts.HardwareTypes;
+using SolarTracker.SoCContracts.Pairing;
 
 namespace SolarTracker.Api.Serialization;
 
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+[JsonSerializable(typeof(HardwareTypeDto))]
+[JsonSerializable(typeof(IReadOnlyList<HardwareTypeDto>))]
+[JsonSerializable(typeof(List<HardwareTypeDto>))]
+[JsonSerializable(typeof(SoCHardwareTypeDto))]
+[JsonSerializable(typeof(IReadOnlyList<SoCHardwareTypeDto>))]
+[JsonSerializable(typeof(List<SoCHardwareTypeDto>))]
 [JsonSerializable(typeof(InstallationSiteDto))]
 [JsonSerializable(typeof(CreateInstallationSiteDto))]
 [JsonSerializable(typeof(UpdateInstallationSiteDto))]

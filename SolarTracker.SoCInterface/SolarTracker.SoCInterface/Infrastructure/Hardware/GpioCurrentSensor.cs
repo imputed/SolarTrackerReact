@@ -1,90 +1,65 @@
-using System.Device.Gpio;
-using System.Diagnostics;
+using System.Device.I2c;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using SolarTracker.SoCInterface.Domain.Abstractions;
 using SolarTracker.SoCInterface.Domain.Sensing;
-using SolarTracker.SoCInterface.Infrastructure.Errors;
-using SolarTracker.SoCInterface.Infrastructure.Logging;
-using GpioPin = SolarTracker.SoCInterface.Domain.Sensing.GpioPin;
+using SolarTracker.SoCInterface.Logging;
+using SolarTracker.SoCInterface.Presentation.Configuration;
 
 namespace SolarTracker.SoCInterface.Infrastructure.Hardware;
 
 internal sealed class GpioCurrentSensor(
     TimeProvider timeProvider,
+    IOptions<SoCInterfaceClientOptions> options,
     ILogger<GpioCurrentSensor> logger) : ICurrentSensor
 {
-    private const int SampleCount = 3;
-    private const double MaxScaledMilliamps = 50_000d;
+    private const byte ConfigurationRegister = 0x00;
+    private const byte CurrentRegister = 0x04;
+    private const byte CalibrationRegister = 0x05;
+    private const ushort ConfigurationValue = 0x399F;
+    private const ushort CalibrationValue = 4096;
+    private const double CurrentLsbMilliamps = 0.1d;
 
-    public async ValueTask<CurrentMeasurement> ReadAsync(GpioPin pin, CancellationToken cancellationToken)
+    public ValueTask<CurrentMeasurement> ReadAsync(I2cSensorEndpoint endpoint, CancellationToken cancellationToken)
     {
-        using var controller = new GpioController();
-        OpenInputPin(controller, pin.Number);
+        cancellationToken.ThrowIfCancellationRequested();
 
-        double dutyCycleSum = 0d;
-        for (int i = 0; i < SampleCount; i++)
-            dutyCycleSum += await ReadDutyCycleAsync(controller, pin.Number, cancellationToken).ConfigureAwait(false);
+        SelectMultiplexerChannel(endpoint.MultiplexerChannel);
 
-        double averagedDutyCycle = dutyCycleSum / SampleCount;
-        double rawMilliamps = averagedDutyCycle * MaxScaledMilliamps;
+        using I2cDevice device = I2cDevice.Create(new I2cConnectionSettings(options.Value.I2c.BusId, endpoint.DeviceAddress));
+        WriteRegister(device, ConfigurationRegister, ConfigurationValue);
+        WriteRegister(device, CalibrationRegister, CalibrationValue);
 
-        InfrastructureLog.GpioCurrentRead(logger, rawMilliamps, pin.Number);
-        return CurrentMeasurement.Clamp(rawMilliamps, timeProvider.GetUtcNow().UtcDateTime);
+        short rawCurrent = ReadRegisterInt16(device, CurrentRegister);
+        double rawMilliamps = rawCurrent * CurrentLsbMilliamps;
+
+        SoCInterfaceLog.Infrastructure.I2cCurrentRead(logger, rawMilliamps, endpoint.MultiplexerChannel, endpoint.DeviceAddress);
+        return ValueTask.FromResult(CurrentMeasurement.Clamp(rawMilliamps, timeProvider.GetUtcNow().UtcDateTime));
     }
 
-    private static void OpenInputPin(GpioController controller, int pinNumber)
+    private void SelectMultiplexerChannel(int channel)
     {
-        if (!controller.IsPinOpen(pinNumber))
-            controller.OpenPin(pinNumber, PinMode.Input);
+        using I2cDevice multiplexer = I2cDevice.Create(
+            new I2cConnectionSettings(options.Value.I2c.BusId, options.Value.I2c.Multiplexer.Address));
+        multiplexer.WriteByte((byte)(1 << channel));
     }
 
-    private static async ValueTask<double> ReadDutyCycleAsync(
-        GpioController controller,
-        int pinNumber,
-        CancellationToken cancellationToken)
+    private static void WriteRegister(I2cDevice device, byte register, ushort value)
     {
-        await WaitForEdgeAsync(controller, pinNumber, PinEventTypes.Rising, cancellationToken).ConfigureAwait(false);
-
-        Stopwatch highStopwatch = Stopwatch.StartNew();
-        await WaitForEdgeAsync(controller, pinNumber, PinEventTypes.Falling, cancellationToken).ConfigureAwait(false);
-        highStopwatch.Stop();
-
-        Stopwatch lowStopwatch = Stopwatch.StartNew();
-        await WaitForEdgeAsync(controller, pinNumber, PinEventTypes.Rising, cancellationToken).ConfigureAwait(false);
-        lowStopwatch.Stop();
-
-        double periodMs = highStopwatch.Elapsed.TotalMilliseconds + lowStopwatch.Elapsed.TotalMilliseconds;
-        if (periodMs <= 0d)
-            throw new InvalidOperationException(InfrastructureTextCatalog.PwmPeriodMustBeGreaterThanZero);
-
-        return highStopwatch.Elapsed.TotalMilliseconds / periodMs;
+        Span<byte> buffer =
+        [
+            register,
+            (byte)(value >> 8),
+            (byte)(value & 0xFF),
+        ];
+        device.Write(buffer);
     }
 
-    private static async ValueTask WaitForEdgeAsync(
-        GpioController controller,
-        int pinNumber,
-        PinEventTypes edge,
-        CancellationToken cancellationToken)
+    private static short ReadRegisterInt16(I2cDevice device, byte register)
     {
-        TaskCompletionSource taskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        void Handler(object sender, PinValueChangedEventArgs args)
-        {
-            if ((args.ChangeType & edge) != 0)
-                taskCompletionSource.TrySetResult();
-        }
-
-        controller.RegisterCallbackForPinValueChangedEvent(pinNumber, edge, Handler);
-
-        try
-        {
-            using CancellationTokenRegistration registration =
-                cancellationToken.Register(() => taskCompletionSource.TrySetCanceled(cancellationToken));
-            await taskCompletionSource.Task.ConfigureAwait(false);
-        }
-        finally
-        {
-            controller.UnregisterCallbackForPinValueChangedEvent(pinNumber, Handler);
-        }
+        Span<byte> writeBuffer = [register];
+        Span<byte> readBuffer = stackalloc byte[2];
+        device.WriteRead(writeBuffer, readBuffer);
+        return unchecked((short)((readBuffer[0] << 8) | readBuffer[1]));
     }
 }

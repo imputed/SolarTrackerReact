@@ -20,7 +20,7 @@ public sealed class LinearMotor
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(receiver);
-        await receiver.MoveUpAsync(installationSiteId, MoveUpGpioPin, MoveDownGpioPin, cancellationToken);
+        await receiver.MoveUpAsync(installationSiteId, SolarPanelId, Id, cancellationToken);
     }
 
     public async Task MoveDownAsync(
@@ -29,7 +29,7 @@ public sealed class LinearMotor
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(receiver);
-        await receiver.MoveDownAsync(installationSiteId, MoveUpGpioPin, MoveDownGpioPin, cancellationToken);
+        await receiver.MoveDownAsync(installationSiteId, SolarPanelId, Id, cancellationToken);
     }
 
     public async Task StopAsync(
@@ -38,6 +38,6 @@ public sealed class LinearMotor
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(receiver);
-        await receiver.StopAsync(installationSiteId, MoveUpGpioPin, MoveDownGpioPin, cancellationToken);
+        await receiver.StopAsync(installationSiteId, SolarPanelId, Id, cancellationToken);
     }
 }

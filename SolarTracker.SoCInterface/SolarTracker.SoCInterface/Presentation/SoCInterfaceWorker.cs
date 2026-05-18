@@ -1,32 +1,38 @@
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.Options;
-using SolarTracker.SoCInterface.Application.Authentication;
-using SolarTracker.SoCInterface.Application.Logging;
 using SolarTracker.SoCInterface.Application.Pairing;
+using SolarTracker.SoCInterface.Logging;
+using SolarTracker.SoCInterface.Presentation.Console;
 using SolarTracker.SoCInterface.Presentation.Configuration;
 using SolarTracker.SoCInterface.Presentation.Realtime;
 
 namespace SolarTracker.SoCInterface.Presentation;
 
-internal sealed partial class SoCInterfaceWorker(
+internal sealed class SoCInterfaceWorker(
     SoCHubConnectionFactory connectionFactory,
     SoCHubMethodBindings bindings,
-    IDeviceTokenStore tokenStore,
-    DeviceTokenHolder tokenHolder,
     PairingFlow pairingFlow,
+    StartupConsoleMenu startupConsoleMenu,
+    ManualSteeringConsoleMenu manualSteeringConsoleMenu,
     IHostApplicationLifetime applicationLifetime,
     IOptions<SoCInterfaceClientOptions> options,
     ILogger<SoCInterfaceWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        LogWorkerStarted();
+        SoCInterfaceLog.Worker.Started(logger);
 
         try
         {
-            if (!await EnsureDeviceTokenAsync(stoppingToken).ConfigureAwait(false))
+            StartupMenuSelection selection = startupConsoleMenu.ReadSelection();
+            if (selection == StartupMenuSelection.ManualSteering)
+            {
+                await manualSteeringConsoleMenu.RunAsync(stoppingToken).ConfigureAwait(false);
+                applicationLifetime.StopApplication();
                 return;
+            }
 
+            await pairingFlow.RunAsync(stoppingToken).ConfigureAwait(false);
             await RunHubLoopAsync(stoppingToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -38,30 +44,8 @@ internal sealed partial class SoCInterfaceWorker(
         }
         finally
         {
-            LogWorkerStopped();
+            SoCInterfaceLog.Worker.Stopped(logger);
         }
-    }
-
-    private async Task<bool> EnsureDeviceTokenAsync(CancellationToken stoppingToken)
-    {
-        string explicitToken = options.Value.DeviceToken;
-        if (!string.IsNullOrWhiteSpace(explicitToken))
-        {
-            tokenHolder.Set(explicitToken);
-            ApplicationLog.DeviceTokenLoadedFromConfiguration(logger);
-            return true;
-        }
-
-        string? persisted = await tokenStore.TryLoadAsync(stoppingToken).ConfigureAwait(false);
-        if (!string.IsNullOrWhiteSpace(persisted))
-        {
-            tokenHolder.Set(persisted);
-            ApplicationLog.DeviceTokenLoadedFromStore(logger);
-            return true;
-        }
-
-        await pairingFlow.RunAsync(stoppingToken).ConfigureAwait(false);
-        return tokenHolder.Current is not null;
     }
 
     private async Task RunHubLoopAsync(CancellationToken stoppingToken)
@@ -70,17 +54,17 @@ internal sealed partial class SoCInterfaceWorker(
 
         connection.Reconnecting += ex =>
         {
-            RealtimeLog.Reconnecting(logger, ex);
+            SoCInterfaceLog.Realtime.Reconnecting(logger, ex);
             return Task.CompletedTask;
         };
         connection.Reconnected += connectionId =>
         {
-            RealtimeLog.Reconnected(logger, connectionId);
+            SoCInterfaceLog.Realtime.Reconnected(logger, connectionId);
             return Task.CompletedTask;
         };
         connection.Closed += ex =>
         {
-            RealtimeLog.Closed(logger, ex);
+            SoCInterfaceLog.Realtime.Closed(logger, ex);
             return Task.CompletedTask;
         };
 
@@ -88,11 +72,11 @@ internal sealed partial class SoCInterfaceWorker(
 
         try
         {
-            RealtimeLog.Connecting(logger, options.Value.BackendUrl);
+            SoCInterfaceLog.Realtime.Connecting(logger, options.Value.BackendUrl);
             try
             {
                 await connection.StartAsync(stoppingToken).ConfigureAwait(false);
-                RealtimeLog.Connected(logger);
+                SoCInterfaceLog.Realtime.Connected(logger);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -100,7 +84,7 @@ internal sealed partial class SoCInterfaceWorker(
             }
             catch (Exception ex)
             {
-                RealtimeLog.InitialConnectFailed(logger, ex);
+                SoCInterfaceLog.Realtime.InitialConnectFailed(logger, ex);
             }
 
             try
@@ -122,14 +106,8 @@ internal sealed partial class SoCInterfaceWorker(
             }
             catch (Exception ex)
             {
-                RealtimeLog.Closed(logger, ex);
+                SoCInterfaceLog.Realtime.Closed(logger, ex);
             }
         }
     }
-
-    [LoggerMessage(EventId = 1, Level = LogLevel.Information, Message = "SoCInterface worker started.")]
-    private partial void LogWorkerStarted();
-
-    [LoggerMessage(EventId = 2, Level = LogLevel.Information, Message = "SoCInterface worker stopped.")]
-    private partial void LogWorkerStopped();
 }
