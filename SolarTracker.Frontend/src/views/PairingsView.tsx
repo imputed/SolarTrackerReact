@@ -24,9 +24,6 @@ import {
 } from "@/lib/schemas";
 
 export function PairingsView() {
-  const pendingQuery = usePendingPairings();
-  const installationSitesQuery = useInstallationSites({ take: 100 });
-
   return (
     <div className="space-y-6 animate-fade-in">
       <PageHeader
@@ -34,40 +31,59 @@ export function PairingsView() {
         description="Offene Pairing-Anfragen von SoC-Geräten freigeben oder ablehnen. Die Liste aktualisiert sich automatisch."
       />
 
-      {pendingQuery.isLoading ? (
-        <LoadingSpinner text="Offene Pairings werden geladen..." />
-      ) : pendingQuery.isError ? (
-        <ErrorState
-          message={pendingQuery.error.message}
-          onRetry={() => {
-            void pendingQuery.refetch();
-          }}
-        />
-      ) : pendingQuery.data && pendingQuery.data.length > 0 ? (
-        <div className="grid gap-4">
-          {pendingQuery.data.map((pairing) => (
-            <PendingPairingCard
-              key={pairing.userCode}
-              pairing={pairing}
-              installationSites={installationSitesQuery.data ?? []}
-              installationSitesLoading={installationSitesQuery.isLoading}
-              installationSitesError={installationSitesQuery.isError}
-            />
-          ))}
-        </div>
-      ) : (
-        <EmptyState message="Aktuell warten keine SoC-Geräte auf eine Freigabe." />
-      )}
+      <PairingsCard />
     </div>
   );
 }
 
-interface PendingPairingCardProps {
+export function PairingsCard() {
+  const pendingQuery = usePendingPairings();
+  const installationSitesQuery = useInstallationSites({ take: 100 });
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>SoC-Pairings</CardTitle>
+        <CardDescription>
+          Offene Pairing-Anfragen von SoC-Geräten freigeben oder ablehnen.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {pendingQuery.isLoading ? (
+          <LoadingSpinner text="Offene Pairings werden geladen..." />
+        ) : pendingQuery.isError ? (
+          <ErrorState
+            message={pendingQuery.error.message}
+            onRetry={() => {
+              void pendingQuery.refetch();
+            }}
+          />
+        ) : pendingQuery.data && pendingQuery.data.length > 0 ? (
+          <div className="grid gap-4">
+            {pendingQuery.data.map((pairing) => (
+              <PendingPairingCard
+                key={pairing.userCode}
+                pairing={pairing}
+                installationSites={installationSitesQuery.data ?? []}
+                installationSitesLoading={installationSitesQuery.isLoading}
+                installationSitesError={installationSitesQuery.isError}
+              />
+            ))}
+          </div>
+        ) : (
+          <EmptyState message="Aktuell warten keine SoC-Geräte auf eine Freigabe." />
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+type PendingPairingCardProps = {
   pairing: SoCDevicePairingPending;
   installationSites: ReadonlyArray<{ id: number; name: string }>;
   installationSitesLoading: boolean;
   installationSitesError: boolean;
-}
+};
 
 function PendingPairingCard({
   pairing,
@@ -122,6 +138,9 @@ function PendingPairingCard({
           </CardTitle>
           <CardDescription>
             Angefragt {createdAt.toLocaleString("de-DE")} - läuft ab {expiresAt.toLocaleString("de-DE")}
+          </CardDescription>
+          <CardDescription>
+            Hardware {pairing.hardwareConfigurationGuid} mit {pairing.solarModuleCount} Modulen
           </CardDescription>
         </div>
         <Badge variant="secondary">Wartet auf Freigabe</Badge>

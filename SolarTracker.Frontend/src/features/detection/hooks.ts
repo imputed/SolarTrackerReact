@@ -65,24 +65,6 @@ export function useDeleteSolarPanel() {
   });
 }
 
-export function useCreateLinearMotor(solarPanelId: number | null) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: CreateLinearMotorFormValues) => {
-      if (solarPanelId === null) {
-        throw new Error("Es wurde kein Solarpanel ausgewählt.");
-      }
-
-      return solarPanelsApi.createLinearMotor(solarPanelId, payload);
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.all });
-      queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.detail(data.solarPanelId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.installationSites.all });
-    },
-  });
-}
-
 export function useUpdateLinearMotor(solarPanelId: number | null) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -98,38 +80,6 @@ export function useUpdateLinearMotor(solarPanelId: number | null) {
         queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.detail(solarPanelId) });
       }
       queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.all });
-      queryClient.invalidateQueries({ queryKey: queryKeys.installationSites.all });
-    },
-  });
-}
-
-export function useDeleteLinearMotor(solarPanelId: number | null) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (id: number) => solarPanelsApi.deleteLinearMotor(id),
-    onSuccess: () => {
-      if (solarPanelId !== null) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.detail(solarPanelId) });
-      }
-      queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.all });
-      queryClient.invalidateQueries({ queryKey: queryKeys.installationSites.all });
-    },
-  });
-}
-
-export function useCreateTiltMeasuringUnit(solarPanelId: number | null) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: PanelUnitFormValues) => {
-      if (solarPanelId === null) {
-        throw new Error("Es wurde kein Solarpanel ausgewählt.");
-      }
-
-      return solarPanelsApi.createTiltMeasuringUnit(solarPanelId, payload);
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.all });
-      queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.detail(data.solarPanelId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.installationSites.all });
     },
   });
@@ -155,38 +105,6 @@ export function useUpdateTiltMeasuringUnit(solarPanelId: number | null) {
   });
 }
 
-export function useDeleteTiltMeasuringUnit(solarPanelId: number | null) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (id: number) => solarPanelsApi.deleteTiltMeasuringUnit(id),
-    onSuccess: () => {
-      if (solarPanelId !== null) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.detail(solarPanelId) });
-      }
-      queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.all });
-      queryClient.invalidateQueries({ queryKey: queryKeys.installationSites.all });
-    },
-  });
-}
-
-export function useCreateCurrentMeasuringUnit(solarPanelId: number | null) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: PanelUnitFormValues) => {
-      if (solarPanelId === null) {
-        throw new Error("Es wurde kein Solarpanel ausgewählt.");
-      }
-
-      return solarPanelsApi.createCurrentMeasuringUnit(solarPanelId, payload);
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.all });
-      queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.detail(data.solarPanelId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.installationSites.all });
-    },
-  });
-}
-
 export function useUpdateCurrentMeasuringUnit(solarPanelId: number | null) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -197,20 +115,6 @@ export function useUpdateCurrentMeasuringUnit(solarPanelId: number | null) {
 
       return solarPanelsApi.updateCurrentMeasuringUnit(id, solarPanelId, payload);
     },
-    onSuccess: () => {
-      if (solarPanelId !== null) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.detail(solarPanelId) });
-      }
-      queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.all });
-      queryClient.invalidateQueries({ queryKey: queryKeys.installationSites.all });
-    },
-  });
-}
-
-export function useDeleteCurrentMeasuringUnit(solarPanelId: number | null) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (id: number) => solarPanelsApi.deleteCurrentMeasuringUnit(id),
     onSuccess: () => {
       if (solarPanelId !== null) {
         queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.detail(solarPanelId) });

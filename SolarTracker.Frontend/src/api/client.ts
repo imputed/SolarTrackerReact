@@ -8,6 +8,21 @@ type ProblemDetails = {
 
 const apiBaseUrl = "/api/v1";
 
+export class ApiClientError extends Error {
+  constructor(
+    message: string,
+    public readonly status?: number,
+    public readonly retryAfter?: string,
+  ) {
+    super(message);
+    this.name = "ApiClientError";
+  }
+}
+
+export function isApiClientError(error: unknown): error is ApiClientError {
+  return error instanceof ApiClientError;
+}
+
 function getErrorMessage(error: unknown): string {
   if (!axios.isAxiosError(error)) {
     return error instanceof Error ? error.message : "Unbekannter Fehler";
@@ -43,6 +58,10 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     const message = getErrorMessage(error);
-    return Promise.reject(new Error(message));
+    const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+    const retryAfter = axios.isAxiosError(error)
+      ? error.response?.headers["retry-after"]
+      : undefined;
+    return Promise.reject(new ApiClientError(message, status, retryAfter));
   },
 );

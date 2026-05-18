@@ -3,42 +3,65 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  KeyRound,
   LayoutDashboard,
   MapPinned,
   Settings,
   Sun,
-  SunMedium,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
+import { useUIStore, type MainSectionId } from "@/store/uiStore";
 
 type NavItem = {
-  href: "/" | "/installation-sites" | "/solar-panels" | "/configuration" | "/pairings";
+  href: `/#${MainSectionId}`;
   icon: LucideIcon;
   label: string;
-  exact: boolean;
+  sectionId: MainSectionId;
+  route: "/" | "/installation-sites" | "/configuration";
 };
 
 const navItems: readonly NavItem[] = [
-  { href: "/", icon: LayoutDashboard, label: "Dashboard", exact: true },
-  { href: "/installation-sites", icon: MapPinned, label: "Installationsorte", exact: false },
-  { href: "/solar-panels", icon: SunMedium, label: "Solarpanels", exact: false },
-  { href: "/pairings", icon: KeyRound, label: "Pairings", exact: false },
-  { href: "/configuration", icon: Settings, label: "Konfiguration", exact: false },
+  {
+    href: "/#dashboard",
+    icon: LayoutDashboard,
+    label: "Dashboard",
+    sectionId: "dashboard",
+    route: "/",
+  },
+  {
+    href: "/#installation-sites",
+    icon: MapPinned,
+    label: "Installationsorte",
+    sectionId: "installation-sites",
+    route: "/installation-sites",
+  },
+  {
+    href: "/#configuration",
+    icon: Settings,
+    label: "Konfiguration",
+    sectionId: "configuration",
+    route: "/configuration",
+  },
 ];
 
-function isActive(pathname: string, href: string, exact: boolean): boolean {
-  if (exact) {
-    return pathname === href;
+function isActive(
+  pathname: string,
+  route: string,
+  sectionId: MainSectionId,
+  activeSection: MainSectionId,
+): boolean {
+  if (pathname === "/") {
+    return activeSection === sectionId;
   }
 
-  return pathname === href || pathname.startsWith(`${href}/`);
+  return pathname === route || pathname.startsWith(`${route}/`);
 }
 
 export function Sidebar() {
   const pathname = usePathname();
+  const activeSection = useUIStore((state) => state.activeMainSection);
+  const setActiveSection = useUIStore((state) => state.setActiveMainSection);
 
   return (
     <aside className="flex h-screen w-60 flex-col border-r bg-card">
@@ -50,12 +73,13 @@ export function Sidebar() {
       <Separator />
 
       <nav className="flex flex-col gap-1 p-3 flex-1">
-        {navItems.map(({ href, icon: Icon, label, exact }) => {
-          const active = isActive(pathname, href, exact);
+        {navItems.map(({ href, icon: Icon, label, route, sectionId }) => {
+          const active = isActive(pathname, route, sectionId, activeSection);
           return (
             <Link
               key={href}
               href={href}
+              onClick={() => setActiveSection(sectionId)}
               className={cn(
                 "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
                 active

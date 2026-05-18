@@ -1,9 +1,19 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/api/queryKeys";
 import type { ApproveSoCDevicePairingFormValues } from "@/lib/schemas";
 import { pairingsApi } from "./api";
 
 const POLL_INTERVAL_MS = 5_000;
+
+function invalidatePairingAffectedQueries(queryClient: QueryClient) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: queryKeys.pairings.all }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.installationSites.all }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.all }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.socDevices.all }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all }),
+  ]);
+}
 
 export function usePendingPairings() {
   return useQuery({
@@ -25,7 +35,7 @@ export function useApprovePairing() {
       body: ApproveSoCDevicePairingFormValues;
     }) => pairingsApi.approve(userCode, body),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.pairings.all });
+      return invalidatePairingAffectedQueries(queryClient);
     },
   });
 }
@@ -35,7 +45,7 @@ export function useDenyPairing() {
   return useMutation({
     mutationFn: (userCode: string) => pairingsApi.deny(userCode),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.pairings.all });
+      return invalidatePairingAffectedQueries(queryClient);
     },
   });
 }

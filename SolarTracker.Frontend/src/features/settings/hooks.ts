@@ -3,10 +3,11 @@ import { queryKeys } from "@/api/queryKeys";
 import { settingsApi } from "./api";
 import type { SolarOptimizationScheduleConfiguration } from "@/lib/schemas";
 
-export function useOptimizationSchedule() {
+export function useOptimizationSchedule(initialData?: SolarOptimizationScheduleConfiguration) {
   return useQuery({
     queryKey: queryKeys.configuration.schedule(),
     queryFn: settingsApi.getSchedule,
+    initialData,
   });
 }
 

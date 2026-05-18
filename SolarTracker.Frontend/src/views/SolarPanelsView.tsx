@@ -12,14 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  useCreateCurrentMeasuringUnit,
-  useCreateLinearMotor,
   useCreateSolarPanel,
-  useCreateTiltMeasuringUnit,
-  useDeleteCurrentMeasuringUnit,
-  useDeleteLinearMotor,
   useDeleteSolarPanel,
-  useDeleteTiltMeasuringUnit,
   useSolarPanel,
   useSolarPanels,
   useSolarTrackingConfiguration,
@@ -131,15 +125,9 @@ export function SolarPanelsView() {
   const selectedPanelInstallationSiteId = panelQuery.data?.installationSiteId ?? null;
   const selectedInstallationSiteQuery = useInstallationSite(selectedPanelInstallationSiteId);
   const trackingConfigurationQuery = useSolarTrackingConfiguration(selectedPanelId);
-  const createTiltMeasuringUnit = useCreateTiltMeasuringUnit(selectedPanelId);
   const updateTiltMeasuringUnit = useUpdateTiltMeasuringUnit(selectedPanelId);
-  const deleteTiltMeasuringUnit = useDeleteTiltMeasuringUnit(selectedPanelId);
-  const createCurrentMeasuringUnit = useCreateCurrentMeasuringUnit(selectedPanelId);
   const updateCurrentMeasuringUnit = useUpdateCurrentMeasuringUnit(selectedPanelId);
-  const deleteCurrentMeasuringUnit = useDeleteCurrentMeasuringUnit(selectedPanelId);
-  const createLinearMotor = useCreateLinearMotor(selectedPanelId);
   const updateLinearMotor = useUpdateLinearMotor(selectedPanelId);
-  const deleteLinearMotor = useDeleteLinearMotor(selectedPanelId);
   const createSolarPanel = useCreateSolarPanel();
   const updateSolarPanel = useUpdateSolarPanel();
   const deleteSolarPanel = useDeleteSolarPanel();
@@ -176,15 +164,6 @@ export function SolarPanelsView() {
     defaultValues: {
       name: "",
       gpioPin: 0,
-    },
-  });
-
-  const linearMotorForm = useForm<CreateLinearMotorFormValues>({
-    resolver: zodResolver(createLinearMotorFormSchema),
-    defaultValues: {
-      name: "",
-      moveUpGpioPin: 0,
-      moveDownGpioPin: 1,
     },
   });
 
@@ -345,24 +324,12 @@ export function SolarPanelsView() {
     updateTrackingConfiguration.mutate(values);
   };
 
-  const handleCreateLinearMotor = (values: CreateLinearMotorFormValues) => {
-    if (reportLinearMotorPinConflicts(linearMotorForm, values, siteGpioPinAssignments, undefined)) {
+  const handleSubmitTiltMeasuringUnit = (values: PanelUnitFormValues) => {
+    const existing = panelQuery.data?.tiltMeasuringUnit;
+    if (!existing) {
       return;
     }
 
-    createLinearMotor.mutate(values, {
-      onSuccess: () => {
-        linearMotorForm.reset({
-          name: "",
-          moveUpGpioPin: 0,
-          moveDownGpioPin: 1,
-        });
-      },
-    });
-  };
-
-  const handleSubmitTiltMeasuringUnit = (values: PanelUnitFormValues) => {
-    const existing = panelQuery.data?.tiltMeasuringUnit;
     const exclusion: GpioPinOwnerExclusion | undefined = existing
       ? { ownerKind: "TiltMeasuringUnit", ownerEntityId: existing.id }
       : undefined;
@@ -378,58 +345,22 @@ export function SolarPanelsView() {
       return;
     }
 
-    if (existing) {
-      updateTiltMeasuringUnit.mutate(
-        { id: existing.id, payload: values },
-        {
-          onSuccess: () => {
-            setIsEditingTiltMeasuringUnit(false);
-          },
-        }
-      );
-      return;
-    }
-
-    createTiltMeasuringUnit.mutate(values, {
-      onSuccess: () => {
-        tiltMeasuringUnitForm.reset({
-          name: "",
-          gpioPin: 0,
-        });
-      },
-    });
-  };
-
-  const handleDeleteTiltUnit = (id: number) => {
-    if (!window.confirm("Neigungssensor wirklich löschen?")) {
-      return;
-    }
-
-    deleteTiltMeasuringUnit.mutate(id, {
-      onSuccess: () => {
-        setIsEditingTiltMeasuringUnit(false);
-        tiltMeasuringUnitForm.reset({
-          name: "",
-          gpioPin: 0,
-        });
-      },
-    });
-  };
-
-  const handleStartEditTiltMeasuringUnit = () => {
-    if (!panelQuery.data?.tiltMeasuringUnit) {
-      return;
-    }
-
-    tiltMeasuringUnitForm.reset({
-      name: panelQuery.data.tiltMeasuringUnit.name || "",
-      gpioPin: panelQuery.data.tiltMeasuringUnit.gpioPin,
-    });
-    setIsEditingTiltMeasuringUnit(true);
+    updateTiltMeasuringUnit.mutate(
+      { id: existing.id, payload: values },
+      {
+        onSuccess: () => {
+          setIsEditingTiltMeasuringUnit(false);
+        },
+      }
+    );
   };
 
   const handleSubmitCurrentMeasuringUnit = (values: PanelUnitFormValues) => {
     const existing = panelQuery.data?.currentMeasuringUnit;
+    if (!existing) {
+      return;
+    }
+
     const exclusion: GpioPinOwnerExclusion | undefined = existing
       ? { ownerKind: "CurrentMeasuringUnit", ownerEntityId: existing.id }
       : undefined;
@@ -445,42 +376,26 @@ export function SolarPanelsView() {
       return;
     }
 
-    if (existing) {
-      updateCurrentMeasuringUnit.mutate(
-        { id: existing.id, payload: values },
-        {
-          onSuccess: () => {
-            setIsEditingCurrentMeasuringUnit(false);
-          },
-        }
-      );
-      return;
-    }
-
-    createCurrentMeasuringUnit.mutate(values, {
-      onSuccess: () => {
-        currentMeasuringUnitForm.reset({
-          name: "",
-          gpioPin: 0,
-        });
-      },
-    });
-  };
-
-  const handleDeleteCurrentUnit = (id: number) => {
-    if (!window.confirm("Stromsensor wirklich löschen?")) {
-      return;
-    }
-
-    deleteCurrentMeasuringUnit.mutate(id, {
+    updateCurrentMeasuringUnit.mutate(
+      { id: existing.id, payload: values },
+      {
       onSuccess: () => {
         setIsEditingCurrentMeasuringUnit(false);
-        currentMeasuringUnitForm.reset({
-          name: "",
-          gpioPin: 0,
-        });
       },
+    }
+    );
+  };
+
+  const handleStartEditTiltMeasuringUnit = () => {
+    if (!panelQuery.data?.tiltMeasuringUnit) {
+      return;
+    }
+
+    tiltMeasuringUnitForm.reset({
+      name: panelQuery.data.tiltMeasuringUnit.name || "",
+      gpioPin: panelQuery.data.tiltMeasuringUnit.gpioPin,
     });
+    setIsEditingTiltMeasuringUnit(true);
   };
 
   const handleStartEditCurrentMeasuringUnit = () => {
@@ -557,28 +472,22 @@ export function SolarPanelsView() {
     });
   };
 
-  const handleDeleteLinearMotor = (id: number) => {
-    if (!window.confirm("Linearmotor wirklich löschen?")) {
-      return;
-    }
-
-    deleteLinearMotor.mutate(id, {
-      onSuccess: () => {
-        if (editingLinearMotorId === id) {
-          setEditingLinearMotorId(null);
-          editLinearMotorForm.reset({
-            name: "",
-            moveUpGpioPin: 0,
-            moveDownGpioPin: 1,
-          });
-        }
-      },
-    });
-  };
-
   const getInstallationSiteLabel = (installationSiteId: number) => {
     return installationSiteNameById.get(installationSiteId) ?? "Standort wird geladen...";
   };
+
+  const installationSites = installationSitesQuery.data;
+  const installationSitesPending =
+    installationSites === undefined && !installationSitesQuery.isError;
+  const hasInstallationSites = (installationSites?.length ?? 0) > 0;
+  const installationSiteFormDisabled = installationSitesQuery.isError || !hasInstallationSites;
+  const solarPanelsPending = solarPanelsQuery.data === undefined && !solarPanelsQuery.isError;
+  const panelPending =
+    selectedPanelId !== null && panelQuery.data === undefined && !panelQuery.isError;
+  const trackingConfigurationPending =
+    selectedPanelId !== null &&
+    trackingConfigurationQuery.data === undefined &&
+    !trackingConfigurationQuery.isError;
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -620,16 +529,15 @@ export function SolarPanelsView() {
                   id="panel-site-id"
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   {...createForm.register("installationSiteId")}
-                  disabled={installationSitesQuery.isLoading || installationSitesQuery.isError}
+                  disabled={installationSiteFormDisabled}
                 >
-                  {installationSitesQuery.isLoading && (
+                  {installationSitesPending && (
                     <option value="">Installationsorte werden geladen...</option>
                   )}
-                  {!installationSitesQuery.isLoading &&
-                    installationSitesQuery.data?.length === 0 && (
-                      <option value="">Keine Installationsorte verfügbar</option>
-                    )}
-                  {installationSitesQuery.data?.map((site) => (
+                  {installationSites?.length === 0 && (
+                    <option value="">Keine Installationsorte verfügbar</option>
+                  )}
+                  {installationSites?.map((site) => (
                     <option key={site.id} value={site.id}>
                       {site.name}
                     </option>
@@ -640,7 +548,7 @@ export function SolarPanelsView() {
                     Installationsorte konnten nicht geladen werden.
                   </p>
                 )}
-                {installationSitesQuery.data && installationSitesQuery.data.length > 0 && (
+                {hasInstallationSites && (
                   <p className="text-xs text-muted-foreground">
                     Auswahl per Standortname, gespeichert wird weiterhin die zugehörige ID.
                   </p>
@@ -668,9 +576,7 @@ export function SolarPanelsView() {
                   disabled={
                     createSolarPanel.isPending ||
                     updateSolarPanel.isPending ||
-                    installationSitesQuery.isLoading ||
-                    installationSitesQuery.isError ||
-                    !installationSitesQuery.data?.length
+                    installationSiteFormDisabled
                   }
                 >
                   {editingPanelId !== null
@@ -702,7 +608,7 @@ export function SolarPanelsView() {
             <CardDescription>Alle vorhandenen Solarpanels im Überblick.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {solarPanelsQuery.isLoading ? (
+            {solarPanelsPending ? (
               <LoadingSpinner />
             ) : solarPanelsQuery.isError ? (
               <ErrorState
@@ -844,7 +750,7 @@ export function SolarPanelsView() {
         <CardContent className="space-y-4">
           {selectedPanelId === null ? (
             <EmptyState message="Noch kein Solarpanel ausgewählt." />
-          ) : panelQuery.isLoading ? (
+          ) : panelPending ? (
             <LoadingSpinner />
           ) : panelQuery.isError ? (
             <ErrorState
@@ -908,7 +814,7 @@ export function SolarPanelsView() {
           <CardContent className="space-y-4">
             {selectedPanelId === null ? (
               <EmptyState message="Bitte zuerst ein Solarpanel auswählen." />
-            ) : panelQuery.isLoading ? (
+            ) : panelPending ? (
               <LoadingSpinner />
             ) : panelQuery.isError ? (
               <ErrorState
@@ -934,24 +840,12 @@ export function SolarPanelsView() {
                       </p>
                     </div>
                     <div className="flex gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={handleStartEditTiltMeasuringUnit}
-                      >
+                      <Button type="button" variant="outline" onClick={handleStartEditTiltMeasuringUnit}>
                         Bearbeiten
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        disabled={deleteTiltMeasuringUnit.isPending}
-                        onClick={() => handleDeleteTiltUnit(panelQuery.data.tiltMeasuringUnit!.id)}
-                      >
-                        Löschen
                       </Button>
                     </div>
                   </>
-                ) : (
+                ) : panelQuery.data.tiltMeasuringUnit ? (
                   <form
                     onSubmit={tiltMeasuringUnitForm.handleSubmit(handleSubmitTiltMeasuringUnit)}
                     className="space-y-4"
@@ -983,29 +877,21 @@ export function SolarPanelsView() {
                       <Button
                         type="submit"
                         className="flex-1"
-                        disabled={
-                          createTiltMeasuringUnit.isPending || updateTiltMeasuringUnit.isPending
-                        }
+                        disabled={updateTiltMeasuringUnit.isPending}
                       >
-                        {panelQuery.data.tiltMeasuringUnit
-                          ? updateTiltMeasuringUnit.isPending
-                            ? "Wird gespeichert..."
-                            : "Änderungen speichern"
-                          : createTiltMeasuringUnit.isPending
-                            ? "Wird angelegt..."
-                            : "Neigungssensor anlegen"}
+                        {updateTiltMeasuringUnit.isPending ? "Wird gespeichert..." : "Änderungen speichern"}
                       </Button>
-                      {panelQuery.data.tiltMeasuringUnit && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => setIsEditingTiltMeasuringUnit(false)}
-                        >
-                          Abbrechen
-                        </Button>
-                      )}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setIsEditingTiltMeasuringUnit(false)}
+                      >
+                        Abbrechen
+                      </Button>
                     </div>
                   </form>
+                ) : (
+                  <EmptyState message="Neigungssensoren werden durch SoC-Pairing angelegt." />
                 )}
               </>
             ) : (
@@ -1022,7 +908,7 @@ export function SolarPanelsView() {
           <CardContent className="space-y-4">
             {selectedPanelId === null ? (
               <EmptyState message="Bitte zuerst ein Solarpanel auswählen." />
-            ) : panelQuery.isLoading ? (
+            ) : panelPending ? (
               <LoadingSpinner />
             ) : panelQuery.isError ? (
               <ErrorState
@@ -1055,19 +941,9 @@ export function SolarPanelsView() {
                       >
                         Bearbeiten
                       </Button>
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        disabled={deleteCurrentMeasuringUnit.isPending}
-                        onClick={() =>
-                          handleDeleteCurrentUnit(panelQuery.data.currentMeasuringUnit!.id)
-                        }
-                      >
-                        Löschen
-                      </Button>
                     </div>
                   </>
-                ) : (
+                ) : panelQuery.data.currentMeasuringUnit ? (
                   <form
                     onSubmit={currentMeasuringUnitForm.handleSubmit(
                       handleSubmitCurrentMeasuringUnit
@@ -1101,30 +977,21 @@ export function SolarPanelsView() {
                       <Button
                         type="submit"
                         className="flex-1"
-                        disabled={
-                          createCurrentMeasuringUnit.isPending ||
-                          updateCurrentMeasuringUnit.isPending
-                        }
+                        disabled={updateCurrentMeasuringUnit.isPending}
                       >
-                        {panelQuery.data.currentMeasuringUnit
-                          ? updateCurrentMeasuringUnit.isPending
-                            ? "Wird gespeichert..."
-                            : "Änderungen speichern"
-                          : createCurrentMeasuringUnit.isPending
-                            ? "Wird angelegt..."
-                            : "Stromsensor anlegen"}
+                        {updateCurrentMeasuringUnit.isPending ? "Wird gespeichert..." : "Änderungen speichern"}
                       </Button>
-                      {panelQuery.data.currentMeasuringUnit && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => setIsEditingCurrentMeasuringUnit(false)}
-                        >
-                          Abbrechen
-                        </Button>
-                      )}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setIsEditingCurrentMeasuringUnit(false)}
+                      >
+                        Abbrechen
+                      </Button>
                     </div>
                   </form>
+                ) : (
+                  <EmptyState message="Stromsensoren werden durch SoC-Pairing angelegt." />
                 )}
               </>
             ) : (
@@ -1144,7 +1011,7 @@ export function SolarPanelsView() {
         <CardContent className="space-y-6">
           {selectedPanelId === null ? (
             <EmptyState message="Bitte zuerst ein Solarpanel auswählen." />
-          ) : panelQuery.isLoading ? (
+          ) : panelPending ? (
             <LoadingSpinner />
           ) : panelQuery.isError ? (
             <ErrorState
@@ -1183,15 +1050,6 @@ export function SolarPanelsView() {
                           onClick={() => handleStartEditLinearMotor(motor)}
                         >
                           Bearbeiten
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="sm"
-                          disabled={deleteLinearMotor.isPending}
-                          onClick={() => handleDeleteLinearMotor(motor.id)}
-                        >
-                          Löschen
                         </Button>
                       </div>
                     </div>
@@ -1264,65 +1122,7 @@ export function SolarPanelsView() {
                 </form>
               )}
 
-              <form
-                onSubmit={linearMotorForm.handleSubmit(handleCreateLinearMotor)}
-                className="grid gap-4 rounded-md border p-4 md:grid-cols-2"
-              >
-                <div className="space-y-2 md:col-span-2">
-                  <Label htmlFor="linear-motor-name">Name</Label>
-                  <Input
-                    id="linear-motor-name"
-                    {...linearMotorForm.register("name")}
-                    placeholder="Motor links"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="move-up-gpio">Move Up GPIO Pin</Label>
-                  <Input
-                    id="move-up-gpio"
-                    type="number"
-                    min="0"
-                    max="27"
-                    {...linearMotorForm.register("moveUpGpioPin")}
-                  />
-                  {linearMotorForm.formState.errors.moveUpGpioPin && (
-                    <p className="text-xs text-destructive">
-                      {linearMotorForm.formState.errors.moveUpGpioPin.message}
-                    </p>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="move-down-gpio">Move Down GPIO Pin</Label>
-                  <Input
-                    id="move-down-gpio"
-                    type="number"
-                    min="0"
-                    max="27"
-                    {...linearMotorForm.register("moveDownGpioPin")}
-                  />
-                  {linearMotorForm.formState.errors.moveDownGpioPin && (
-                    <p className="text-xs text-destructive">
-                      {linearMotorForm.formState.errors.moveDownGpioPin.message}
-                    </p>
-                  )}
-                </div>
-
-                {linearMotorForm.formState.errors.name && (
-                  <p className="text-xs text-destructive md:col-span-2">
-                    {linearMotorForm.formState.errors.name.message}
-                  </p>
-                )}
-
-                <div className="md:col-span-2">
-                  <Button type="submit" className="w-full" disabled={createLinearMotor.isPending}>
-                    {createLinearMotor.isPending
-                      ? "Linearmotor wird zugewiesen..."
-                      : "Linearmotor zuweisen"}
-                  </Button>
-                </div>
-              </form>
+              <EmptyState message="Linearmotoren werden durch SoC-Pairing angelegt." />
             </>
           ) : (
             <EmptyState message="Kein Solarpanel gefunden." />
@@ -1340,7 +1140,7 @@ export function SolarPanelsView() {
         <CardContent className="space-y-4">
           {selectedPanelId === null ? (
             <EmptyState message="Bitte zuerst ein Solarpanel laden." />
-          ) : trackingConfigurationQuery.isLoading ? (
+          ) : trackingConfigurationPending ? (
             <LoadingSpinner />
           ) : trackingConfigurationQuery.isError ? (
             <ErrorState

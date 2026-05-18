@@ -49,6 +49,8 @@ export const solarPanelSchema = z.object({
   id: z.number().int(),
   installationSiteId: z.number().int(),
   serialNumber: z.string().nullable(),
+  solarModuleGuid: z.string(),
+  hardwareConfigurationGuid: z.string(),
   tiltMeasuringUnit: tiltMeasuringUnitSchema.nullable(),
   currentMeasuringUnit: currentMeasuringUnitSchema.nullable(),
   linearMotors: z.array(linearMotorSchema),
@@ -75,6 +77,26 @@ export const solarTrackingConfigurationSchema = z.object({
 });
 
 export type SolarTrackingConfiguration = z.infer<typeof solarTrackingConfigurationSchema>;
+
+export const panelInstrumentationSampleSchema = z.object({
+  id: z.number().int(),
+  solarPanelId: z.number().int(),
+  recordedAtUtc: z.string(),
+  tiltDegrees: z.number(),
+  currentMilliamps: z.number(),
+});
+
+export type PanelInstrumentationSample = z.infer<typeof panelInstrumentationSampleSchema>;
+
+export const livePanelInstrumentationSchema = z.object({
+  solarPanelId: z.number().int(),
+  isComplete: z.boolean(),
+  tiltDegrees: z.number().nullable(),
+  currentMilliamps: z.number().nullable(),
+  timestampUtc: z.string(),
+});
+
+export type LivePanelInstrumentation = z.infer<typeof livePanelInstrumentationSchema>;
 
 export const solarOptimizationScheduleConfigurationSchema = z.object({
   intervalMinutes: z.number().int(),
@@ -151,6 +173,8 @@ export const socDevicePairingPendingSchema = z.object({
   formattedUserCode: z.string(),
   createdAt: z.string(),
   expiresAt: z.string(),
+  hardwareConfigurationGuid: z.string(),
+  solarModuleCount: z.number().int(),
 });
 
 export type SoCDevicePairingPending = z.infer<typeof socDevicePairingPendingSchema>;

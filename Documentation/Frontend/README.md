@@ -53,6 +53,7 @@ src/
   features/
     files/                       api.ts + hooks.ts (TanStack Query wrappers).
     detection/                   api.ts + hooks.ts.
+    linear-motors/               Manual motor command wrapper and mutation hook.
     settings/                    api.ts + hooks.ts.
   lib/
     schemas.ts                   Zod schemas mirroring the Backend DTOs.
@@ -99,14 +100,24 @@ src/
 | Route                  | Page (Server)          | View (Client)              | Purpose                                                                                |
 | ---------------------- | ---------------------- | -------------------------- | -------------------------------------------------------------------------------------- |
 | `/`                    | `app/page.tsx`         | -                          | Dashboard with the optimization schedule and per-site status cards.                    |
-| `/installation-sites`  | `app/installation-sites/page.tsx` | `InstallationSitesView` | List + CRUD for installation sites.                                                   |
-| `/solar-panels`        | `app/solar-panels/page.tsx`       | `SolarPanelsView`       | Per-panel configuration (motors, sensors, tracking config, GPIO-pin pre-validation). |
+| `/installation-sites`  | `app/installation-sites/page.tsx` | `InstallationSitesView` | List + CRUD for installation sites plus live tilt/current reads and manual linear-motor steering from connected SoC devices. |
+| `/solar-panels`        | `app/solar-panels/page.tsx`       | `SolarPanelsView`       | Per-panel display/edit for paired motors and sensors plus tracking config. Hardware creation/deletion is owned by SoC pairing. |
 | `/configuration`       | `app/configuration/page.tsx`      | `ConfigurationView`     | Global schedules: optimization and instrumentation capture intervals.                |
 | `/pairings`            | `app/pairings/page.tsx`           | `PairingsView`          | Pending SoC device pairings. Operator picks the installation site and device name, then approves or denies. |
 
-`SolarPanelsView` calls `gpioPinAvailability.ts` before submitting changes
-that touch GPIO pins, so the user sees a client-side conflict warning before
-the Backend has a chance to reject the request with `400`.
+`SolarPanelsView` still edits supported fields on existing motors and sensors,
+but it no longer creates or deletes `LinearMotor`, `TiltMeasuringUnit`, or
+`CurrentMeasuringUnit` rows. Those rows are created or replaced when an operator
+approves a SoC pairing manifest. The Frontend continues to address panels by
+the database integer `SolarPanel.Id`; the paired module GUID is displayed as
+contract data only.
+
+`InstallationSitesView` exposes `Hoch`, `Runter`, and `Stop` for each motor on
+the selected panel. Move commands are disabled per motor while a command is
+pending and for one second after success. `Stop` remains available while the
+motor is active and the UI also sends an automatic safety stop after one second.
+Backend `429` responses are shown as a German wait message using the
+`Retry-After` header.
 
 ## Forms and Validation
 
@@ -134,7 +145,7 @@ declares a `HEALTHCHECK` against `/healthz`.
 ```bash
 docker build -t solartracker/frontend:local .
 docker run --rm -p 3000:8080 \
-  -e API_BASE_URL=http://host.docker.internal:5058 \
+  -e API_BASE_URL=http://host.docker.internal:8080 \
   solartracker/frontend:local
 ```
 
@@ -146,19 +157,23 @@ is wired automatically to `http://backend:8080` over the compose network.
 ```bash
 cd SolarTracker.Frontend
 npm ci
-API_BASE_URL=http://localhost:5058 npm run dev
+npm run dev:standalone
 ```
 
-The dev server runs on `http://localhost:3000`. Backend RSC fetches and
-browser-to-BFF calls both go through `API_BASE_URL`, so the data path is
-identical to production (no Vite proxy, no CORS rules).
+The dev server runs on `http://localhost:3000`. The `dev:standalone` script
+sets `API_BASE_URL=http://localhost:8080`, matching the Backend
+`launchSettings.json` HTTP profile. Backend RSC fetches and browser-to-BFF calls
+both go through `API_BASE_URL`, so the data path is identical to production (no
+Vite proxy, no CORS rules).
 
 ## Scripts
 
 ```bash
 npm run dev         # Next.js dev server on port 3000
+npm run dev:standalone  # Dev server on port 3000 with API_BASE_URL=http://localhost:8080
 npm run build       # Production build (Next standalone)
 npm run start       # Production server on port 8080
+npm run start:standalone # Production server on port 8080 with API_BASE_URL=http://localhost:8080
 npm run lint        # ESLint (eslint-config-next)
 npm run typecheck   # tsc --noEmit
 npm run format      # Prettier
