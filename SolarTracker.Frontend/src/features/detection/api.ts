@@ -5,12 +5,7 @@ import type {
   SolarTrackingConfiguration,
   TrackingConfigurationFormValues,
 } from "@/lib/schemas";
-
-export interface SolarPanelListParams {
-  search?: string;
-  skip?: number;
-  take?: number;
-}
+import type { SolarPanelListParams } from "@/types/solar-panels/solar-panel-list-params";
 
 export const solarPanelsApi = {
   list: async (params: SolarPanelListParams = {}): Promise<SolarPanel[]> => {

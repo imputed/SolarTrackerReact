@@ -3,6 +3,7 @@ using SolarTracker.Application.Analysis.CurrentMeasuringUnit;
 using SolarTracker.Infrastructure.Analysis.Common;
 using SolarTracker.Infrastructure.Persistence.Entities;
 
+using SolarTracker.Application.Enums;
 namespace SolarTracker.Infrastructure.Analysis.CurrentMeasuringUnit;
 
 internal static class CurrentMeasuringUnitAnalyzeExpressionBuilder

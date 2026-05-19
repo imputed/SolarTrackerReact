@@ -4,8 +4,6 @@ using FluentValidation;
 using Scalar.AspNetCore;
 using Serilog;
 using SolarTracker.Api.Endpoints;
-using SolarTracker.Api.Endpoints.LinearMotors;
-using SolarTracker.Api.Endpoints.SolarPanels;
 using SolarTracker.Api.Exceptions;
 using SolarTracker.Api.Logging;
 using SolarTracker.Api.Realtime;
@@ -54,8 +52,6 @@ builder.Services.ConfigureHttpJsonOptions(static options =>
 
 builder.Services.AddHealthChecks();
 builder.Services.AddOpenApi();
-builder.Services.AddSingleton<ILinearMotorCommandRateLimiter, LinearMotorCommandRateLimiter>();
-builder.Services.AddSingleton<ILivePanelInstrumentationRateLimiter, LivePanelInstrumentationRateLimiter>();
 builder.Services.AddSolarApplication();
 builder.Services.AddSolarInfrastructure(builder.Configuration);
 builder.Services.AddSoCInterfaceAuthentication();
@@ -65,8 +61,9 @@ builder.Services.AddSoCInterfacePorts(builder.Configuration);
 
 var app = builder.Build();
 
-using (IServiceScope scope = app.Services.CreateScope())
+if (!app.Environment.IsEnvironment("IntegrationTests"))
 {
+    using IServiceScope scope = app.Services.CreateScope();
     SolarTrackerDbContext dbContext = scope.ServiceProvider.GetRequiredService<SolarTrackerDbContext>();
     await dbContext.Database.MigrateAsync();
 }

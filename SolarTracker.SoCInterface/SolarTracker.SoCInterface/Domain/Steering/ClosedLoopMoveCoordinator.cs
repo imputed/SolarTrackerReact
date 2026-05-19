@@ -2,6 +2,7 @@ using SolarTracker.SoCInterface.Domain.Abstractions;
 using SolarTracker.SoCInterface.Domain.Errors;
 using SolarTracker.SoCInterface.Domain.Sensing;
 
+using SolarTracker.SoCInterface.Enums;
 namespace SolarTracker.SoCInterface.Domain.Steering;
 
 public static class ClosedLoopMoveCoordinator

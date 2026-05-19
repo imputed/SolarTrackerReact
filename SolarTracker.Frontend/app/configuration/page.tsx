@@ -1,4 +1,4 @@
-import { ConfigurationView } from "@/views/ConfigurationView";
+import { ConfigurationView } from "@/views/configuration/ConfigurationView";
 
 export const dynamic = "force-dynamic";
 

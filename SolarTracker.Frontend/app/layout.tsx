@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Sidebar } from "@/components/shared/Sidebar";
+import { Sidebar } from "@/components/shared/sidebar/Sidebar";
 import { Providers } from "./providers";
 import "./globals.css";
 

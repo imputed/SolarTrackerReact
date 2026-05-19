@@ -1,10 +1,5 @@
 import axios from "axios";
-
-type ProblemDetails = {
-  title?: string;
-  detail?: string;
-  errors?: Record<string, string[]>;
-};
+import type { ProblemDetails } from "@/types/api/problem-details";
 
 const apiBaseUrl = "/api/v1";
 

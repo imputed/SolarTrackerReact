@@ -1,0 +1,27 @@
+---
+description: Per-csproj enum folder placement
+globs: SolarTracker.Domain/**/*.cs,SolarTracker.Application/**/*.cs,SolarTracker.Api/**/*.cs
+alwaysApply: false
+---
+
+# Enum Placement
+
+Each Backend csproj owns exactly one folder for enum definitions:
+
+| Project | Folder | Namespace |
+| ------- | ------ | --------- |
+| `SolarTracker.Domain` | `SolarTracker.Domain/Enums/` | `SolarTracker.Domain.Enums` |
+| `SolarTracker.Application` | `SolarTracker.Application/Enums/` | `SolarTracker.Application.Enums` |
+| `SolarTracker.Api` | *(forbidden)* | Move new enums to Domain or Application |
+
+# Rules
+
+- Do not define enums under feature folders (`ValueObjects/`, `Authentication/`, `Analysis/…`, endpoint folders, etc.).
+- One enum per file; namespace must match the `Enums/` folder path.
+- `SolarTracker.Api` must not contain `enum` declarations (options classes may reference Application enums).
+- `SolarTracker.Infrastructure` and `SolarTracker.IoC` must not introduce project-local enums.
+- Shared Backend↔SoC wire enums belong in `SolarTracker.Contracts/SolarTracker.SoCContracts/` (`Realtime/Contracts/Enums/`, `Pairing/`), not duplicated in Backend projects.
+
+# `SoCInterfaceMode`
+
+Backend `SoCInterfaceMode` (`Fake`, `SignalR`) lives in `SolarTracker.Application/Enums/` and is consumed by `SoCInterfaceOptions` in the Api project. The SoC worker has a separate homonymous enum in its own `Enums/` folder; do not merge unless semantics align.

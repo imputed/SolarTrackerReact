@@ -1,5 +1,6 @@
 using SolarTracker.SoCInterface.Application.Configuration;
 using SolarTracker.SoCInterface.Domain.Abstractions;
+using SolarTracker.SoCInterface.Enums;
 using SolarTracker.SoCInterface.Domain.Steering;
 using SolarTracker.SoCInterface.Logging;
 

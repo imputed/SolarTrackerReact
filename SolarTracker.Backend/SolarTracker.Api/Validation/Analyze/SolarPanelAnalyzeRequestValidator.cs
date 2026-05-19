@@ -2,6 +2,7 @@ using FluentValidation;
 using SolarTracker.Api.Validation;
 using SolarTracker.Application.Analysis.SolarPanel;
 
+using SolarTracker.Application.Enums;
 namespace SolarTracker.Api.Validation.Analyze;
 
 public sealed class SolarPanelAnalyzeRequestValidator : AbstractValidator<SolarPanelAnalyzeRequest>

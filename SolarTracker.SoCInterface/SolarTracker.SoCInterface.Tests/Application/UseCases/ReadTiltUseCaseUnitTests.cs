@@ -5,6 +5,7 @@ using SolarTracker.SoCInterface.Application.Configuration;
 using SolarTracker.SoCInterface.Application.UseCases;
 using SolarTracker.SoCInterface.Domain.Abstractions;
 using SolarTracker.SoCInterface.Domain.Sensing;
+using SolarTracker.SoCInterface.Enums;
 using SolarTracker.SoCInterface.Presentation.Configuration;
 
 namespace SolarTracker.SoCInterface.Tests.Application.UseCases;

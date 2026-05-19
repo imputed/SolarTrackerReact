@@ -1,6 +1,7 @@
 using SolarTracker.Domain.Entities;
 using SolarTracker.Domain.ValueObjects;
 
+using SolarTracker.Domain.Enums;
 namespace SolarTracker.Tests.UnitTests.Domain.Entities;
 
 public sealed class SolarPanelMovementValidationUnitTests

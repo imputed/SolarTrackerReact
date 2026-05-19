@@ -1,4 +1,5 @@
 using System.Text;
+using SolarTracker.SoCInterface.Enums;
 using SolarTracker.SoCInterface.Presentation.Console;
 
 namespace SolarTracker.SoCInterface.Tests.Presentation.Console;

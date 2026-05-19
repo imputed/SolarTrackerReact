@@ -2,6 +2,7 @@ using FluentValidation;
 using SolarTracker.Api.Validation;
 using SolarTracker.Application.Analysis.LinearMotor;
 
+using SolarTracker.Application.Enums;
 namespace SolarTracker.Api.Validation.Analyze;
 
 public sealed class LinearMotorAnalyzeRequestValidator : AbstractValidator<LinearMotorAnalyzeRequest>

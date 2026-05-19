@@ -1,11 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
-using SolarTracker.Application.Analysis.Common;
 using SolarTracker.Application.Analysis.SolarPanel;
 using SolarTracker.Application.Dtos.SolarPanel;
 using SolarTracker.Infrastructure.Persistence.Entities;
 using SolarTracker.Tests.IntegrationTests.Common;
 
+using SolarTracker.Application.Enums;
 namespace SolarTracker.Tests.IntegrationTests.Api.Endpoints.SolarPanels;
 
 [Collection(ApiIntegrationCollection.Name)]

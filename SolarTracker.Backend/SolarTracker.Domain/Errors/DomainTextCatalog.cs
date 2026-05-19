@@ -1,4 +1,5 @@
 using System.Globalization;
+using SolarTracker.Domain.Enums;
 using SolarTracker.Domain.ValueObjects;
 
 namespace SolarTracker.Domain.Errors;
@@ -42,7 +43,7 @@ public static class DomainTextCatalog
         public static string MovementRequiresLinearMotors() => MovementRequiresLinearMotorsMessage;
 
         public static string UnsupportedMovementValidationResult(
-            SolarTracker.Domain.ValueObjects.SolarPanelMovementValidationResult validationResult) =>
+            SolarPanelMovementValidationResult validationResult) =>
             string.Format(
                 CultureInfo.InvariantCulture,
                 UnsupportedMovementValidationResultTemplate,

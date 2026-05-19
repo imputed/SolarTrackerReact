@@ -1,0 +1,37 @@
+---
+description: Private helper functions colocated under component functions folders
+globs: src/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Location
+
+- Non-exported pure helpers used by a single component or view live in `<component-dir>/functions/<kebab-name>.ts`.
+- Applies to:
+  - `src/features/<feature>/components/<component-name>/`
+  - `src/components/shared/<component-name>/`
+  - `src/views/<view-kebab>/`
+- Do not place component-private helpers in feature `lib/` folders, `src/lib/`, or sibling modules when only one component consumes them.
+
+# File Layout
+
+- Each component or view owns a directory: `<kebab-name>/<PascalCase>.tsx` plus optional `functions/`.
+- Flat `src/views/<Name>View.tsx` or `src/components/shared/<Name>.tsx` files are discouraged; use the folder layout above.
+- One named function export per file under `functions/`. File name matches the export in kebab-case (`format-recorded-at.ts` exports `formatRecordedAt`).
+
+# What Belongs Here
+
+- Module-level `function` or `const fn = () =>` helpers that are not exported and are only referenced by that component or view.
+- Small pure formatters, parsers, predicates, and partition/sort utilities tied to one UI module.
+
+# What Stays Elsewhere
+
+- Exported components, hooks, API clients, and public feature entry points.
+- React component bodies, event handlers, and hooks unless extracted as a dedicated sub-component file (not under `functions/`).
+- Zod schemas and shared DTO types (`src/lib/schemas.ts`, `src/types/`).
+- Helpers shared by multiple components: promote to `src/lib/` or `src/components/shared/` only when reuse is real.
+
+# Imports
+
+- The parent component imports helpers with explicit paths, for example `@/features/pairings/components/pairings-card/functions/partition-pending-pairings`.
+- Do not add barrel `index.ts` files under `functions/`.

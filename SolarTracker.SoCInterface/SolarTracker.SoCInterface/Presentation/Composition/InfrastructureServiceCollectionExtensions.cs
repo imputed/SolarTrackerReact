@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SolarTracker.SoCInterface.Application.Authentication;
 using SolarTracker.SoCInterface.Application.HardwareTypes;
+using SolarTracker.SoCInterface.Enums;
 using SolarTracker.SoCInterface.Application.Pairing;
 using SolarTracker.SoCInterface.Domain.Abstractions;
 using SolarTracker.SoCInterface.Infrastructure.Authentication;

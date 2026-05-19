@@ -1,3 +1,4 @@
+using SolarTracker.SoCInterface.Enums;
 using SolarTracker.SoCInterface.Domain.Steering;
 
 namespace SolarTracker.SoCInterface.Tests.Domain.Steering;

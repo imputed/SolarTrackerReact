@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using SolarTracker.SoCInterface.Enums;
 using SolarTracker.SoCInterface.Application.Pairing;
 using SolarTracker.SoCInterface.Logging;
 using SolarTracker.SoCInterface.Presentation.Console;

@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 
+using SolarTracker.Application.Enums;
 namespace SolarTracker.Application.Results;
 
 public readonly record struct Result<T> where T : notnull

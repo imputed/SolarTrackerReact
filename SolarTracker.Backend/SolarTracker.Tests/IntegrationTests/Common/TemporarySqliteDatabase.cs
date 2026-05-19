@@ -1,3 +1,5 @@
+using Microsoft.Data.Sqlite;
+
 namespace SolarTracker.Tests.IntegrationTests.Common;
 
 public sealed class TemporarySqliteDatabase : IAsyncDisposable
@@ -9,13 +11,18 @@ public sealed class TemporarySqliteDatabase : IAsyncDisposable
         databasePath = Path.Combine(Path.GetTempPath(), $"solartracker-tests-{Guid.NewGuid():N}.db");
     }
 
-    public string ConnectionString => $"Data Source={databasePath};Cache=Shared";
+    public string ConnectionString => $"Data Source={databasePath}";
+
+    public void DeleteDatabaseFile()
+    {
+        SqliteConnection.ClearAllPools();
+        if (File.Exists(databasePath))
+            File.Delete(databasePath);
+    }
 
     public ValueTask DisposeAsync()
     {
-        if (File.Exists(databasePath))
-            File.Delete(databasePath);
-
+        DeleteDatabaseFile();
         return ValueTask.CompletedTask;
     }
 }

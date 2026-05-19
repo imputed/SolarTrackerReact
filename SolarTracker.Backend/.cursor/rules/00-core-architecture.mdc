@@ -13,6 +13,7 @@ alwaysApply: true
 - `SolarTracker.Api` should stay transport-first and must not contain persistence logic.
 - Reusable business orchestration belongs in `SolarTracker.Application` or `SolarTracker.Domain`; localized endpoint-specific read composition is acceptable when it remains narrow and transport-facing.
 - `SolarTracker.IoC` is the composition root and owns the registration of concrete implementations.
+- Per-project enum folders: see `23-enum-placement.mdc` (`Domain/Enums/`, `Application/Enums/`; Api defines no enums).
 
 # Dependency Rules
 

@@ -11,6 +11,7 @@ using SolarTracker.Application.Results;
 using SolarTracker.Domain.Entities;
 using SolarTracker.SoCContracts.Pairing;
 
+using SolarTracker.Application.Enums;
 namespace SolarTracker.Application.Services;
 
 public sealed class SoCDevicePairingService(

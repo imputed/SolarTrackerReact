@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using SolarTracker.Application.Enums;
 
 namespace SolarTracker.Api.Realtime;
 
@@ -8,12 +9,4 @@ public sealed class SoCInterfaceOptions
 
     [Required]
     public SoCInterfaceMode Mode { get; set; } = SoCInterfaceMode.Fake;
-}
-
-public enum SoCInterfaceMode
-{
-
-    Fake = 0,
-
-    SignalR = 1,
 }

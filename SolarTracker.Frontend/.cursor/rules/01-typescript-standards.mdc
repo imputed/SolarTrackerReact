@@ -20,6 +20,7 @@ alwaysApply: false
 
 # Types and Shapes
 
+- Place named types in `src/types/<domain>/` per `12-type-organization.mdc`; do not define them inline in components, views, or feature API modules.
 - Derive types from Zod schemas with `z.infer<typeof schema>` when the data has a runtime contract.
 - Discriminated unions are preferred over optional-field state shapes (`{ status: "loading" } | { status: "error"; error: Error } | { status: "ok"; data: T }`).
 - Avoid `enum`; use string-literal unions or `as const` objects.

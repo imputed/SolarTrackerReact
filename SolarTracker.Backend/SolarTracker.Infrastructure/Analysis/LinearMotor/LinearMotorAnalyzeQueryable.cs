@@ -1,6 +1,7 @@
 using SolarTracker.Application.Analysis.LinearMotor;
 using SolarTracker.Infrastructure.Persistence.Entities;
 
+using SolarTracker.Application.Enums;
 namespace SolarTracker.Infrastructure.Analysis.LinearMotor;
 
 internal static class LinearMotorAnalyzeQueryable

@@ -1,5 +1,6 @@
 import "server-only";
 import type { z, ZodTypeAny } from "zod";
+import type { BackendFetchOptions } from "@/types/api/backend-fetch-options";
 
 export function getBackendBaseUrl(): string {
   const raw = process.env.API_BASE_URL?.trim();
@@ -11,15 +12,6 @@ export function getBackendBaseUrl(): string {
   }
 
   return raw.replace(/\/+$/, "");
-}
-
-export interface BackendFetchOptions {
-  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-  body?: unknown;
-  searchParams?: Record<string, string | number | boolean | undefined>;
-  revalidate?: number | false;
-  signal?: AbortSignal;
-  headers?: Record<string, string>;
 }
 
 function buildUrl(path: string, searchParams?: BackendFetchOptions["searchParams"]): string {

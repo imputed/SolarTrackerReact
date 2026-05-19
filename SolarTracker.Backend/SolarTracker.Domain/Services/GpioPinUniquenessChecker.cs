@@ -1,5 +1,6 @@
 using SolarTracker.Domain.ValueObjects;
 
+using SolarTracker.Domain.Enums;
 namespace SolarTracker.Domain.Services;
 
 public static class GpioPinUniquenessChecker

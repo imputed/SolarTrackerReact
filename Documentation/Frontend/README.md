@@ -49,17 +49,21 @@ src/
     queryKeys.ts                 Hierarchical query-key factory.
   components/
     ui/                          shadcn-generated primitives (do not hand-edit).
-    shared/                      Sidebar, PageHeader, StatCard, state placeholders.
+    shared/<name>/               Shared UI modules (e.g. sidebar/, states/); private helpers in functions/.
   features/
     files/                       api.ts + hooks.ts (TanStack Query wrappers).
     detection/                   api.ts + hooks.ts.
+    installation-sites/          Installation-sites table, detail, form dialog; view hook.
+    solar-panels/                Solar-panel form, table, detail, sensors, motors, tracking; view hook.
+    home/                        Dashboard section and main-section scroll hook.
     linear-motors/               Manual motor command wrapper and mutation hook.
     settings/                    api.ts + hooks.ts.
   lib/
     schemas.ts                   Zod schemas mirroring the Backend DTOs.
     server-api.ts                backendFetch: server-only fetch + Zod parse.
     utils.ts                     cn(), formatDate(), formatNumber().
-  views/                         Route-level Client Components (`"use client"`).
+  types/                         Handwritten types by domain (pairings, api, components/shared, …).
+  views/<name>/                  Route-level Client Components (`"use client"`); private helpers in functions/.
   store/                         Zustand stores for UI state.
 ```
 
@@ -87,6 +91,8 @@ src/
 - Every Backend DTO consumed by the Frontend has a matching Zod schema in
   `src/lib/schemas.ts`. TypeScript types are derived from the schemas with
   `z.infer<typeof Schema>`.
+- Props, API helpers, and UI-only shapes that are not Zod-backed live under
+  `src/types/<domain>/` (see `SolarTracker.Frontend/.cursor/rules/12-type-organization.mdc`).
 - Browser callers live under `src/api/` and `src/features/<area>/api.ts` and
   call the same-origin prefix.
 - Server callers go through `backendFetch` and use `API_BASE_URL`.
@@ -102,7 +108,7 @@ src/
 | `/installation-sites`  | `app/installation-sites/page.tsx` | `InstallationSitesView` | List + CRUD for installation sites plus live tilt/current reads and manual linear-motor steering from connected SoC devices. |
 | `/solar-panels`        | `app/solar-panels/page.tsx`       | `SolarPanelsView`       | Per-panel display for paired motors and sensors plus tracking config. Hardware creation/deletion is owned by SoC pairing. |
 | `/configuration`       | `app/configuration/page.tsx`      | `ConfigurationView`     | Global schedules: optimization and instrumentation capture intervals.                |
-| `/pairings`            | `app/pairings/page.tsx`           | `PairingsView`          | Pending SoC device pairings. Operator picks the installation site and device name, then approves or denies. |
+| `/pairings`            | `app/pairings/page.tsx`           | `PairingsView`          | Pending SoC device pairings. New devices require site and name before approve/deny. Re-pairing requests with `matchedDevice` from `GET /api/v1/soc-pairings/pending` are approved automatically and refresh pairing-related queries. |
 
 `SolarPanelsView` displays paired motors and sensors as semantic inventory only:
 no component ids, GPIO pins, multiplexer channels, or I2C addresses are shown or
@@ -118,6 +124,22 @@ available while the panel is active and the UI also sends an automatic safety
 stop after one second.
 Backend `429` responses are shown as a German wait message using the
 `Retry-After` header.
+
+## Component Size and View Extraction
+
+- Handwritten production `.ts` / `.tsx` files should stay at or below **200 lines** (see `10-file-size-limit.mdc`).
+- When a route view (`src/views/**/<Name>View.tsx`) grows past that threshold, treat it as an orchestrator only:
+  - Extract UI into `src/features/<domain>/components/<kebab>/<Component>.tsx` (one subfolder per subcomponent).
+  - Extract state, queries, and handlers into `src/features/<domain>/hooks/`.
+  - Prefer `src/views/<kebab>/<name>-view/<Name>View.tsx` for the thin shell.
+- Example target: `InstallationSitesView` composes `InstallationSitesTable`, `InstallationSiteDetail`, and `InstallationSiteFormDialog` from `src/features/installation-sites/`.
+- See `SolarTracker.Frontend/.cursor/rules/14-view-component-size.mdc`.
+
+## Component Private Helpers
+
+- Non-exported pure helpers for a single component or view live in `<module-dir>/functions/<kebab-name>.ts` (one named export per file).
+- Examples: `src/components/shared/sidebar/functions/is-active.ts`, `src/features/installation-sites/functions/format-recorded-at.ts`, `src/features/pairings/components/pairings-card/functions/partition-pending-pairings.ts`.
+- See `SolarTracker.Frontend/.cursor/rules/13-component-functions.mdc`.
 
 ## Forms and Validation
 

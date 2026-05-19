@@ -1,5 +1,6 @@
 using SolarTracker.Application.Results;
 
+using SolarTracker.Application.Enums;
 namespace SolarTracker.Tests.UnitTests.Application.Results;
 
 public sealed class ResultOfTUnitTests

@@ -2,6 +2,7 @@ using System.Device.I2c;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging;
 using SolarTracker.SoCInterface.Domain.Abstractions;
+using SolarTracker.SoCInterface.Enums;
 using SolarTracker.SoCInterface.Presentation.Configuration;
 using SolarTracker.SoCInterface.Domain.Sensing;
 using SolarTracker.SoCInterface.Logging;

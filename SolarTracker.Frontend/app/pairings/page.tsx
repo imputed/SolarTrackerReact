@@ -1,4 +1,4 @@
-import { PairingsView } from "@/views/PairingsView";
+import { PairingsView } from "@/views/pairings/PairingsView";
 
 export const dynamic = "force-dynamic";
 

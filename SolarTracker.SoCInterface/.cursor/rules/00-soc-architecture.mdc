@@ -8,6 +8,7 @@ alwaysApply: true
 - `SolarTracker.SoCInterface` is a single .NET 10 worker project that ships as one assembly running directly on the SoC hardware.
 - Domain-Driven Design is mandatory: the project is laid out as four folder-based layers under `SolarTracker.SoCInterface/SolarTracker.SoCInterface/` named `Domain/`, `Application/`, `Infrastructure/`, and `Presentation/`.
 - Every type's namespace must reflect its layer folder (for example `SolarTracker.SoCInterface.Domain.Steering`, `SolarTracker.SoCInterface.Infrastructure.Hardware`).
+- Project-local enums live only under `Enums/` with namespace `SolarTracker.SoCInterface.Enums` (see `02-enum-placement.mdc`).
 - Cross-layer dependencies must point inwards only:
   - `Domain` depends on nothing inside the project (and only on `System.*` BCL types).
   - `Application` may depend on `Domain` and on logging abstractions from `Microsoft.Extensions.Logging`.

@@ -1,0 +1,46 @@
+---
+description: Centralized TypeScript type definitions under src/types
+globs: **/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Location
+
+- All handwritten named types live under `src/types/`, grouped by semantic domain in subfolders (for example `pairings/`, `installation-sites/`, `api/`, `components/shared/`).
+- Do not define `type` or `interface` aliases inline in `.tsx` files, view files, hooks, or feature `api.ts` files.
+- Do not add feature-local `*.types.ts` files under `src/features/`; place the type in the matching `src/types/<domain>/` file instead.
+
+# File Naming
+
+- Exactly one `export` per file under `src/types/` (one `type`, `interface`, `const`, `function`, or re-export). Do not export multiple symbols from a single module, including a type plus a value or two related types in one file.
+- When a props type references a nested shape (for example `StatCardProps` and `StatCardTrend`), each symbol gets its own file; the props file imports the nested type.
+- File names are kebab-case and describe the exported symbol: `pending-pairing-card.ts`, `linear-motor-command.ts`, `main-section-id.ts`.
+- Component props types use a `PascalCase` name ending in `Props` (for example `PendingPairingCardProps`).
+
+# Imports
+
+- Consumers import types with `import type { ... } from "@/types/<domain>/<file>"`.
+- Type-only modules must not import runtime values except where a type depends on another type module.
+- Do not add barrel `index.ts` files under `src/types/`.
+
+# Zod and Schemas
+
+- Backend DTO shapes stay in `src/lib/schemas.ts` with `z.infer<typeof schema>` exported from that file.
+- Do not duplicate DTO shapes in `src/types/`; reference `z.infer` types from `@/lib/schemas` inside `src/types/` when a props type needs them.
+- Query/list parameter objects that are not Zod-backed belong in `src/types/<domain>/` (for example `installation-site-list-params.ts`).
+
+# Exceptions
+
+- `src/components/ui/` shadcn primitives may keep colocated prop types when required by the generator pattern; do not move those into `src/types/`.
+- Ephemeral generics on a single function (for example `function identity<T>(value: T)`) may stay inline.
+- Test files may define local helper types.
+
+# Promoting Types
+
+- When the same object shape appears in more than one module, extract a named type under `src/types/` instead of repeating `ReadonlyArray<{ ... }>` or inline object literals.
+- When a type is only used by one component but is not a Zod infer, it still belongs in `src/types/<domain>/`, not beside the component.
+
+# Cross-Layer
+
+- `src/types/` must not import from `src/features/`, `src/views/`, or React components.
+- Allowed dependencies: other `src/types/` modules, `src/lib/schemas.ts` (type-only imports from inferred exports), and type-only imports from third-party packages.

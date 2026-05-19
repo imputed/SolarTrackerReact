@@ -2,6 +2,7 @@ using System.Globalization;
 using SolarTracker.Application.Results;
 using SolarTracker.Domain.ValueObjects;
 
+using SolarTracker.Domain.Enums;
 namespace SolarTracker.Application.Errors;
 
 public static class SolarTrackerErrorCatalog

@@ -1,6 +1,6 @@
 using System.Globalization;
-using SolarTracker.Application.Analysis.Common;
 
+using SolarTracker.Application.Enums;
 namespace SolarTracker.Infrastructure.Errors;
 
 internal static class InfrastructureTextCatalog

@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using SolarTracker.Application.Analysis.Common;
 using SolarTracker.Application.Analysis.CurrentMeasuringUnit;
 using SolarTracker.Application.Analysis.InstallationSite;
 using SolarTracker.Application.Analysis.LinearMotor;
@@ -19,6 +18,7 @@ using SolarTracker.Application.Dtos.TiltMeasuringUnit;
 using SolarTracker.SoCContracts.HardwareTypes;
 using SolarTracker.SoCContracts.Pairing;
 
+using SolarTracker.Application.Enums;
 namespace SolarTracker.Api.Serialization;
 
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]

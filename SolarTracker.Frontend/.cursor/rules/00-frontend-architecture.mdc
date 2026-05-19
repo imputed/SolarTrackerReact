@@ -8,13 +8,14 @@ alwaysApply: true
 - `app/` contains the Next.js App Router tree: layouts, pages, route handlers, error boundaries, loading UI, and metadata.
 - `app/api/v1/[...path]/route.ts` is the BFF (Backend-for-Frontend) that proxies every browser-issued `/api/v1/*` request to the Backend service. The browser never reaches the Backend directly.
 - `app/healthz/route.ts` is the container health endpoint and must remain trivial and synchronous.
-- `src/views/` contains route-level view components (Client Components) imported by `app/*/page.tsx` wrappers. View files are named `<Feature>View.tsx`.
+- `src/views/<view-kebab>/` contains route-level view components (Client Components) imported by `app/*/page.tsx` wrappers. The view file is named `<Feature>View.tsx`; private pure helpers live in `functions/` (see rule `13-component-functions.mdc`).
 - `src/features/<feature>/` is a feature slice and may contain `api.ts`, `hooks.ts`, components, and feature-local state.
 - `src/components/ui/` contains shadcn primitives; do not edit them ad hoc, wrap them in `components/shared/` or a feature folder instead.
-- `src/components/shared/` contains app-wide shared components (sidebar, page header, states); add `"use client"` only when the component uses React state, effects, or browser-only APIs.
+- `src/components/shared/<component-kebab>/` contains app-wide shared components (sidebar, page header, states); private pure helpers live in each component's `functions/` subfolder (see rule `13-component-functions.mdc`). Add `"use client"` only when the component uses React state, effects, or browser-only APIs.
 - `src/api/client.ts` owns the browser Axios instance and points at the relative same-origin path `/api/v1`.
 - `src/lib/server-api.ts` is `import "server-only"` and owns the server-side `fetch` wrapper that talks to `${API_BASE_URL}/api/v1/...` with Zod-validated responses.
 - `src/lib/` contains pure utilities and Zod schemas; no React state, no HTTP calls.
+- `src/types/` contains handwritten TypeScript types grouped by domain; see rule `12-type-organization.mdc`.
 - `src/store/` contains Zustand stores for global UI state only.
 
 # Layer Rules

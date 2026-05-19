@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
-import { linearMotorsApi, type LinearMotorCommand } from "./api";
+import { linearMotorsApi } from "./api";
+import type { LinearMotorCommand } from "@/types/linear-motors/linear-motor-command";
 
 export function useLinearMotorCommand() {
   return useMutation({

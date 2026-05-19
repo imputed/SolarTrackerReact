@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
+using SolarTracker.SoCInterface.Enums;
 namespace SolarTracker.SoCInterface.Presentation.Configuration;
 
 public sealed class SoCInterfaceClientOptions

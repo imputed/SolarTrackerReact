@@ -2,6 +2,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
+using SolarTracker.SoCInterface.Enums;
 using SolarTracker.SoCInterface.Application.Pairing;
 using SolarTracker.SoCInterface.Presentation;
 using SolarTracker.SoCInterface.Presentation.Configuration;

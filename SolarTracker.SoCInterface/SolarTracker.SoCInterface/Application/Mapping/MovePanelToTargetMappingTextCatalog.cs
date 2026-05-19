@@ -1,4 +1,5 @@
 using System.Globalization;
+using SolarTracker.SoCInterface.Enums;
 using SolarTracker.SoCInterface.Domain.Steering;
 
 namespace SolarTracker.SoCInterface.Application.Mapping;

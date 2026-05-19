@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { SolarPanelsView } from "@/views/SolarPanelsView";
+import { SolarPanelsView } from "@/views/solar-panels/solar-panels-view/SolarPanelsView";
 
 export const dynamic = "force-dynamic";
 

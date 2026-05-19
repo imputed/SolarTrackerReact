@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using SolarTracker.SoCInterface.Enums;
 using SolarTracker.SoCInterface.Application.Pairing;
 using SolarTracker.SoCInterface.Infrastructure.Errors;
 using SolarTracker.SoCContracts.Api;

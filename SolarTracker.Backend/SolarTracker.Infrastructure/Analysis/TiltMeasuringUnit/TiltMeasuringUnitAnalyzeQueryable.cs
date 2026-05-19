@@ -1,6 +1,7 @@
 using SolarTracker.Application.Analysis.TiltMeasuringUnit;
 using SolarTracker.Infrastructure.Persistence.Entities;
 
+using SolarTracker.Application.Enums;
 namespace SolarTracker.Infrastructure.Analysis.TiltMeasuringUnit;
 
 internal static class TiltMeasuringUnitAnalyzeQueryable

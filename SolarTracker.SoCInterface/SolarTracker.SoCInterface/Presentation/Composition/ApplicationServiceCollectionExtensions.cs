@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SolarTracker.SoCInterface.Application.Authentication;
 using SolarTracker.SoCInterface.Application.Configuration;
 using SolarTracker.SoCInterface.Application.HardwareTypes;
+using SolarTracker.SoCInterface.Enums;
 using SolarTracker.SoCInterface.Application.Pairing;
 using SolarTracker.SoCInterface.Application.UseCases;
 

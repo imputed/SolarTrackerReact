@@ -3,6 +3,7 @@ using SolarTracker.Application.Analysis.SolarPanel;
 using SolarTracker.Infrastructure.Analysis.Common;
 using SolarTracker.Infrastructure.Persistence.Entities;
 
+using SolarTracker.Application.Enums;
 namespace SolarTracker.Infrastructure.Analysis.SolarPanel;
 
 internal static class SolarPanelAnalyzeExpressionBuilder

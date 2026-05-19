@@ -1,5 +1,6 @@
 using SolarTracker.SoCInterface.Domain.Errors;
 
+using SolarTracker.SoCInterface.Enums;
 namespace SolarTracker.SoCInterface.Domain.Steering;
 
 public readonly record struct LinearMotorPinPair

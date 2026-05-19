@@ -2,6 +2,7 @@ using SolarTracker.Domain.Abstractions;
 using SolarTracker.Domain.Errors;
 using SolarTracker.Domain.ValueObjects;
 
+using SolarTracker.Domain.Enums;
 namespace SolarTracker.Domain.Entities;
 
 public sealed class SolarPanel

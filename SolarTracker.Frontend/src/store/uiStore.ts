@@ -1,17 +1,7 @@
 import { create } from "zustand";
+import type { UIState } from "@/types/store/ui-state";
 
-export type MainSectionId =
-  | "dashboard"
-  | "installation-sites"
-  | "configuration";
-
-type UIState = {
-  sidebarOpen: boolean;
-  activeMainSection: MainSectionId;
-  toggleSidebar: () => void;
-  setSidebarOpen: (open: boolean) => void;
-  setActiveMainSection: (section: MainSectionId) => void;
-};
+export type { MainSectionId } from "@/types/store/main-section-id";
 
 export const useUIStore = create<UIState>((set) => ({
   sidebarOpen: true,

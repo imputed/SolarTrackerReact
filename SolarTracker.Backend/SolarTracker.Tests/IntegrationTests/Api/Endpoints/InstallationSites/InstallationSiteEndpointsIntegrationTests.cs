@@ -1,12 +1,12 @@
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
-using SolarTracker.Application.Analysis.Common;
 using SolarTracker.Application.Analysis.InstallationSite;
 using SolarTracker.Application.Dtos.InstallationSite;
 using SolarTracker.Infrastructure.Persistence.Entities;
 using SolarTracker.Tests.IntegrationTests.Common;
 
+using SolarTracker.Application.Enums;
 namespace SolarTracker.Tests.IntegrationTests.Api.Endpoints.InstallationSites;
 
 [Collection(ApiIntegrationCollection.Name)]

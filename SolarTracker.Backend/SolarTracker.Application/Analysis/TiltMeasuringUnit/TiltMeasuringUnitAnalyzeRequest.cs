@@ -1,3 +1,5 @@
+using SolarTracker.Application.Enums;
+
 namespace SolarTracker.Application.Analysis.TiltMeasuringUnit;
 
 public sealed record TiltMeasuringUnitAnalyzeRequest(

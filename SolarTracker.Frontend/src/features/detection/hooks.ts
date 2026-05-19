@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/api/queryKeys";
-import { solarPanelsApi, type SolarPanelListParams } from "./api";
+import { solarPanelsApi } from "./api";
+import type { SolarPanelListParams } from "@/types/solar-panels/solar-panel-list-params";
 import type {
   CreateSolarPanelFormValues,
   TrackingConfigurationFormValues,

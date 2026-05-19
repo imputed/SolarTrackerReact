@@ -13,6 +13,7 @@ using SolarTracker.SoCContracts.Realtime.Contracts.Enums;
 using SolarTracker.SoCContracts.Realtime.Contracts.Requests;
 using SolarTracker.SoCContracts.Realtime.Contracts.Responses;
 
+using SolarTracker.Domain.Enums;
 namespace SolarTracker.Tests.UnitTests.Api.Realtime.Adapters;
 
 public sealed class SignalRPanelMovementExecutorUnitTests

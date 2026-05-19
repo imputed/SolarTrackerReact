@@ -1,3 +1,5 @@
+using SolarTracker.Application.Enums;
+
 namespace SolarTracker.Application.Results;
 
 public readonly record struct Result

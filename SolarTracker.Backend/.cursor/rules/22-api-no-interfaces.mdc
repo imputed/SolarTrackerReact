@@ -1,0 +1,19 @@
+---
+description: Api project must not define interfaces or host application implementations
+globs: SolarTracker.Api/**/*.cs
+alwaysApply: false
+---
+
+# Api contracts and implementations
+
+- `SolarTracker.Api` must not declare new `interface` types. Place contracts in `SolarTracker.Application` or `SolarTracker.Domain`.
+- Do not add service-, repository-, or rate-limiter-style implementations of application contracts in `SolarTracker.Api`. Implement them in `SolarTracker.Application` or `SolarTracker.Infrastructure` and register them from `SolarTracker.IoC`.
+- Human-readable rationale and examples: `Documentation/Backend/layering.md`.
+
+# Allowed presentation types in Api
+
+- SignalR adapters under `Realtime/Adapters/` that implement domain ports (`IPanelMovementExecutor`, `ISteeringCommandReceiver`, `ITiltMeasuringUnitPositionReader`, `IPanelInstrumentationReader`) by dispatching through `IHubContext` and `ISoCConnectionRegistry`.
+- `SoCConnectionRegistry` and hub/auth wiring tied to the realtime presentation boundary.
+- ASP.NET Core framework interfaces (`IExceptionHandler`, authentication handlers, `IAuthorizationHandler`, etc.).
+
+Adapters implement ports defined elsewhere; they must not introduce new business contracts. See `14-layer-infrastructure-hardware.mdc` for adapter behaviour and `41-high-performance-logging.mdc` for adapter logging.

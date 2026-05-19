@@ -1,4 +1,5 @@
 using SolarTracker.SoCInterface.Domain.Sensing;
+using SolarTracker.SoCInterface.Enums;
 using SolarTracker.SoCInterface.Domain.Steering;
 using SolarTracker.SoCContracts.Realtime.Contracts.Enums;
 using SolarTracker.SoCContracts.Realtime.Contracts.Requests;

@@ -1,4 +1,4 @@
-import { HomeView } from "@/views/HomeView";
+import { HomeView } from "@/views/home/HomeView";
 import { backendFetch } from "@/lib/server-api";
 import { solarOptimizationScheduleConfigurationSchema } from "@/lib/schemas";
 

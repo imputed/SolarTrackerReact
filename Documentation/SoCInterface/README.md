@@ -29,15 +29,36 @@ dependencies are enforced by convention: `Domain` -> none, `Application` ->
 `Domain`, `Infrastructure` -> `Domain` (implements ports), `Presentation` ->
 all of the above.
 
+### Enum placement
+
+`SolarTracker.SoCInterface` defines all project-local enums under a single folder:
+
+| Folder | Namespace |
+| ------ | --------- |
+| `SolarTracker.SoCInterface/Enums/` | `SolarTracker.SoCInterface.Enums` |
+
+- One enum per file; do not add enums under `Domain/`, `Application/`, or `Presentation/`.
+- Backend↔SoC wire enums remain in `SolarTracker.Contracts/SolarTracker.SoCContracts/`
+  (`Realtime/Contracts/Enums/`, `Pairing/`).
+
+#### `SoCInterfaceMode` (SoC vs Backend)
+
+The SoC worker’s `SoCInterfaceMode` (`Fake`, `Real`) selects GPIO fakes vs real hardware on
+the device. The Backend’s homonymous `SoCInterfaceMode` (`Fake`, `SignalR`) selects in-process
+fakes vs SignalR adapters in the API process. Same name, different assemblies and values —
+intentional duplication; do not merge into contracts unless both sides share identical semantics.
+
 ```
+Enums/                 SteeringDirection, ClosedLoopMoveOutcome, PairingAttemptOutcome,
+                       SoCInterfaceMode, StartupMenuSelection (internal).
+
 Domain/
   Abstractions/        Hardware ports (ILinearMotorActuator, ITiltSensor,
                        ICurrentSensor, IStepClock). Pure interfaces; no I/O.
   Sensing/             TiltMeasurement, CurrentMeasurement, GpioPin,
                        I2cSensorEndpoint value objects.
-  Steering/            SteeringDirection, LinearMotor, LinearMotorPinPair,
-                       ClosedLoopMoveBudget, StepDuration, ClosedLoopMoveResult,
-                       ClosedLoopMoveOutcome, ClosedLoopMoveCoordinator
+  Steering/            LinearMotor, LinearMotorPinPair, ClosedLoopMoveBudget,
+                       StepDuration, ClosedLoopMoveResult, ClosedLoopMoveCoordinator
                        (stateless domain service implementing the iteration).
   Errors/              DomainTextCatalog.
 
@@ -70,8 +91,8 @@ Presentation/
   SoCInterfaceWorker         BackgroundService entry point.
   Composition/               Service-collection extensions wiring DI.
   Configuration/             Options types: SoCInterfaceClientOptions,
-                             SoCInterfaceMode, PanelSensorCapabilitiesOptions,
-                             GpioPinSetOptions, LinearMotorPinOptions.
+                             PanelSensorCapabilitiesOptions, GpioPinSetOptions,
+                             LinearMotorPinOptions (`Mode` uses `Enums/SoCInterfaceMode`).
   Realtime/                  SoCHubConnectionFactory builds the HubConnection;
                              SoCHubMethodBindings subscribes all hub-client
                              handlers via SoCInterfaceHubMethods.Client.*

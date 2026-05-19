@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.SignalR.Client;
 using SolarTracker.SoCInterface.Application.Mapping;
 using SolarTracker.SoCInterface.Application.UseCases;
 using SolarTracker.SoCInterface.Domain.Sensing;
+using SolarTracker.SoCInterface.Enums;
 using SolarTracker.SoCInterface.Domain.Steering;
 using SolarTracker.SoCInterface.Logging;
 using SolarTracker.SoCContracts.Realtime;

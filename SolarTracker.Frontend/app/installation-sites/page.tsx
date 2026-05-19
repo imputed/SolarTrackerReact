@@ -1,4 +1,4 @@
-import { InstallationSitesView } from "@/views/InstallationSitesView";
+import { InstallationSitesView } from "@/views/installation-sites/installation-sites-view/InstallationSitesView";
 
 export const dynamic = "force-dynamic";
 

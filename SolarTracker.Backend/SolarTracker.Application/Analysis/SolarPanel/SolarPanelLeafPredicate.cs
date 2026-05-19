@@ -1,5 +1,5 @@
-using SolarTracker.Application.Analysis.Common;
 
+using SolarTracker.Application.Enums;
 namespace SolarTracker.Application.Analysis.SolarPanel;
 
 public sealed record SolarPanelLeafPredicate(

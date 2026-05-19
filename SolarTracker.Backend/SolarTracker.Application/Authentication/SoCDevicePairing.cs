@@ -1,5 +1,6 @@
 using SolarTracker.SoCContracts.Pairing;
 
+using SolarTracker.Application.Enums;
 namespace SolarTracker.Application.Authentication;
 
 public sealed class SoCDevicePairing

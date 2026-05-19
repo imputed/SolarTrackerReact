@@ -1,6 +1,7 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/api/queryKeys";
-import { installationSitesApi, type InstallationSiteListParams } from "./api";
+import { installationSitesApi } from "./api";
+import type { InstallationSiteListParams } from "@/types/installation-sites/installation-site-list-params";
 import type { CreateInstallationSiteFormValues } from "@/lib/schemas";
 
 export function useInstallationSites(params: InstallationSiteListParams = {}) {

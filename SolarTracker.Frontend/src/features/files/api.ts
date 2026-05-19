@@ -1,11 +1,6 @@
 import { apiClient } from "@/api/client";
 import type { CreateInstallationSiteFormValues, InstallationSite } from "@/lib/schemas";
-
-export interface InstallationSiteListParams {
-  search?: string;
-  skip?: number;
-  take?: number;
-}
+import type { InstallationSiteListParams } from "@/types/installation-sites/installation-site-list-params";
 
 export const installationSitesApi = {
   list: async (params: InstallationSiteListParams = {}): Promise<InstallationSite[]> => {

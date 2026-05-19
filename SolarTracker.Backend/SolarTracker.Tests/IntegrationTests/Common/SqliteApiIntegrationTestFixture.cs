@@ -15,12 +15,7 @@ public sealed class SqliteApiIntegrationTestFixture : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        Factory = new SolarTrackerWebApplicationFactory(database.ConnectionString);
-        await Factory.InitializeDatabaseAsync();
-        Client = Factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost"),
-        });
+        await ResetDatabaseAsync();
     }
 
     public async Task DisposeAsync()
@@ -32,10 +27,24 @@ public sealed class SqliteApiIntegrationTestFixture : IAsyncLifetime
 
     public async Task ResetDatabaseAsync()
     {
+        if (Client is not null)
+            Client.Dispose();
+
+        if (Factory is not null)
+            await Factory.DisposeAsync();
+
+        database.DeleteDatabaseFile();
+        Factory = new SolarTrackerWebApplicationFactory(database.ConnectionString);
+
         using IServiceScope scope = Factory.Services.CreateScope();
         SolarTrackerDbContext dbContext = scope.ServiceProvider.GetRequiredService<SolarTrackerDbContext>();
         await dbContext.Database.EnsureDeletedAsync();
-        await dbContext.Database.MigrateAsync();
+        await dbContext.Database.EnsureCreatedAsync();
+
+        Client = Factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+        });
     }
 
     public async Task ExecuteDbContextAsync(Func<SolarTrackerDbContext, Task> action)

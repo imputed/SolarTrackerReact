@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using SolarTracker.SoCInterface.Enums;
 using SolarTracker.SoCInterface.Presentation.Console;
 using SolarTracker.SoCInterface.Presentation.Configuration;
 using SolarTracker.SoCInterface.Presentation.Realtime;

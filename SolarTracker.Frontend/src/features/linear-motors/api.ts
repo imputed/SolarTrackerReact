@@ -1,6 +1,5 @@
 import { apiClient } from "@/api/client";
-
-export type LinearMotorCommand = "move-up" | "move-down" | "stop";
+import type { LinearMotorCommand } from "@/types/linear-motors/linear-motor-command";
 
 export const linearMotorsApi = {
   sendCommand: async (solarPanelId: number, command: LinearMotorCommand): Promise<void> => {

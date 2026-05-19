@@ -1,5 +1,6 @@
 using SolarTracker.SoCInterface.Domain.Sensing;
 
+using SolarTracker.SoCInterface.Enums;
 namespace SolarTracker.SoCInterface.Domain.Steering;
 
 public sealed record ClosedLoopMoveResult

@@ -7,6 +7,7 @@ alwaysApply: false
 # Presentation Layer
 
 - The API layer exposes transport concerns first.
+- `SolarTracker.Api` must not define new `interface` types or host application-style implementations of those contracts; see `22-api-no-interfaces.mdc` and `Documentation/Backend/layering.md`.
 - Minimal API handlers should remain thin; reusable orchestration belongs outside the handler, but localized endpoint-specific read composition is acceptable when it stays transport-facing.
 
 # Endpoint Rules

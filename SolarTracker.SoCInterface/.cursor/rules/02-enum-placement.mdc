@@ -1,0 +1,23 @@
+---
+description: Single Enums folder for SoCInterface project
+globs: SolarTracker.SoCInterface/**/*.cs
+alwaysApply: false
+---
+
+# Enum Placement
+
+`SolarTracker.SoCInterface` defines all project-local enums under:
+
+- **Folder:** `SolarTracker.SoCInterface/Enums/`
+- **Namespace:** `SolarTracker.SoCInterface.Enums`
+
+# Rules
+
+- Do not define enums under `Domain/`, `Application/`, `Infrastructure/`, or `Presentation/`.
+- One enum per file; namespace must match the `Enums/` folder.
+- Backend↔SoC wire enums stay in `SolarTracker.Contracts/SolarTracker.SoCContracts/`; do not duplicate them here.
+- `StartupMenuSelection` is `internal` and remains in `Enums/` with the other project-local enums.
+
+# `SoCInterfaceMode` vs Backend
+
+The SoC `SoCInterfaceMode` (`Fake`, `Real`) selects on-device GPIO fakes vs real hardware. The Backend’s `SolarTracker.Application.Enums.SoCInterfaceMode` (`Fake`, `SignalR`) selects server-side fakes vs SignalR adapters. Same name, different assemblies — intentional; do not merge into contracts unless both sides share identical semantics.

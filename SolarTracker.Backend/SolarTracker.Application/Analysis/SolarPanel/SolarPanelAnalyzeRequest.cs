@@ -1,3 +1,5 @@
+using SolarTracker.Application.Enums;
+
 namespace SolarTracker.Application.Analysis.SolarPanel;
 
 public sealed record SolarPanelAnalyzeRequest(

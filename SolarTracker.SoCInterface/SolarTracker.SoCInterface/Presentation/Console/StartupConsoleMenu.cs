@@ -1,3 +1,5 @@
+using SolarTracker.SoCInterface.Enums;
+
 namespace SolarTracker.SoCInterface.Presentation.Console;
 
 internal sealed class StartupConsoleMenu(IConsoleIO console)

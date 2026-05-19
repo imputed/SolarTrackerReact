@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 using Moq;
 using SolarTracker.SoCInterface.Application.HardwareTypes;
+using SolarTracker.SoCInterface.Enums;
 using SolarTracker.SoCInterface.Presentation.Configuration;
 using SolarTracker.SoCContracts.HardwareTypes;
 

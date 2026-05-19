@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 using SolarTracker.SoCInterface.Application.Configuration;
 using SolarTracker.SoCInterface.Domain.Sensing;
+using SolarTracker.SoCInterface.Enums;
 using SolarTracker.SoCInterface.Domain.Steering;
 using SolarTracker.SoCInterface.Presentation.Configuration;
 
