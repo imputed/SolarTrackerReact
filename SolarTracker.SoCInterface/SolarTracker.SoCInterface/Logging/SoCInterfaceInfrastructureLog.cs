@@ -8,10 +8,10 @@ internal static partial class SoCInterfaceLog
 {
     internal static partial class Infrastructure
     {
-        [LoggerMessage(EventId = 4001, Level = LogLevel.Debug, Message = "Fake actuator drive {Direction} on pins up={MoveUpPin} down={MoveDownPin}.")]
+        [LoggerMessage(EventId = 4001, Level = LogLevel.Information, Message = "Fake actuator drive {Direction} on pins up={MoveUpPin} down={MoveDownPin}.")]
         internal static partial void FakeDrive(ILogger logger, SteeringDirection direction, int moveUpPin, int moveDownPin);
 
-        [LoggerMessage(EventId = 4002, Level = LogLevel.Debug, Message = "Fake actuator stop on pins up={MoveUpPin} down={MoveDownPin}.")]
+        [LoggerMessage(EventId = 4002, Level = LogLevel.Information, Message = "Fake actuator stop on pins up={MoveUpPin} down={MoveDownPin}.")]
         internal static partial void FakeStop(ILogger logger, int moveUpPin, int moveDownPin);
 
         [LoggerMessage(EventId = 4003, Level = LogLevel.Debug, Message = "Fake tilt read {Degrees}° on I2C channel {MultiplexerChannel} address {DeviceAddress}.")]

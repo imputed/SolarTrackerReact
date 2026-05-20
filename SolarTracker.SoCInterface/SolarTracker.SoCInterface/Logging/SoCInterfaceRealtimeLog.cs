@@ -54,8 +54,20 @@ internal static partial class SoCInterfaceLog
             Exception? exception);
 
         [LoggerMessage(EventId = 5100, Level = LogLevel.Information,
-            Message = "Received command {Method} from backend; payload {@Payload}.")]
-        internal static partial void CommandReceived(ILogger logger, string method, object payload);
+            Message = "Steering command {Method} received for panel {SolarPanelId}, module {SolarModuleGuid}.")]
+        internal static partial void SteeringCommandReceived(
+            ILogger logger,
+            string method,
+            int solarPanelId,
+            Guid solarModuleGuid);
+
+        [LoggerMessage(EventId = 5104, Level = LogLevel.Information,
+            Message = "Steering command {Method} completed for panel {SolarPanelId}, module {SolarModuleGuid}.")]
+        internal static partial void SteeringCommandCompleted(
+            ILogger logger,
+            string method,
+            int solarPanelId,
+            Guid solarModuleGuid);
 
         [LoggerMessage(EventId = 5101, Level = LogLevel.Information,
             Message = "Received query {Method} from backend; payload {@Payload}.")]
@@ -64,5 +76,8 @@ internal static partial class SoCInterfaceLog
         [LoggerMessage(EventId = 5102, Level = LogLevel.Information,
             Message = "Returning {Method} response to backend; payload {@Payload}.")]
         internal static partial void QueryResponseReturned(ILogger logger, string method, object payload);
+
+        [LoggerMessage(EventId = 5103, Level = LogLevel.Warning, Message = "Backend revoked pairing; closing hub connection.")]
+        internal static partial void PairingRevoked(ILogger logger);
     }
 }
