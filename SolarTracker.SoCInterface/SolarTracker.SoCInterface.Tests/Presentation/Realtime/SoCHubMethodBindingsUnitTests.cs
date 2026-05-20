@@ -42,6 +42,7 @@ public sealed class SoCHubMethodBindingsUnitTests
             Times.Once);
 
         VerifyInformationLogged(bindingsLogger, expectedEventId: 5100);
+        VerifyInformationLogged(bindingsLogger, expectedEventId: 5104);
     }
 
     [Fact]

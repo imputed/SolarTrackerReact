@@ -42,35 +42,41 @@ internal sealed class SoCHubMethodBindings(
             connection.On<MovePanelToTargetRequest, MovePanelToTargetResponse>(
                 SoCInterfaceHubMethods.Client.MovePanelToTarget,
                 request => HandleMovePanelToTargetAsync(request, stoppingToken)),
+
+            connection.On(SoCInterfaceHubMethods.Client.PairingRevoked, () =>
+                HandlePairingRevokedAsync(connection)),
         };
     }
 
-    internal Task HandleMoveUpAsync(SolarPanelHardwareRequest request, CancellationToken cancellationToken)
+    private Task HandlePairingRevokedAsync(HubConnection connection)
     {
-        SoCInterfaceLog.Realtime.CommandReceived(logger, SoCInterfaceHubMethods.Client.MoveUp, request);
-        return RunAsync(SoCInterfaceHubMethods.Client.MoveUp, () =>
-            applySteering.ExecuteAsync(
+        SoCInterfaceLog.Realtime.PairingRevoked(logger);
+        return connection.StopAsync();
+    }
+
+    internal Task HandleMoveUpAsync(SolarPanelHardwareRequest request, CancellationToken cancellationToken) =>
+        RunSteeringAsync(
+            SoCInterfaceHubMethods.Client.MoveUp,
+            request,
+            () => applySteering.ExecuteAsync(
                 request.SolarModuleGuid,
                 SteeringDirection.Up,
                 cancellationToken).AsTask());
-    }
 
-    internal Task HandleMoveDownAsync(SolarPanelHardwareRequest request, CancellationToken cancellationToken)
-    {
-        SoCInterfaceLog.Realtime.CommandReceived(logger, SoCInterfaceHubMethods.Client.MoveDown, request);
-        return RunAsync(SoCInterfaceHubMethods.Client.MoveDown, () =>
-            applySteering.ExecuteAsync(
+    internal Task HandleMoveDownAsync(SolarPanelHardwareRequest request, CancellationToken cancellationToken) =>
+        RunSteeringAsync(
+            SoCInterfaceHubMethods.Client.MoveDown,
+            request,
+            () => applySteering.ExecuteAsync(
                 request.SolarModuleGuid,
                 SteeringDirection.Down,
                 cancellationToken).AsTask());
-    }
 
-    internal Task HandleStopAsync(SolarPanelHardwareRequest request, CancellationToken cancellationToken)
-    {
-        SoCInterfaceLog.Realtime.CommandReceived(logger, SoCInterfaceHubMethods.Client.Stop, request);
-        return RunAsync(SoCInterfaceHubMethods.Client.Stop, () =>
-            stopSteering.ExecuteAsync(request.SolarModuleGuid, cancellationToken).AsTask());
-    }
+    internal Task HandleStopAsync(SolarPanelHardwareRequest request, CancellationToken cancellationToken) =>
+        RunSteeringAsync(
+            SoCInterfaceHubMethods.Client.Stop,
+            request,
+            () => stopSteering.ExecuteAsync(request.SolarModuleGuid, cancellationToken).AsTask());
 
     internal async Task<TiltReadResponse> HandleReadTiltAsync(
         SolarPanelHardwareRequest request,
@@ -117,6 +123,37 @@ internal sealed class SoCHubMethodBindings(
         catch (Exception ex)
         {
             SoCInterfaceLog.Realtime.HandlerFailed(logger, SoCInterfaceHubMethods.Client.MovePanelToTarget, ex);
+            throw;
+        }
+    }
+
+    private async Task RunSteeringAsync(
+        string method,
+        SolarPanelHardwareRequest request,
+        Func<Task> work)
+    {
+        SoCInterfaceLog.Realtime.SteeringCommandReceived(
+            logger,
+            method,
+            request.SolarPanelId,
+            request.SolarModuleGuid);
+
+        try
+        {
+            await work().ConfigureAwait(false);
+            SoCInterfaceLog.Realtime.SteeringCommandCompleted(
+                logger,
+                method,
+                request.SolarPanelId,
+                request.SolarModuleGuid);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            SoCInterfaceLog.Realtime.HandlerFailed(logger, method, ex);
             throw;
         }
     }
