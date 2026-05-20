@@ -4,16 +4,16 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS restore
 WORKDIR /src
 
-COPY SolarTracker.Backend/SolarTracker.slnx SolarTracker.Backend/Directory.Packages.props SolarTracker.Backend/
-COPY SolarTracker.Backend/SolarTracker.Api/SolarTracker.Api.csproj                       SolarTracker.Backend/SolarTracker.Api/
-COPY SolarTracker.Backend/SolarTracker.Application/SolarTracker.Application.csproj       SolarTracker.Backend/SolarTracker.Application/
-COPY SolarTracker.Backend/SolarTracker.Domain/SolarTracker.Domain.csproj                 SolarTracker.Backend/SolarTracker.Domain/
-COPY SolarTracker.Backend/SolarTracker.Infrastructure/SolarTracker.Infrastructure.csproj SolarTracker.Backend/SolarTracker.Infrastructure/
-COPY SolarTracker.Backend/SolarTracker.IoC/SolarTracker.IoC.csproj                       SolarTracker.Backend/SolarTracker.IoC/
-COPY SolarTracker.Backend/SolarTracker.Tests/SolarTracker.Tests.csproj                   SolarTracker.Backend/SolarTracker.Tests/
-COPY SolarTracker.Contracts/SolarTracker.SoCContracts/SolarTracker.SoCContracts.csproj   SolarTracker.Contracts/SolarTracker.SoCContracts/
+COPY SolarTracker.Backend/SolarTracker.Backend.slnx SolarTracker.Backend/Directory.Packages.props SolarTracker.Backend/
+COPY SolarTracker.Backend/.config/dotnet-tools.json SolarTracker.Backend/.config/
+COPY SolarTracker.Backend/SolarTracker.Backend.Api/SolarTracker.Backend.Api.csproj                       SolarTracker.Backend/SolarTracker.Backend.Api/
+COPY SolarTracker.Backend/SolarTracker.Backend.Application/SolarTracker.Backend.Application.csproj       SolarTracker.Backend/SolarTracker.Backend.Application/
+COPY SolarTracker.Backend/SolarTracker.Backend.Domain/SolarTracker.Backend.Domain.csproj                 SolarTracker.Backend/SolarTracker.Backend.Domain/
+COPY SolarTracker.Backend/SolarTracker.Backend.Infrastructure/SolarTracker.Backend.Infrastructure.csproj SolarTracker.Backend/SolarTracker.Backend.Infrastructure/
+COPY SolarTracker.Backend/SolarTracker.Backend.IoC/SolarTracker.Backend.IoC.csproj                       SolarTracker.Backend/SolarTracker.Backend.IoC/
+COPY SolarTracker.Contracts/SolarTracker.SoCContracts/SolarTracker.SoCContracts.csproj                   SolarTracker.Contracts/SolarTracker.SoCContracts/
 
-RUN dotnet restore SolarTracker.Backend/SolarTracker.Api/SolarTracker.Api.csproj
+RUN dotnet restore SolarTracker.Backend/SolarTracker.Backend.Api/SolarTracker.Backend.Api.csproj
 
 # ---- build ---------------------------------------------------------------
 FROM restore AS build
@@ -22,7 +22,7 @@ WORKDIR /src
 COPY SolarTracker.Backend/ SolarTracker.Backend/
 COPY SolarTracker.Contracts/ SolarTracker.Contracts/
 
-RUN dotnet publish SolarTracker.Backend/SolarTracker.Api/SolarTracker.Api.csproj \
+RUN dotnet publish SolarTracker.Backend/SolarTracker.Backend.Api/SolarTracker.Backend.Api.csproj \
         -c Release \
         -o /app/publish \
         --no-restore \
@@ -51,4 +51,4 @@ VOLUME ["/data", "/var/log/solartracker"]
 HEALTHCHECK --interval=30s --timeout=3s --start-period=20s --retries=3 \
     CMD wget -qO- http://localhost:8080/health || exit 1
 
-ENTRYPOINT ["dotnet", "SolarTracker.Api.dll"]
+ENTRYPOINT ["dotnet", "SolarTracker.Backend.Api.dll"]

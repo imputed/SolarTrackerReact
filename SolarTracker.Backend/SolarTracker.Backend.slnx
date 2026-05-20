@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="SolarTracker.Backend.Api/SolarTracker.Backend.Api.csproj" />
+  <Project Path="SolarTracker.Backend.Application/SolarTracker.Backend.Application.csproj" />
+  <Project Path="SolarTracker.Backend.Domain/SolarTracker.Backend.Domain.csproj" />
+  <Project Path="SolarTracker.Backend.Infrastructure/SolarTracker.Backend.Infrastructure.csproj" />
+  <Project Path="SolarTracker.Backend.IoC/SolarTracker.Backend.IoC.csproj" />
+  <Project Path="SolarTracker.Backend.Tests/SolarTracker.Backend.Tests.csproj" />
+</Solution>

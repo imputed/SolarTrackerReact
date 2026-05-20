@@ -1,0 +1,44 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="coverlet.collector">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+		<PackageReference Include="Microsoft.NET.Test.Sdk" />
+		<PackageReference Include="Newtonsoft.Json" />
+		<PackageReference Include="xunit" />
+		<PackageReference Include="xunit.runner.visualstudio">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+		<PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+		<PackageReference Include="Moq" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Using Include="Xunit" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="FluentValidation" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\SolarTracker.Contracts\SolarTracker.SoCContracts\SolarTracker.SoCContracts.csproj" />
+		<ProjectReference Include="..\SolarTracker.Backend.Api\SolarTracker.Backend.Api.csproj" />
+		<ProjectReference Include="..\SolarTracker.Backend.Application\SolarTracker.Backend.Application.csproj" />
+		<ProjectReference Include="..\SolarTracker.Backend.Domain\SolarTracker.Backend.Domain.csproj" />
+		<ProjectReference Include="..\SolarTracker.Backend.Infrastructure\SolarTracker.Backend.Infrastructure.csproj" />
+		<ProjectReference Include="..\SolarTracker.Backend.IoC\SolarTracker.Backend.IoC.csproj" />
+	</ItemGroup>
+</Project>

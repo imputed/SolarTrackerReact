@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\SolarTracker.Backend.Application\SolarTracker.Backend.Application.csproj" />
+    <ProjectReference Include="..\SolarTracker.Backend.Domain\SolarTracker.Backend.Domain.csproj" />
+    <ProjectReference Include="..\SolarTracker.Backend.Infrastructure\SolarTracker.Backend.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="SolarTracker.Backend.Tests" />
+		<InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+	</ItemGroup>
+</Project>

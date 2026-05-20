@@ -36,8 +36,7 @@ alwaysApply: false
 - Write single-line `if` statements in the compact form without braces, for example `if (!validation.IsValid) return validation.ToValidationProblem();`.
 - Do not use ternary operators for normal control flow when a simple `if`/`return` form is clearer.
 - Prefer explicit `if` statements over nested or chained ternary expressions for validation and business-rule decisions.
-- Keep function and method calls inline when they have `5` or fewer parameters and the full call remains readable.
-- For short calls, prefer `await ExecuteMovementAsync(linearMotor, moveUp, configuration.StepDurationMs, steeringCommandReceiver, cancellationToken);` over spreading the arguments across multiple lines.
+- Function and method **calls** with at most five arguments stay on one line; see `/.cursor/rules/10-inline-function-calls.mdc`.
 - Keep braces for multi-line control flow or when omitting them would reduce clarity.
 - For application services and business outcomes, prefer an explicit `Result` pattern over nullable return values.
 - For simple query-handler lookups such as `GetByIdAsync`, nullable returns are acceptable but only if the caller immediately maps `null` to not-found behavior.
