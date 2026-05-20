@@ -8,6 +8,8 @@ type InstallationSitePanel = InstallationSite["solarPanels"][number];
 
 export type InstallationSiteDetailProps = {
   siteQuery: UseQueryResult<InstallationSite, Error>;
+  pairingDeviceName: string | null;
+  isSelectedSiteConnected: boolean;
   selectedPanelId: number | null;
   selectedPanel: InstallationSitePanel | null;
   onSelectPanel: (id: number) => void;
