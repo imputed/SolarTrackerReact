@@ -25,3 +25,7 @@ alwaysApply: false
 - Discriminated unions are preferred over optional-field state shapes (`{ status: "loading" } | { status: "error"; error: Error } | { status: "ok"; data: T }`).
 - Avoid `enum`; use string-literal unions or `as const` objects.
 - Avoid `interface` for closed object shapes; use `type` aliases. Use `interface` only when declaration merging is intentional.
+
+# Formatting
+
+- Function and method **calls** with at most five arguments stay on one line; see `/.cursor/rules/10-inline-function-calls.mdc`.

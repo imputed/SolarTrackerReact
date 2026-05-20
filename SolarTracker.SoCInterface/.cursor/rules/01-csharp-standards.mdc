@@ -21,6 +21,7 @@ alwaysApply: false
 - Use `ValueTask` for hot-path I/O contracts when it provides a measurable benefit (every GPIO read/write is on the hot path).
 - Write interface method declarations as one-liners when they fit, for example `ValueTask<TiltMeasurement> ReadAsync(int gpioPin, CancellationToken cancellationToken);`.
 - Keep function declarations inline when they have 5 or fewer parameters and the declaration remains readable.
+- Function and method **calls** with at most five arguments stay on one line; see `/.cursor/rules/10-inline-function-calls.mdc`.
 
 # Quality
 
