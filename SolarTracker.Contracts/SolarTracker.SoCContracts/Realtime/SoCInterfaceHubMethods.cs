@@ -15,5 +15,7 @@ public static class SoCInterfaceHubMethods
         public const string ReadPanelInstrumentation = nameof(ReadPanelInstrumentation);
 
         public const string MovePanelToTarget = nameof(MovePanelToTarget);
+
+        public const string PairingRevoked = nameof(PairingRevoked);
     }
 }
