@@ -70,6 +70,21 @@ export function useDeleteInstallationSite() {
   });
 }
 
+export function useRevokeConfiguredPairing() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => installationSitesApi.revokeConfiguredPairing(id),
+    onSuccess: (_data, id) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.installationSites.detail(id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.installationSites.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.solarPanels.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.socDevices.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.pairings.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+    },
+  });
+}
+
 export function useMoveInstallationSiteToOptimum() {
   const queryClient = useQueryClient();
   return useMutation({

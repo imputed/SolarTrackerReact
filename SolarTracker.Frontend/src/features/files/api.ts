@@ -68,6 +68,10 @@ export const installationSitesApi = {
     await apiClient.delete(`/installation-sites/${id}`);
   },
 
+  revokeConfiguredPairing: async (id: number): Promise<void> => {
+    await apiClient.delete(`/installation-sites/${id}/configured-pairing`);
+  },
+
   moveToOptimum: async (id: number): Promise<void> => {
     await apiClient.post(`/installation-sites/${id}/move-to-optimum`);
   },
