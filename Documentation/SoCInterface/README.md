@@ -132,7 +132,11 @@ sides.
 
 `SoCHubMethodBindings` registers one handler per client-invoked hub method.
 Handlers are thin: unwrap the wire payload, call the matching use case, wrap
-the result back into the wire shape.
+the result back into the wire shape. Steering commands (`MoveUp`, `MoveDown`,
+`Stop`) log to stdout at `Information` when received and when completed
+(`SteeringCommandReceived` / `SteeringCommandCompleted`, event ids `5100` /
+`5104`); the actuator layer logs each drive/stop as well. The Backend must run
+with `SoCInterface__Mode=SignalR` or hub traffic never reaches the worker.
 
 | Hub method (Client.*)     | Use case                          | Hardware path                                                       |
 | ------------------------- | --------------------------------- | ------------------------------------------------------------------- |
@@ -142,6 +146,7 @@ the result back into the wire shape.
 | `ReadTilt`                | `ReadTiltUseCase`                 | Resolves the solar panel's MPU-6050 endpoint, selects the TCA9548A channel, reads one measurement, and returns it as `TiltReadResponse`. |
 | `ReadPanelInstrumentation`| `ReadPanelInstrumentationUseCase` | Resolves the solar panel's MPU-6050 and INA219 endpoints, reads both in one round-trip, and returns `PanelInstrumentationSampleStatus` (`Complete` / `PartialTiltOnly` / `PartialCurrentOnly` / `Unsupported`) based on `PanelSensorCapabilitiesOptions`. |
 | `MovePanelToTarget`       | `MovePanelToTargetUseCase`        | Resolves the solar panel's local pin set, runs closed-loop movement, and returns `PanelMoveOutcome` plus the final tilt. |
+| `PairingRevoked`          | none (closes hub)                 | Backend pushes this when pairing is revoked in the UI; the worker calls `HubConnection.StopAsync()` so the device disconnects. |
 
 ## Capabilities
 

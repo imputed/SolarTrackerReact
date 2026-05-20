@@ -117,13 +117,37 @@ pairing manifest. The Frontend continues to address panels by the database
 integer `SolarPanel.Id`; the paired module GUID is displayed as contract data
 only.
 
+Selecting an installation site in the table opens `InstallationSiteDetail` with
+the linked solar-panel list and panel drill-down only; site name and coordinates
+are not repeated as summary tiles (they stay in the table row and the edit
+dialog). The **Panel** column shows the SoC **Gerätename** from pairing approval
+(`GET /api/v1/soc-devices`, matched by `installationSiteId`); when no device
+is enrolled it falls back to `#<panelId>`. Clicking a solar-panel row toggles the panel detail block; clicking the
+same row again collapses it. The Motoren, Neigungssensor, and Stromsensor counts use `MotorCountButton`,
+`TiltCountButton`, and `CurrentCountButton` (each takes only a
+`HardwareTypeCount[]` list); labels and dialog copy are internal. Lists are
+built in `InstallationSiteDetail` via `groupHardwareByType` and
+`sensorTypeSummary`.
+
 `InstallationSitesView` exposes panel-level `Hoch`, `Runter`, and `Stop` for the
-selected panel when it has paired motors. Move commands are disabled per panel
+selected panel when it has paired motors and the installation site has a live
+SoC connection (`GET /api/v1/soc-devices`, `isConnected`). **Wert abrufen** for tilt/current
+sensors and panel move commands are disabled when the site is not connected. Move commands are disabled per panel
 while a command is pending and for one second after success. `Stop` remains
 available while the panel is active and the UI also sends an automatic safety
 stop after one second.
 Backend `429` responses are shown as a German wait message using the
 `Retry-After` header.
+
+The edit dialog (`InstallationSiteFormDialog`) offers **Konfigurierte Pairings
+löschen** when the site already has paired hardware (`hasConfiguredPairing`).
+A stacked `RevokeConfiguredPairingDialog` (Radix `AlertDialog`) asks for
+confirmation before the destructive action runs. On confirm it calls
+`DELETE /api/v1/installation-sites/{id}/configured-pairing` (closes the live SoC
+hub connection via `PairingRevoked`, removes all solar panels for the site, and
+deletes the enrolled SoC device),
+closes both dialogs on success, and invalidates installation-site, panel,
+SoC-device, and pairing queries.
 
 ## Component Size and View Extraction
 

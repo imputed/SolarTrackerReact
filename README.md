@@ -27,6 +27,16 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
+Wenn ein **SoC-Worker** auf dem Host laeuft (`SolarTracker.SoCInterface`), muss in `.env`
+`SOC_INTERFACE_MODE=SignalR` stehen (steht so in `.env.example`). Mit `Fake` verarbeitet
+nur der Backend-Container die Befehle — die SoC-Konsole bleibt leer. Nach Aenderung:
+
+```bash
+docker compose up -d --force-recreate backend
+```
+
+Der Worker nutzt `SoCInterface__BackendUrl=http://localhost:8081` (soc-edge, nicht Port 8080).
+
 Beim ersten Start werden beide Images gebaut, die SQLite-Datenbank im
 benannten Volume `solartracker_data` angelegt und die EF-Core-Migrationen
 beim Hochfahren des Backends ausgefuehrt. Strukturierte Backend-Logs
@@ -200,7 +210,7 @@ Vorlage mit den unterstuetzten Variablen liegt in [`.env.example`](.env.example)
 | `BACKEND_LOG_RETENTION_DAYS`| Aufbewahrungstage fuer Backend-Log-Files (Default `7`, aeltere Dateien werden geloescht) |
 | `BACKEND_CONNECTION_STRING` | EF Core / SQLite Verbindungszeichenfolge (Default `/data/...`)                         |
 | `API_BASE_URL`              | Server-only URL, mit der der Next.js-Server das Backend aufruft                        |
-| `SOC_INTERFACE_MODE`        | `Fake` (in-process Simulator, Default) oder `SignalR` (dispatch ueber den SoC-Hub)     |
+| `SOC_INTERFACE_MODE`        | `SignalR` (dispatch ueber den SoC-Hub, Default) oder `Fake` (nur Backend, ohne SoC-Worker) |
 
 Geheimnisse gehoeren nicht ins Repository: `.env` ist git-ignored, lediglich
 `.env.example` wird committet.

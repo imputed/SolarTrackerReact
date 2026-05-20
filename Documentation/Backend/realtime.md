@@ -31,6 +31,7 @@ The SoC does not invoke any server-side hub method today.
 | `ReadTilt` | Request/response (`InvokeAsync`) | `SolarPanelHardwareRequest` -> `TiltReadResponse` | Read-only tilt aggregation. |
 | `ReadPanelInstrumentation` | Request/response | `ReadPanelInstrumentationRequest` -> `ReadPanelInstrumentationResponse` (`PanelInstrumentationSampleStatus`) | Background instrumentation capture and manual live measurement from the Frontend. |
 | `MovePanelToTarget` | Request/response | `MovePanelToTargetRequest` -> `MovePanelToTargetResponse` (`PanelMoveOutcome`) | Closed-loop autonomous optimization. Returns the final tilt or a failure diagnostic. |
+| `PairingRevoked` | Fire-and-forget (`SendAsync`) | none | Sent when an operator revokes configured pairing for the installation site. The SoC worker stops the hub connection. |
 
 ## Hardware ports
 

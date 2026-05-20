@@ -31,6 +31,7 @@ the stable `Key` instead.
 | `POST` | `/` | Create. Returns `201` with `Location` header. |
 | `PUT` | `/{id}` | Update (route id must equal body id). |
 | `DELETE` | `/{id}` | Cascade-deletes panels, motors, sensors. |
+| `DELETE` | `/{id}/configured-pairing` | Revokes the site's configured SoC pairing: notifies the live SoC hub client with `PairingRevoked` (the device closes its WebSocket), drops the hub registration, deletes all `SolarPanels` for the site (cascade removes motors, sensors, tracking config, and instrumentation samples), and deletes the `SoCDevices` row when present. `204` on success, `404` if the site is unknown. |
 
 ## Solar panels (`/api/v1/solar-panels`)
 
