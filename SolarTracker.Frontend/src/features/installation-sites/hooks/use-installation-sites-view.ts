@@ -9,8 +9,11 @@ import {
   useDeleteInstallationSite,
   useInstallationSite,
   useInstallationSites,
+  useRevokeConfiguredPairing,
   useUpdateInstallationSite,
 } from "@/features/files/hooks";
+import { hasConfiguredPairing } from "@/features/installation-sites/functions/has-configured-pairing";
+import { hasInstallationSiteSolarPanels } from "@/features/installation-sites/functions/has-installation-site-solar-panels";
 import { useLivePanelInstrumentation } from "@/features/instrumentation/hooks";
 import { useLinearMotorCommand } from "@/features/linear-motors/hooks";
 import { useSoCDevices } from "@/features/soc-devices/hooks";
@@ -36,6 +39,7 @@ export function useInstallationSitesView() {
   const [selectedPanelId, setSelectedPanelId] = useState<number | null>(null);
   const [editingSiteId, setEditingSiteId] = useState<number | null>(null);
   const [siteFormDialogOpen, setSiteFormDialogOpen] = useState(false);
+  const [revokePairingConfirmOpen, setRevokePairingConfirmOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [panelInstrumentationReading, setPanelInstrumentationReading] =
@@ -63,6 +67,7 @@ export function useInstallationSitesView() {
   const createSite = useCreateInstallationSite();
   const updateSite = useUpdateInstallationSite();
   const deleteSite = useDeleteInstallationSite();
+  const revokeConfiguredPairing = useRevokeConfiguredPairing();
   const livePanelInstrumentation = useLivePanelInstrumentation();
   const linearMotorCommand = useLinearMotorCommand();
 
@@ -198,7 +203,7 @@ export function useInstallationSitesView() {
   };
 
   const handleSelectPanel = (id: number) => {
-    setSelectedPanelId(id);
+    setSelectedPanelId((current) => (current === id ? null : id));
     resetPanelInstrumentation();
   };
 
@@ -353,6 +358,71 @@ export function useInstallationSitesView() {
     livePanelInstrumentation.isPending || liveMeasurementCooldown;
   const selectedPanel =
     siteQuery.data?.solarPanels.find((panel) => panel.id === selectedPanelId) ?? null;
+  const isSelectedSiteConnected =
+    selectedSiteId !== null && activePairingSiteIds.has(selectedSiteId);
+  const selectedSitePairingDeviceName = useMemo(() => {
+    if (selectedSiteId === null) {
+      return null;
+    }
+
+    const device = socDevicesQuery.data?.find(
+      (entry) => entry.installationSiteId === selectedSiteId,
+    );
+    return device?.name ?? null;
+  }, [selectedSiteId, socDevicesQuery.data]);
+  const editingSite =
+    installationSitesQuery.data?.find((site) => site.id === editingSiteId) ??
+    (siteQuery.data?.id === editingSiteId ? siteQuery.data : null);
+  const editingSiteHasSocDevice = useMemo(
+    () =>
+      editingSiteId !== null &&
+      (socDevicesQuery.data?.some((device) => device.installationSiteId === editingSiteId) ?? false),
+    [editingSiteId, socDevicesQuery.data],
+  );
+  const showRevokeConfiguredPairing =
+    isEditing &&
+    editingSite != null &&
+    (hasConfiguredPairing(editingSite) || editingSiteHasSocDevice);
+  const revokeConfiguredPairingDisabled =
+    editingSite != null && !hasInstallationSiteSolarPanels(editingSite);
+
+  const handleRevokeConfiguredPairing = () => {
+    if (editingSiteId === null || revokeConfiguredPairingDisabled) {
+      return;
+    }
+
+    setRevokePairingConfirmOpen(true);
+  };
+
+  const handleRevokePairingConfirmOpenChange = (open: boolean) => {
+    if (!open && revokeConfiguredPairing.isPending) {
+      return;
+    }
+
+    setRevokePairingConfirmOpen(open);
+  };
+
+  const handleConfirmRevokeConfiguredPairing = () => {
+    if (editingSiteId === null) {
+      return;
+    }
+
+    revokeConfiguredPairing.mutate(editingSiteId, {
+      onSuccess: () => {
+        setRevokePairingConfirmOpen(false);
+        if (selectedSiteId === editingSiteId) {
+          setSelectedPanelId(null);
+          resetPanelInstrumentation();
+        }
+        setEditingSiteId(null);
+        setSiteFormDialogOpen(false);
+        resetForm();
+      },
+    });
+  };
+
+  const revokePairingSiteName =
+    editingSite?.name ?? (editingSiteId !== null ? `ID ${editingSiteId}` : "");
 
   return {
     search,
@@ -362,6 +432,8 @@ export function useInstallationSitesView() {
     pageSize,
     installationSitesQuery,
     activePairingSiteIds,
+    isSelectedSiteConnected,
+    selectedSitePairingDeviceName,
     selectedSiteId,
     siteQuery,
     selectedPanelId,
@@ -388,6 +460,14 @@ export function useInstallationSitesView() {
     createForm,
     handleSubmit,
     handleCancelEdit,
+    handleRevokeConfiguredPairing,
+    handleRevokePairingConfirmOpenChange,
+    handleConfirmRevokeConfiguredPairing,
+    revokePairingConfirmOpen,
+    revokePairingSiteName,
+    showRevokeConfiguredPairing,
+    revokeConfiguredPairingDisabled,
+    revokeConfiguredPairingPending: revokeConfiguredPairing.isPending,
     isEditing,
     isSubmitting,
     updateSitePending: updateSite.isPending,

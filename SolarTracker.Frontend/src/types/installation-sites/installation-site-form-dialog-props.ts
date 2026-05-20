@@ -7,6 +7,10 @@ export type InstallationSiteFormDialogProps = {
   form: UseFormReturn<CreateInstallationSiteFormValues>;
   onSubmit: (values: CreateInstallationSiteFormValues) => void;
   onCancelEdit: () => void;
+  onRevokeConfiguredPairing: () => void;
+  showRevokeConfiguredPairing: boolean;
+  revokeConfiguredPairingDisabled: boolean;
+  revokeConfiguredPairingPending: boolean;
   isEditing: boolean;
   isSubmitting: boolean;
   updateSitePending: boolean;

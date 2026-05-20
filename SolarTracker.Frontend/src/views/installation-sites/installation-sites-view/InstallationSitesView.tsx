@@ -7,6 +7,7 @@ import {
   InstallationSiteDetail,
   InstallationSiteFormDialog,
   InstallationSitesTable,
+  RevokeConfiguredPairingDialog,
   useInstallationSitesView,
 } from "@/features/installation-sites";
 
@@ -53,6 +54,8 @@ export function InstallationSitesView() {
         {view.selectedSiteId !== null && (
           <InstallationSiteDetail
             siteQuery={view.siteQuery}
+            pairingDeviceName={view.selectedSitePairingDeviceName}
+            isSelectedSiteConnected={view.isSelectedSiteConnected}
             selectedPanelId={view.selectedPanelId}
             selectedPanel={view.selectedPanel}
             onSelectPanel={view.handleSelectPanel}
@@ -76,10 +79,22 @@ export function InstallationSitesView() {
         form={view.createForm}
         onSubmit={view.handleSubmit}
         onCancelEdit={view.handleCancelEdit}
+        onRevokeConfiguredPairing={view.handleRevokeConfiguredPairing}
+        showRevokeConfiguredPairing={view.showRevokeConfiguredPairing}
+        revokeConfiguredPairingDisabled={view.revokeConfiguredPairingDisabled}
+        revokeConfiguredPairingPending={view.revokeConfiguredPairingPending}
         isEditing={view.isEditing}
         isSubmitting={view.isSubmitting}
         updateSitePending={view.updateSitePending}
         createSitePending={view.createSitePending}
+      />
+
+      <RevokeConfiguredPairingDialog
+        open={view.revokePairingConfirmOpen}
+        onOpenChange={view.handleRevokePairingConfirmOpenChange}
+        siteName={view.revokePairingSiteName}
+        pending={view.revokeConfiguredPairingPending}
+        onConfirm={view.handleConfirmRevokeConfiguredPairing}
       />
     </div>
   );

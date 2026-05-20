@@ -19,6 +19,10 @@ export function InstallationSiteFormDialog({
   form,
   onSubmit,
   onCancelEdit,
+  onRevokeConfiguredPairing,
+  showRevokeConfiguredPairing,
+  revokeConfiguredPairingDisabled,
+  revokeConfiguredPairingPending,
   isEditing,
   isSubmitting,
   updateSitePending,
@@ -37,8 +41,8 @@ export function InstallationSiteFormDialog({
           : "Lege einen neuen Installationsort an."}
       </DialogDescription>
     </DialogHeader>
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-      <div className="space-y-2">
+    <form onSubmit={form.handleSubmit(onSubmit)} className="min-w-0 space-y-4">
+      <div className="min-w-0 space-y-2">
         <Label htmlFor="site-name">Name</Label>
         <Input id="site-name" {...form.register("name")} placeholder="Dach Südseite" />
         {form.formState.errors.name && (
@@ -48,7 +52,7 @@ export function InstallationSiteFormDialog({
         )}
       </div>
 
-      <div className="space-y-2">
+      <div className="min-w-0 space-y-2">
         <Label htmlFor="site-latitude">Breitengrad</Label>
         <Input
           id="site-latitude"
@@ -63,7 +67,7 @@ export function InstallationSiteFormDialog({
         )}
       </div>
 
-      <div className="space-y-2">
+      <div className="min-w-0 space-y-2">
         <Label htmlFor="site-longitude">Längengrad</Label>
         <Input
           id="site-longitude"
@@ -78,26 +82,48 @@ export function InstallationSiteFormDialog({
         )}
       </div>
 
-      <DialogFooter className="gap-2 sm:gap-0">
-        {isEditing && (
+      <DialogFooter className="flex-col gap-3 sm:flex-col">
+        {showRevokeConfiguredPairing ? (
           <Button
             type="button"
-            variant="outline"
-            onClick={onCancelEdit}
-            disabled={updateSitePending}
+            variant="destructive"
+            onClick={onRevokeConfiguredPairing}
+            disabled={
+              revokeConfiguredPairingDisabled ||
+              revokeConfiguredPairingPending ||
+              updateSitePending
+            }
+            className="h-auto min-w-0 w-full whitespace-normal py-2 text-center"
           >
-            Abbrechen
+            {revokeConfiguredPairingPending
+              ? "Pairings werden gelöscht..."
+              : "Konfigurierte Pairings löschen"}
           </Button>
-        )}
-        <Button type="submit" disabled={isSubmitting}>
-          {isEditing
-            ? updateSitePending
-              ? "Wird gespeichert..."
-              : "Änderungen speichern"
-            : createSitePending
-              ? "Wird angelegt..."
-              : "Installationsort anlegen"}
-        </Button>
+        ) : null}
+        <div className="flex w-full min-w-0 flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          {isEditing && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onCancelEdit}
+              disabled={updateSitePending || revokeConfiguredPairingPending}
+            >
+              Abbrechen
+            </Button>
+          )}
+          <Button
+            type="submit"
+            disabled={isSubmitting || revokeConfiguredPairingPending}
+          >
+            {isEditing
+              ? updateSitePending
+                ? "Wird gespeichert..."
+                : "Änderungen speichern"
+              : createSitePending
+                ? "Wird angelegt..."
+                : "Installationsort anlegen"}
+          </Button>
+        </div>
       </DialogFooter>
     </form>
   </DialogContent>
