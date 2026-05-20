@@ -15,7 +15,7 @@ services:
       Logging__LogLevel__Default: ${BACKEND_LOG_LEVEL:-Information}
       Logging__FileRetention__Directory: ${BACKEND_LOG_DIRECTORY:-/var/log/solartracker}
       Logging__FileRetention__RetentionDays: ${BACKEND_LOG_RETENTION_DAYS:-7}
-      SoCInterface__Mode: ${SOC_INTERFACE_MODE:-Fake}
+      SoCInterface__Mode: ${SOC_INTERFACE_MODE:-SignalR}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     volumes:
